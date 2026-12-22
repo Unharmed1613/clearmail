@@ -1,0 +1,24 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+apk/
+.idea/
+*.iml
+
+# Release signing: keys and passwords stay local
+*.keystore
+*.jks
+!keystore/debug.keystore
+keystore.properties
+keystore/*.properties
+.superpowers/
+captures/
+
+# Mail never goes into the repo, except made-up test messages
+*.eml
+*.mbox
+!app/src/test/resources/mails/*.eml
+!app/src/androidTest/assets/mails/*.eml
+# Sign-in data of the test accounts stays local
+test-accounts.*

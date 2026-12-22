@@ -1,0 +1,85 @@
+# clearmail
+
+A plain Android email client. It reads and writes mail in several mailboxes and talks only to servers the user has entered.
+
+## Accounts
+
+**Account**:
+One mailbox at a mail provider that the user has added to clearmail, with its servers and sign-in.
+_Avoid_: profile, login, clearapps account (there is none)
+
+**Identity**:
+A sender address with a name that an **Account** may send from. Every **Account** has at least one.
+_Avoid_: alias (in the code), sender, persona
+
+**Signature**:
+The text clearmail adds below a new message. It belongs to an **Account**.
+_Avoid_: footer
+
+**App password**:
+A separate password that a provider issues for one app, used instead of the main password.
+_Avoid_: API key, token
+
+## Mail
+
+**Message**:
+One email, received or sent.
+_Avoid_: conversation, item
+
+**Conversation**:
+**Messages** that reply to one another, shown together.
+_Avoid_: thread, chat
+
+**Folder**:
+A named place on the mail server that holds **Messages**. Gmail labels appear as folders.
+_Avoid_: label, category, mailbox
+
+**Shared inbox**:
+One list with the inboxes of all **Accounts**. It exists only in clearmail, not on any server.
+_Avoid_: unified inbox, all mail
+
+**Archive**:
+Moving a **Message** out of the inbox into the archive **Folder** of its **Account**, without deleting it.
+_Avoid_: hide, done
+
+## Receiving
+
+**Fetch**:
+Asking the server for new **Messages** at intervals or when the user pulls down.
+_Avoid_: poll, sync, push
+
+**Push**:
+Keeping a connection open so that the server announces new **Messages** at once. The user turns it on per **Account**, and it covers the inbox only.
+_Avoid_: notification (that is what the user sees), fetch
+
+**Remote content**:
+Images and other parts of a **Message** that would be loaded from the internet. clearmail loads them only on request.
+_Avoid_: attachment, inline image
+
+**Clean link**:
+A link without its tracking parameters, shown with its real target before it opens.
+_Avoid_: safe link (clearmail does not check whether the target is safe)
+
+## Sending
+
+**Draft**:
+A **Message** the user is still writing.
+_Avoid_: outbox message
+
+**Outbox**:
+The place on the phone where finished **Messages** wait until they have been sent.
+_Avoid_: sent folder, drafts
+
+**Undo send**:
+Taking a **Message** back out of the **Outbox** during the few seconds before it leaves the phone.
+_Avoid_: recall (a sent message cannot be recalled)
+
+## Writing help
+
+**AI provider**:
+The service or own server the user has entered for writing help, used with the user's own key.
+_Avoid_: clearapps AI, assistant
+
+**Suggestion**:
+Text from the **AI provider**. It always lands in a **Draft** and is never sent by itself.
+_Avoid_: reply, message
