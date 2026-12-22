@@ -1,0 +1,232 @@
+package eu.clearmail.app.ui.list
+
+import android.text.format.DateFormat
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.rememberDrawerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import eu.clearmail.app.Graph
+import eu.clearmail.app.R
+import eu.clearmail.app.data.MessageRow
+import eu.clearmail.app.mail.MailProblem
+import eu.clearmail.app.ui.TimeWords
+import eu.clearmail.app.ui.folderName
+import eu.clearmail.app.ui.listTime
+import eu.clearmail.app.ui.problemText
+import eu.clearmail.app.ui.theme.clearColors
+import java.time.ZonedDateTime
+import java.util.Locale
+import kotlinx.coroutines.launch
+
+class ListActions(
+    val openMessage: (messageId: Long) -> Unit,
+    val changePassword: (accountId: Long) -> Unit,
+    val addAccount: () -> Unit,
+    val settings: () -> Unit,
+)
+
+@Composable
+fun ListScreen(graph: Graph, actions: ListActions) {
+    val model = viewModel { ListViewModel(graph, createSavedStateHandle()) }
+    val current by model.state.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { model.opened() }
+    val state = current ?: return
+
+    val drawer = rememberDrawerState(DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
+    fun closeDrawer() = scope.launch { drawer.close() }
+    BackHandler(state.place != Place.SharedInbox && !drawer.isOpen && state.hasSharedInbox) { model.open(Place.SharedInbox) }
+    BackHandler(drawer.isOpen) { closeDrawer() }
+
+    ModalNavigationDrawer(
+        drawerContent = {
+            FolderDrawer(
+                state,
+                onOpen = { model.open(it); closeDrawer() },
+                onAddAccount = { closeDrawer(); actions.addAccount() },
+                onSettings = { closeDrawer(); actions.settings() },
+            )
+        },
+        drawerState = drawer,
+        scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.5f),
+    ) {
+        Scaffold(topBar = { TitleBar(state, { scope.launch { drawer.open() } }, model::refresh, actions.settings) }) { padding ->
+            Column(Modifier.fillMaxSize().padding(padding)) {
+                Problems(state, actions.changePassword, model::refresh)
+                key(state.place) { Messages(state, model, actions.openMessage) }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TitleBar(state: ListState, onMenu: () -> Unit, onFetch: () -> Unit, onSettings: () -> Unit) {
+    val res = LocalResources.current
+    val folder = state.folder
+    val title = when {
+        folder != null -> folderName(res, folder.kind, folder.name)
+        state.hasSharedInbox -> stringResource(R.string.shared_inbox)
+        else -> stringResource(R.string.inbox)
+    }
+    var open by remember { mutableStateOf(false) }
+    TopAppBar(
+        title = {
+            Column {
+                Text(title, Modifier.semantics { heading() }, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val account = state.accounts.find { it.id == folder?.accountId }
+                if (account != null && state.accounts.size > 1) {
+                    Text(
+                        account.email, color = clearColors.body, style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        },
+        navigationIcon = {
+            IconButton(onMenu, Modifier.testTag("menu")) { Icon(painterResource(R.drawable.ic_menu), stringResource(R.string.menu)) }
+        },
+        actions = {
+            IconButton({ open = true }) { Icon(painterResource(R.drawable.ic_more), stringResource(R.string.more)) }
+            DropdownMenu(open, { open = false }) {
+                DropdownMenuItem({ Text(stringResource(R.string.fetch)) }, { open = false; onFetch() })
+                DropdownMenuItem({ Text(stringResource(R.string.settings)) }, { open = false; onSettings() })
+            }
+        },
+    )
+}
+
+@Composable
+private fun Problems(state: ListState, onChangePassword: (Long) -> Unit, onRetry: () -> Unit) {
+    val res = LocalResources.current
+    if (!state.online) return ProblemLine(stringResource(R.string.offline), null) {}
+    for (account in state.accounts) {
+        val problem = account.problem ?: continue
+        if (problem == MailProblem.SIGN_IN) {
+            ProblemLine(problemText(res, problem, account.email), stringResource(R.string.change_password)) { onChangePassword(account.id) }
+        } else {
+            ProblemLine(problemText(res, problem, account.email), stringResource(R.string.try_again), onRetry)
+        }
+    }
+}
+
+@Composable
+private fun ProblemLine(text: String, action: String?, onClick: () -> Unit) = Row(
+    Modifier.fillMaxWidth().background(clearColors.soft).heightIn(min = 48.dp).padding(start = 16.dp, end = 4.dp)
+        .semantics { liveRegion = LiveRegionMode.Polite },
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Icon(painterResource(R.drawable.ic_warning), contentDescription = null, tint = clearColors.error)
+    Text(text, Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 8.dp), style = MaterialTheme.typography.bodyMedium)
+    if (action != null) TextButton(onClick) { Text(action) }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun Messages(state: ListState, model: ListViewModel, onOpen: (Long) -> Unit) =
+    PullToRefreshBox(state.fetching, model::refresh, Modifier.fillMaxSize()) {
+        val position = rememberLazyListState()
+        val first = state.messages.firstOrNull()?.id
+        // Whoever is at the top sees new messages; whoever has scrolled down stays where they are.
+        val jump = remember(first) {
+            PendingJump(Snapshot.withoutReadObservation { position.firstVisibleItemIndex == 0 && position.firstVisibleItemScrollOffset == 0 })
+        }
+        SideEffect { if (jump.take()) position.requestScrollToItem(0) }
+        val time = rememberTimes()
+        val emails = if (state.folder == null && state.accounts.size > 1) state.accounts.associate { it.id to it.email } else emptyMap()
+        LazyColumn(Modifier.fillMaxSize().testTag("messages"), position) {
+            items(state.messages, key = MessageRow::id, contentType = { "message" }) { message ->
+                MessageRowItem(message, time(message.receivedAt), emails[message.accountId], { onOpen(message.id) })
+                HorizontalDivider(color = clearColors.soft)
+            }
+            if (state.messages.isEmpty()) {
+                item {
+                    Box(Modifier.fillParentMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                        if (state.fetched) {
+                            Text(stringResource(R.string.no_messages), color = clearColors.body)
+                        } else if (state.fetching) {
+                            Text(stringResource(R.string.loading_messages), color = clearColors.body)
+                        }
+                    }
+                }
+            } else if (state.hasOlder) {
+                item {
+                    Box(Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
+                        TextButton(model::loadOlder, Modifier.heightIn(min = 48.dp), enabled = !state.fetching) {
+                            Text(stringResource(R.string.load_older))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+/** True once. */
+private class PendingJump(private var due: Boolean) {
+    fun take() = due.also { due = false }
+}
+
+@Composable
+private fun rememberTimes(): (Long) -> String {
+    val context = LocalContext.current
+    val locale: Locale = LocalConfiguration.current.locales[0]
+    val yesterday = stringResource(R.string.yesterday)
+    val hours24 = DateFormat.is24HourFormat(context)
+    val words = remember(locale, yesterday, hours24) {
+        fun pattern(parts: String) = DateFormat.getBestDateTimePattern(locale, parts)
+        TimeWords(yesterday, pattern(if (hours24) "Hmm" else "hmm"), pattern("dMMM"))
+    }
+    val now = ZonedDateTime.now()
+    return { listTime(it, now, locale, words) }
+}

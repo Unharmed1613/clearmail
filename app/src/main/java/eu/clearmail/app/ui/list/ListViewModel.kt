@@ -1,0 +1,122 @@
+package eu.clearmail.app.ui.list
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import eu.clearmail.app.Graph
+import eu.clearmail.app.data.AccountEntity
+import eu.clearmail.app.data.FolderKind
+import eu.clearmail.app.data.FolderRow
+import eu.clearmail.app.data.MessageRow
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+sealed interface Place {
+    data object SharedInbox : Place
+    data class InFolder(val folderId: Long) : Place
+}
+
+data class ListState(
+    val place: Place,
+    val accounts: List<AccountEntity>,
+    val folders: List<FolderRow>,
+    val separateInboxes: Boolean,
+    val messages: List<MessageRow>,
+    val running: Set<Long>,
+    val online: Boolean,
+) {
+    val hasSharedInbox get() = accounts.size > 1 && !separateInboxes
+    val folder get() = (place as? Place.InFolder)?.let { place -> folders.find { it.id == place.folderId } }
+
+    /** The folders whose messages are in the list. */
+    val shownFolders get() = folder?.let(::listOf) ?: folders.filter { it.kind == FolderKind.INBOX }
+    val fetching get() = if (folder == null) running.isNotEmpty() else folder?.accountId in running
+
+    /** Everything shown has been fetched at least once, so an empty list means that there are no messages. */
+    val fetched get() = shownFolders.isNotEmpty() && shownFolders.size >= (if (folder == null) accounts.size else 1) &&
+        shownFolders.all { it.fetchedAt != null }
+    val hasOlder get() = shownFolders.any { it.fetchedAt != null && !it.complete }
+
+    override fun toString() = "ListState(${messages.size} messages)"
+}
+
+private const val FOLDER = "folder"
+private const val STALE_AFTER = 5 * 60 * 1000L
+
+private class Base(val place: Place, val accounts: List<AccountEntity>, val folders: List<FolderRow>, val separate: Boolean)
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ListViewModel(private val graph: Graph, private val saved: SavedStateHandle) : ViewModel() {
+    private val base: Flow<Base> = combine(
+        saved.getStateFlow<Long?>(FOLDER, null),
+        graph.db.accounts().observeAll(),
+        graph.db.folders().withUnread(),
+        graph.settings.separateInboxes,
+    ) { wanted, accounts, folders, separate -> Base(placeFor(wanted, accounts, folders, separate), accounts, folders, separate) }
+
+    private val messages = base.map { it.place }.distinctUntilChanged().flatMapLatest { place ->
+        val rows = when (place) {
+            Place.SharedInbox -> graph.db.messages().sharedInbox()
+            is Place.InFolder -> graph.db.messages().inFolder(place.folderId)
+        }
+        rows.map { place to it }
+    }
+
+    /** Null until the first messages are read from the phone. */
+    val state: StateFlow<ListState?> = combine(
+        base, messages, graph.engine.running, graph.online.onStart { emit(true) },
+    ) { base, (place, rows), running, online ->
+        // Messages of the folder before are not shown under the name of the new one.
+        ListState(place, base.accounts, base.folders, base.separate, rows, running, online).takeIf { place == base.place }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    private var lastAttempt = 0L
+
+    private fun placeFor(wanted: Long?, accounts: List<AccountEntity>, folders: List<FolderRow>, separate: Boolean): Place {
+        if (wanted != null && folders.any { it.id == wanted }) return Place.InFolder(wanted)
+        if (!separate) return Place.SharedInbox
+        val first = accounts.firstOrNull()?.id
+        return folders.find { it.accountId == first && it.kind == FolderKind.INBOX }?.let { Place.InFolder(it.id) } ?: Place.SharedInbox
+    }
+
+    /** The app has come to the front. */
+    fun opened() {
+        viewModelScope.launch {
+            val now = System.currentTimeMillis()
+            if (now - lastAttempt in 0..STALE_AFTER) return@launch
+            val accounts = graph.db.accounts().all()
+            val inboxes = accounts.map { account -> graph.db.folders().ofAccount(account.id).find { it.kind == FolderKind.INBOX } }
+            if (inboxes.any { now - (it?.fetchedAt ?: 0) !in 0..STALE_AFTER }) {
+                lastAttempt = now
+                graph.engine.refreshInboxes()
+            }
+        }
+    }
+
+    fun open(place: Place) {
+        saved[FOLDER] = (place as? Place.InFolder)?.folderId
+        if (place is Place.InFolder) viewModelScope.launch { graph.engine.refreshFolder(place.folderId) } else opened()
+    }
+
+    fun refresh() {
+        val folder = state.value?.folder
+        lastAttempt = System.currentTimeMillis()
+        viewModelScope.launch {
+            if (folder == null || folder.kind == FolderKind.INBOX) graph.engine.refreshInboxes() else graph.engine.refreshFolder(folder.id)
+        }
+    }
+
+    fun loadOlder() {
+        val folders = state.value?.shownFolders.orEmpty().filter { !it.complete }
+        for (folder in folders) viewModelScope.launch { graph.engine.loadOlder(folder.id) }
+    }
+}

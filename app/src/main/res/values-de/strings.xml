@@ -42,5 +42,30 @@
 
     <!-- Lists -->
     <string name="inbox">Posteingang</string>
+    <string name="shared_inbox">Alle Posteingänge</string>
+    <string name="folder_drafts">Entwürfe</string>
+    <string name="folder_sent">Gesendet</string>
+    <string name="folder_archive">Archiv</string>
+    <string name="folder_spam">Spam</string>
+    <string name="folder_trash">Papierkorb</string>
     <string name="menu">Ordner und Konten</string>
+    <string name="more">Weitere Optionen</string>
+    <string name="settings">Einstellungen</string>
+    <string name="fetch">Mails abrufen</string>
+    <string name="yesterday">Gestern</string>
+    <string name="unread">Ungelesen</string>
+    <string name="starred">Markiert</string>
+    <string name="has_attachments">Mit Anhang</string>
+    <string name="no_subject">(Kein Betreff)</string>
+    <string name="unknown_sender">(Unbekannter Absender)</string>
+    <string name="offline">Offline</string>
+    <string name="change_password">Passwort ändern</string>
+    <string name="try_again">Erneut versuchen</string>
+    <string name="no_messages">Keine Mails.</string>
+    <string name="loading_messages">Mails werden geladen …</string>
+    <string name="load_older">Ältere laden</string>
+    <plurals name="unread_count">
+        <item quantity="one">%d ungelesen</item>
+        <item quantity="other">%d ungelesen</item>
+    </plurals>
 </resources>

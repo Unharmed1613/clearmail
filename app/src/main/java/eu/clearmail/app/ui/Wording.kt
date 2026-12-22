@@ -2,7 +2,13 @@ package eu.clearmail.app.ui
 
 import android.content.res.Resources
 import eu.clearmail.app.R
+import eu.clearmail.app.data.FolderKind
 import eu.clearmail.app.mail.MailProblem
+import java.time.Instant
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
 
 /** What went wrong, in a sentence. */
 fun problemDetail(res: Resources, problem: MailProblem): String = res.getString(
@@ -22,3 +28,29 @@ fun problemText(res: Resources, problem: MailProblem, email: String): String = r
     email,
     if (problem == MailProblem.SIGN_IN) res.getString(R.string.problem_sign_in_short) else problemDetail(res, problem),
 )
+
+/** Known folders in the language of the app, all others as the server names them. */
+fun folderName(res: Resources, kind: FolderKind, name: String): String = when (kind) {
+    FolderKind.INBOX -> res.getString(R.string.inbox)
+    FolderKind.DRAFTS -> res.getString(R.string.folder_drafts)
+    FolderKind.SENT -> res.getString(R.string.folder_sent)
+    FolderKind.ARCHIVE -> res.getString(R.string.folder_archive)
+    FolderKind.SPAM -> res.getString(R.string.folder_spam)
+    FolderKind.TRASH -> res.getString(R.string.folder_trash)
+    FolderKind.OTHER -> name
+}
+
+/** What [listTime] needs from the phone: [time] and [day] are patterns such as "HH:mm" and "d. MMM". */
+class TimeWords(val yesterday: String, val time: String, val day: String)
+
+/** As short as the list allows: a time, "Yesterday", a day, or a day with its year. */
+fun listTime(at: Long, now: ZonedDateTime, locale: Locale, words: TimeWords): String {
+    val moment = Instant.ofEpochMilli(at).atZone(now.zone)
+    val formatter = when {
+        moment.toLocalDate() == now.toLocalDate() -> DateTimeFormatter.ofPattern(words.time, locale)
+        moment.toLocalDate() == now.toLocalDate().minusDays(1) -> return words.yesterday
+        moment.year == now.year -> DateTimeFormatter.ofPattern(words.day, locale)
+        else -> DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT).withLocale(locale)
+    }
+    return formatter.format(moment)
+}

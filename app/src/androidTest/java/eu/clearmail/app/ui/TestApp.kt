@@ -36,7 +36,7 @@ class TestApp {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     val db = testDb()
-    val files = BodyFiles(File(root, "mail"))
+    val files = BodyFiles(File(context.filesDir, "mail/${root.name}"))
     val credentials = FakeCredentials()
     val servers = FakeServers()
     val online = MutableStateFlow(true)
@@ -58,6 +58,7 @@ class TestApp {
         scope.cancel()
         db.close()
         root.deleteRecursively()
+        File(context.filesDir, "mail/${root.name}").deleteRecursively()
     }
 
     fun text(@StringRes id: Int, vararg args: Any): String = context.getString(id, *args)

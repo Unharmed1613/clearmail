@@ -1,23 +1,18 @@
 package eu.clearmail.app.ui
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import eu.clearmail.app.Graph
-import eu.clearmail.app.R
+import eu.clearmail.app.ui.list.ListActions
+import eu.clearmail.app.ui.list.ListScreen
 import eu.clearmail.app.ui.setup.SetupScreen
 
 private const val SETUP = "setup"
@@ -41,11 +36,15 @@ fun ClearMailScreens(graph: Graph) {
             )
         }
         composable(LIST) {
-            Column {
-                Text(stringResource(R.string.inbox))
-                TextButton({}, Modifier.testTag("menu")) { Text(stringResource(R.string.menu)) }
-                TextButton({ nav.navigate(SETUP) }) { Text(stringResource(R.string.add_account)) }
-            }
+            ListScreen(
+                graph,
+                ListActions(
+                    openMessage = {},
+                    changePassword = {},
+                    addAccount = { nav.navigate(SETUP) },
+                    settings = {},
+                ),
+            )
         }
     }
 }
