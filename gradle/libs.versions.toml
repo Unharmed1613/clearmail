@@ -1,0 +1,79 @@
+[versions]
+agp = "9.5.3"
+kotlin = "2.4.21"
+ksp = "2.3.15"
+composeBom = "2026.12.00"
+material3 = "1.5.0"
+coreKtx = "1.19.1"
+activityCompose = "1.13.0"
+lifecycle = "2.11.1"
+room = "2.8.5"
+datastore = "1.3.0"
+junit = "4.13.2"
+coroutines = "1.11.0"
+testRunner = "1.7.0"
+testExtJunit = "1.3.0"
+navigation = "2.10.2"
+webkit = "1.18.0"
+okhttp = "5.5.1"
+jsoup = "1.24.1"
+greenmail = "2.1.18"
+mime4j = "0.8.15"
+okio = "3.18.2"
+commonsIo = "2.22.0"
+jzlib = "1.0.7"
+jutf7 = "1.0.0"
+httpclient5 = "5.7"
+moshi = "1.15.2"
+androidxAnnotation = "1.10.0"
+jetbrainsAnnotations = "26.1.0"
+assertk = "0.28.1"
+mockitoKotlin = "6.4.0"
+icu4j = "79.1"
+
+[libraries]
+androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
+androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
+androidx-lifecycle-viewmodel-compose = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-compose", version.ref = "lifecycle" }
+androidx-lifecycle-runtime-compose = { group = "androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "lifecycle" }
+compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
+compose-ui = { group = "androidx.compose.ui", name = "ui" }
+compose-material3 = { group = "androidx.compose.material3", name = "material3", version.ref = "material3" }
+compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
+compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
+room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
+room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
+room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
+datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastore" }
+junit = { group = "junit", name = "junit", version.ref = "junit" }
+coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
+coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines" }
+navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "navigation" }
+androidx-webkit = { group = "androidx.webkit", name = "webkit", version.ref = "webkit" }
+okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
+okhttp-tls = { group = "com.squareup.okhttp3", name = "okhttp-tls", version.ref = "okhttp" }
+mockwebserver = { group = "com.squareup.okhttp3", name = "mockwebserver3", version.ref = "okhttp" }
+jsoup = { group = "org.jsoup", name = "jsoup", version.ref = "jsoup" }
+greenmail = { group = "com.icegreen", name = "greenmail", version.ref = "greenmail" }
+mime4j-core = { group = "org.apache.james", name = "apache-mime4j-core", version.ref = "mime4j" }
+mime4j-dom = { group = "org.apache.james", name = "apache-mime4j-dom", version.ref = "mime4j" }
+okio = { group = "com.squareup.okio", name = "okio", version.ref = "okio" }
+commons-io = { group = "commons-io", name = "commons-io", version.ref = "commonsIo" }
+jzlib = { group = "com.jcraft", name = "jzlib", version.ref = "jzlib" }
+jutf7 = { group = "com.beetstra.jutf7", name = "jutf7", version.ref = "jutf7" }
+httpclient5 = { group = "org.apache.httpcomponents.client5", name = "httpclient5", version.ref = "httpclient5" }
+moshi = { group = "com.squareup.moshi", name = "moshi", version.ref = "moshi" }
+androidx-annotation = { group = "androidx.annotation", name = "annotation", version.ref = "androidxAnnotation" }
+jetbrains-annotations = { group = "org.jetbrains", name = "annotations", version.ref = "jetbrainsAnnotations" }
+kotlin-test = { group = "org.jetbrains.kotlin", name = "kotlin-test-junit", version.ref = "kotlin" }
+assertk = { group = "com.willowtreeapps.assertk", name = "assertk", version.ref = "assertk" }
+mockito-kotlin = { group = "org.mockito.kotlin", name = "mockito-kotlin", version.ref = "mockitoKotlin" }
+icu4j-charset = { group = "com.ibm.icu", name = "icu4j-charset", version.ref = "icu4j" }
+androidx-test-runner = { group = "androidx.test", name = "runner", version.ref = "testRunner" }
+androidx-test-ext-junit = { group = "androidx.test.ext", name = "junit", version.ref = "testExtJunit" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }

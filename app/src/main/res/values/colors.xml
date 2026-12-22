@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Window colour before Compose draws: "page" in ui/theme/Theme.kt. -->
+    <color name="page">#EAF2F8</color>
+    <bool name="light_bars">true</bool>
+</resources>

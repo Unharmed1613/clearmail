@@ -22,3 +22,6 @@ captures/
 !app/src/androidTest/assets/mails/*.eml
 # Sign-in data of the test accounts stays local
 test-accounts.*
+
+# Test key store of the copied mail core tests
+!mail-core/src/test/resources/keystore.jks
