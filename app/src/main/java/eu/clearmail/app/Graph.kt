@@ -1,0 +1,81 @@
+package eu.clearmail.app
+
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.preferencesDataStoreFile
+import androidx.room.Room
+import com.fsck.k9.mail.ssl.LocalKeyStore
+import com.fsck.k9.mail.ssl.TrustManagerFactory
+import eu.clearmail.app.data.BodyFiles
+import eu.clearmail.app.data.KeystoreCredentialStore
+import eu.clearmail.app.data.MailDb
+import eu.clearmail.app.data.Settings
+import eu.clearmail.app.mail.ImapMailServerFactory
+import eu.clearmail.app.mail.TlsSocketFactory
+import eu.clearmail.app.setup.AccountCheck
+import eu.clearmail.app.setup.AccountChecker
+import eu.clearmail.app.setup.Autoconfig
+import eu.clearmail.app.setup.Lookup
+import eu.clearmail.app.sync.SyncEngine
+import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import okhttp3.OkHttpClient
+
+/** Everything the screens need, put together once per process. */
+class Graph(
+    val db: MailDb,
+    val files: BodyFiles,
+    val settings: Settings,
+    val engine: SyncEngine,
+    val lookup: suspend (email: String) -> Lookup,
+    val check: AccountCheck,
+    /** False: the phone has no network at all. */
+    val online: Flow<Boolean>,
+) {
+    /** For work that goes on when its screen closes. */
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+}
+
+fun createGraph(context: Context): Graph {
+    val app = context.applicationContext
+    // The folder stays empty: clearmail offers no exceptions for certificates that are not valid.
+    val certificates = File(app.noBackupFilesDir, "certificates").apply { mkdirs() }
+    val sockets = TlsSocketFactory(TrustManagerFactory.createInstance(LocalKeyStore { certificates }))
+    val db = Room.databaseBuilder(app, MailDb::class.java, "clearmail.db").build()
+    val files = BodyFiles(File(app.filesDir, "mail"))
+    val credentials = KeystoreCredentialStore(PreferenceDataStoreFactory.create { app.preferencesDataStoreFile("credentials") })
+    val servers = ImapMailServerFactory(sockets, app.cacheDir, BuildConfig.VERSION_NAME)
+    return Graph(
+        db = db,
+        files = files,
+        settings = Settings(PreferenceDataStoreFactory.create { app.preferencesDataStoreFile("settings") }),
+        engine = SyncEngine(db, files, credentials, servers),
+        lookup = Autoconfig(OkHttpClient())::lookup,
+        check = AccountChecker(sockets, BuildConfig.VERSION_NAME),
+        online = online(app.getSystemService(ConnectivityManager::class.java)),
+    )
+}
+
+private fun online(manager: ConnectivityManager): Flow<Boolean> = callbackFlow {
+    val callback = object : ConnectivityManager.NetworkCallback() {
+        override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+            trySend(capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET))
+        }
+
+        override fun onLost(network: Network) {
+            trySend(false)
+        }
+    }
+    trySend(manager.activeNetwork != null)
+    manager.registerDefaultNetworkCallback(callback)
+    awaitClose { manager.unregisterNetworkCallback(callback) }
+}.distinctUntilChanged()

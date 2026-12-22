@@ -2,4 +2,46 @@
 <resources>
     <string name="app_name" translatable="false">clearmail</string>
     <string name="back">Back</string>
+    <string name="next">Next</string>
+    <string name="cancel">Cancel</string>
+
+    <!-- Setting up an account -->
+    <string name="add_account">Add account</string>
+    <string name="setup_intro">Enter the email address you want to read in clearmail.</string>
+    <string name="address">Email address</string>
+    <string name="address_invalid">This is not an email address.</string>
+    <string name="account_exists">This account already exists.</string>
+    <string name="searching">Looking for the servers …</string>
+    <string name="needs_oauth">Outlook.com, Hotmail and Live do not work in clearmail yet. Microsoft only allows signing in its own way, which will come later.</string>
+    <string name="password">Password</string>
+    <string name="show">Show</string>
+    <string name="hide">Hide</string>
+    <string name="sign_in">Sign in</string>
+    <string name="checking">Signing in …</string>
+    <string name="servers_found">Incoming: %1$s\nOutgoing: %2$s</string>
+    <string name="app_password">This provider requires an app password. You create it in the security settings of your account. Your normal password does not work here.</string>
+    <string name="enable_imap">If signing in fails: First allow access through IMAP on your provider’s website.</string>
+    <string name="enter_servers">Enter servers yourself</string>
+    <string name="servers_intro">You find these details in the help pages of your provider.</string>
+    <string name="incoming_server">Incoming mail (IMAP)</string>
+    <string name="outgoing_server">Outgoing mail (SMTP)</string>
+    <string name="host">Server</string>
+    <string name="port">Port</string>
+    <string name="security">Encryption</string>
+    <string name="user_name">User name</string>
+    <string name="outgoing_failed">Receiving mail works, sending does not. Check the outgoing server.</string>
+
+    <!-- Problems -->
+    <string name="problem_sign_in">The server rejected the address or the password.</string>
+    <string name="problem_sign_in_short">Sign-in failed</string>
+    <string name="problem_no_connection">No connection to the server.</string>
+    <string name="problem_certificate">The connection is not safe: The server’s certificate is not valid. On a Wi-Fi with a sign-in page, sign in there first.</string>
+    <string name="problem_server">The server answered with an error.</string>
+    <string name="problem_message_gone">This message no longer exists on the server.</string>
+    <string name="problem_no_space">There is not enough space on the phone.</string>
+    <string name="problem_of_account">%1$s: %2$s</string>
+
+    <!-- Lists -->
+    <string name="inbox">Inbox</string>
+    <string name="menu">Folders and accounts</string>
 </resources>

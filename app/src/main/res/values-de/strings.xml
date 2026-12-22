@@ -1,4 +1,46 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="back">Zurück</string>
+    <string name="next">Weiter</string>
+    <string name="cancel">Abbrechen</string>
+
+    <!-- Setting up an account -->
+    <string name="add_account">Konto hinzufügen</string>
+    <string name="setup_intro">Gib die Mailadresse ein, die du in clearmail lesen möchtest.</string>
+    <string name="address">Mailadresse</string>
+    <string name="address_invalid">Das ist keine Mailadresse.</string>
+    <string name="account_exists">Dieses Konto gibt es schon.</string>
+    <string name="searching">Server werden gesucht …</string>
+    <string name="needs_oauth">Outlook.com, Hotmail und Live gehen in clearmail noch nicht. Microsoft erlaubt die Anmeldung nur über einen eigenen Weg, der später kommt.</string>
+    <string name="password">Passwort</string>
+    <string name="show">Anzeigen</string>
+    <string name="hide">Verbergen</string>
+    <string name="sign_in">Anmelden</string>
+    <string name="checking">Anmeldung läuft …</string>
+    <string name="servers_found">Eingang: %1$s\nAusgang: %2$s</string>
+    <string name="app_password">Dieser Anbieter verlangt ein App-Passwort. Du legst es in den Sicherheitseinstellungen deines Kontos an. Dein normales Passwort funktioniert hier nicht.</string>
+    <string name="enable_imap">Falls die Anmeldung scheitert: Erlaube zuerst auf der Website deines Anbieters den Zugriff über IMAP.</string>
+    <string name="enter_servers">Server selbst eintragen</string>
+    <string name="servers_intro">Diese Angaben stehen auf den Hilfeseiten deines Anbieters.</string>
+    <string name="incoming_server">Posteingang (IMAP)</string>
+    <string name="outgoing_server">Postausgang (SMTP)</string>
+    <string name="host">Server</string>
+    <string name="port">Port</string>
+    <string name="security">Verschlüsselung</string>
+    <string name="user_name">Benutzername</string>
+    <string name="outgoing_failed">Empfangen klappt, Senden nicht. Prüfe den Postausgang.</string>
+
+    <!-- Problems -->
+    <string name="problem_sign_in">Der Server hat Adresse oder Passwort abgelehnt.</string>
+    <string name="problem_sign_in_short">Anmeldung fehlgeschlagen</string>
+    <string name="problem_no_connection">Keine Verbindung zum Server.</string>
+    <string name="problem_certificate">Die Verbindung ist nicht sicher: Das Zertifikat des Servers ist ungültig. In einem WLAN mit Anmeldeseite melde dich zuerst dort an.</string>
+    <string name="problem_server">Der Server hat mit einem Fehler geantwortet.</string>
+    <string name="problem_message_gone">Diese Mail gibt es auf dem Server nicht mehr.</string>
+    <string name="problem_no_space">Auf dem Handy ist nicht genug Platz.</string>
+    <string name="problem_of_account">%1$s: %2$s</string>
+
+    <!-- Lists -->
+    <string name="inbox">Posteingang</string>
+    <string name="menu">Ordner und Konten</string>
 </resources>
