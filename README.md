@@ -19,4 +19,4 @@ Terms are defined in [GLOSSARY.md](GLOSSARY.md), decisions are recorded in [docs
 
 ## License
 
-The source code is public so that anyone can read and review it. It is **not open source**: using, running, building, copying, modifying or distributing it requires written permission from the rights holder, Timo Genzen. Third-party code keeps its own license. See [LICENSE](LICENSE).
+The source code is public so that anyone can read and review it. It is **not open source**: using, running, building, copying, modifying or distributing it requires written permission from the rights holder, Timo Genzen. Third-party code keeps its own license: the module [mail-core](mail-core) comes from Thunderbird for Android and stays under the Apache License 2.0, see [UPSTREAM.md](mail-core/UPSTREAM.md). See [LICENSE](LICENSE).
