@@ -1,4 +1,5 @@
 package com.fsck.k9.mail.store.imap
+// Changed for clearmail: parseBodyStructure keeps the body id as Content-ID, needed for embedded images
 
 import com.fsck.k9.mail.Body
 import com.fsck.k9.mail.BodyFactory
@@ -912,7 +913,7 @@ internal class RealImapFolder(
              *  0| 0  body type
              *  1| 1  body subtype
              *  2| 2  body parameter parenthesized list
-             *  3| 3  body id (unused)
+             *  3| 3  body id
              *  4| 4  body description (unused)
              *  5| 5  body encoding
              *  6| 6  body size
@@ -961,6 +962,11 @@ internal class RealImapFolder(
             }
 
             part.setHeader(MimeHeader.HEADER_CONTENT_TYPE, contentType.toString())
+
+            val contentId = bs[3] as? String
+            if (!contentId.isNullOrEmpty() && !contentId.equals("NIL", ignoreCase = true)) {
+                part.setHeader(MimeHeader.HEADER_CONTENT_ID, contentId)
+            }
 
             // Extension items
             var bodyDisposition: ImapList? = null

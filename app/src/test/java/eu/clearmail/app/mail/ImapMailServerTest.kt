@@ -1,0 +1,287 @@
+package eu.clearmail.app.mail
+
+import com.icegreen.greenmail.store.FolderException
+import com.icegreen.greenmail.user.GreenMailUser
+import com.icegreen.greenmail.util.GreenMail
+import eu.clearmail.app.data.FolderKind
+import java.io.File
+import kotlin.system.measureTimeMillis
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import mockwebserver3.MockWebServer
+import okhttp3.tls.HandshakeCertificates
+import okhttp3.tls.HeldCertificate
+import org.junit.After
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+private const val INBOX = "INBOX"
+
+class ImapMailServerTest {
+    private lateinit var greenMail: GreenMail
+    private lateinit var user: GreenMailUser
+    private lateinit var server: MailServer
+
+    @Before
+    fun setUp() {
+        greenMail = TestServer.start()
+        user = greenMail.setUser(USER, USER, PASSWORD)
+        server = connect()
+    }
+
+    @After
+    fun tearDown() {
+        server.close()
+        greenMail.stop()
+    }
+
+    private fun connect(config: ServerConfig = greenMail.imapConfig(), password: String = PASSWORD) =
+        TestServer.factory().open(config, password)
+
+    private fun problem(config: ServerConfig = greenMail.imapConfig(), password: String = PASSWORD): MailException =
+        connect(config, password).use { fails { it.folders() } }
+
+    private fun fails(block: suspend () -> Unit): MailException = try {
+        runBlocking { block() }
+        throw AssertionError("Expected a MailException")
+    } catch (e: MailException) {
+        e
+    }
+
+    private fun onlyUid(): Long = runBlocking { server.window(INBOX, 200).flags.keys.single() }
+
+    private fun load(name: String): LoadedBody = runBlocking {
+        greenMail.deliver(user, name)
+        server.body(INBOX, server.window(INBOX, 200).flags.keys.max())
+    }
+
+    @Test
+    fun foldersHaveReadableNames() = runBlocking {
+        greenMail.managers.imapHostManager.createMailbox(user, "Entw&APw-rfe")
+        val folders = server.folders()
+        assertEquals(FolderKind.INBOX, folders.single { it.serverId == INBOX }.kind)
+        assertEquals("Entwürfe", folders.single { it.serverId != INBOX }.name)
+    }
+
+    @Test
+    fun theWindowHoldsTheNewestMessages() = runBlocking {
+        val empty = server.window(INBOX, 200)
+        assertEquals(emptyMap<Long, Flags>(), empty.flags)
+        assertTrue(empty.complete)
+
+        repeat(5) { greenMail.deliver(user, "plain.eml") }
+        val all = server.window(INBOX, 200)
+        assertEquals(5, all.flags.size)
+        assertTrue(all.complete)
+        assertTrue(all.uidValidity!! > 0)
+
+        val newest = server.window(INBOX, 3)
+        assertEquals(all.flags.keys.sorted().takeLast(3).toSet(), newest.flags.keys)
+        assertFalse(newest.complete)
+        assertEquals(Flags(seen = false, flagged = false, answered = false), newest.flags.values.first())
+    }
+
+    @Test
+    fun headers() = runBlocking {
+        greenMail.deliver(user, "plain.eml", at = 1_700_000_000_000)
+        val header = server.headers(INBOX, listOf(onlyUid())).single()
+        assertEquals("plain", header.subject)
+        assertEquals("Anna Berg", header.fromName)
+        assertEquals("anna@example.org", header.fromAddress)
+        assertEquals("<plain@example.org>", header.messageId)
+        assertEquals("<first@example.org>", header.inReplyTo)
+        assertEquals("<first@example.org>", header.references)
+        assertEquals("Max Mustermann <max@example.org>", header.to)
+        assertEquals("Eva <eva@example.org>", header.cc)
+        assertEquals("list@example.org", header.replyTo)
+        assertEquals(1_797_239_700_000, header.sentAt)
+        assertEquals(1_700_000_000_000, header.receivedAt)
+        assertTrue(header.size > 100)
+    }
+
+    @Test
+    fun aMessageWithoutSubjectSenderAndDate() = runBlocking {
+        greenMail.deliver(user, "nothing.eml", at = 1_700_000_000_000)
+        val header = server.headers(INBOX, listOf(onlyUid())).single()
+        assertNull(header.subject)
+        assertNull(header.fromName)
+        assertNull(header.fromAddress)
+        assertNull(header.sentAt)
+        assertEquals("", header.to)
+        assertEquals(1_700_000_000_000, header.receivedAt)
+    }
+
+    @Test
+    fun plainText() {
+        val body = load("plain.eml")
+        assertNull(body.html)
+        assertEquals("Hallo Max,\n\npasst dir 10 Uhr? Grüße\nAnna", body.text!!.lines().joinToString("\n").trim())
+        assertEquals(0, body.attachments.size)
+    }
+
+    @Test
+    fun htmlWithATextVersion() {
+        val body = load("alternative.eml")
+        assertEquals("<p>HTML <b>version</b></p>", body.html!!.trim())
+        assertEquals("Text version", body.text!!.trim())
+        assertEquals(0, body.attachments.size)
+    }
+
+    @Test
+    fun anEmbeddedImageIsInline() {
+        val body = load("inline-image.eml")
+        assertTrue(body.html!!.contains("cid:logo@example.org"))
+        val image = body.attachments.single()
+        assertEquals("logo@example.org", image.contentId)
+        assertEquals("image/png", image.mimeType)
+        assertEquals("logo.png", image.name)
+        assertTrue(image.inline)
+    }
+
+    @Test
+    fun anAttachmentKeepsItsNameAndBytes() = runBlocking {
+        val body = load("pdf.eml")
+        assertEquals("Im Anhang die Rechnung.", body.text!!.trim())
+        val pdf = body.attachments.single()
+        assertEquals("Rechnung für März.pdf", pdf.name)
+        assertEquals("application/pdf", pdf.mimeType)
+        assertFalse(pdf.inline)
+
+        val target = File.createTempFile("download", null)
+        server.download(INBOX, onlyUid(), pdf, target)
+        assertArrayEquals(javaClass.getResourceAsStream("/mails/pdf.bin")!!.readBytes(), target.readBytes())
+        target.delete()
+        Unit
+    }
+
+    @Test
+    fun aMessageWithoutHeadersIsStillReadable() {
+        assertEquals("No subject, sender or date.", load("nothing.eml").text!!.trim())
+    }
+
+    @Test
+    fun aWrongCharsetIsRepaired() {
+        assertEquals("Grüße aus Köln", load("wrong-charset.eml").text!!.trim())
+    }
+
+    @Test
+    fun aForwardedMessageIsAnAttachment() = runBlocking {
+        val body = load("forwarded.eml")
+        assertEquals("See below.", body.text!!.trim())
+        val original = body.attachments.single()
+        assertEquals("original.eml", original.name)
+        assertEquals("message/rfc822", original.mimeType)
+
+        val target = File.createTempFile("download", null)
+        server.download(INBOX, onlyUid(), original, target)
+        assertTrue(target.readText().contains("Subject: Original"))
+        assertTrue(target.readText().contains("The original text."))
+        target.delete()
+        Unit
+    }
+
+    @Test
+    fun aHostileNameIsPassedOnAsItIs() {
+        // ui/message/Attachments.kt makes it safe before it is used; files are never named after it.
+        assertEquals("../../evil.apk", load("evil-name.eml").attachments.single().name)
+    }
+
+    @Test
+    fun readingDoesNotMarkAsSeen() = runBlocking {
+        for (name in listOf("plain.eml", "alternative.eml", "forwarded.eml")) load(name)
+        assertTrue(connect().use { it.window(INBOX, 200) }.flags.values.none { it.seen })
+    }
+
+    @Test
+    fun flagsReachTheServer() = runBlocking {
+        greenMail.deliver(user, "plain.eml")
+        greenMail.deliver(user, "plain.eml")
+        val (first, second) = server.window(INBOX, 200).flags.keys.sorted()
+
+        server.setFlag(INBOX, listOf(first), MessageFlag.SEEN, true)
+        server.setFlag(INBOX, listOf(first, second), MessageFlag.FLAGGED, true)
+        server.setFlag(INBOX, listOf(second), MessageFlag.FLAGGED, false)
+
+        val flags = connect().use { it.window(INBOX, 200) }.flags
+        assertEquals(Flags(seen = true, flagged = true, answered = false), flags[first])
+        assertEquals(Flags(seen = false, flagged = false, answered = false), flags[second])
+    }
+
+    @Test
+    fun aMessageDeletedOnTheServerIsGone() = runBlocking {
+        val attachment = load("pdf.eml").attachments.single()
+        val uid = onlyUid()
+        greenMail.purgeEmailFromAllMailboxes()
+
+        assertEquals(MailProblem.MESSAGE_GONE, fails { server.body(INBOX, uid) }.problem)
+        val target = File.createTempFile("download", null)
+        assertEquals(MailProblem.MESSAGE_GONE, fails { server.download(INBOX, uid, attachment, target) }.problem)
+        target.delete()
+        Unit
+    }
+
+    @Test
+    fun aWrongPassword() {
+        val error = problem(password = "wrong")
+        assertEquals(MailProblem.SIGN_IN, error.problem)
+        assertTrue(error.serverText, !error.serverText.isNullOrBlank())
+        assertFalse(error.toString().contains(error.serverText!!))
+    }
+
+    @Test
+    fun noServer() {
+        val port = java.net.ServerSocket(0).use { it.localPort }
+        assertEquals(MailProblem.NO_CONNECTION, problem(ServerConfig("localhost", port, Security.TLS, USER)).problem)
+        assertEquals(MailProblem.NO_CONNECTION, problem(ServerConfig("nowhere.invalid", 993, Security.TLS, USER)).problem)
+    }
+
+    @Test
+    fun aForeignCertificate() {
+        // Also what a wireless network with a sign-in page answers.
+        val foreign = HeldCertificate.Builder().addSubjectAlternativeName("localhost").build()
+        MockWebServer().use { portal ->
+            portal.useHttps(HandshakeCertificates.Builder().heldCertificate(foreign).build().sslSocketFactory())
+            portal.start()
+            assertEquals(MailProblem.CERTIFICATE, problem(ServerConfig("localhost", portal.port, Security.TLS, USER)).problem)
+        }
+    }
+
+    @Test
+    fun aCertificateForAnotherHost() {
+        assertEquals(MailProblem.CERTIFICATE, problem(greenMail.imapConfig(host = "127.0.0.1")).problem)
+    }
+
+    @Test
+    fun withoutStartTlsThePasswordIsNotSent() {
+        PlainServer("* OK [CAPABILITY IMAP4rev1 AUTH=PLAIN] ready") { line -> "${line.substringBefore(' ')} OK done" }.use {
+            assertEquals(MailProblem.SERVER, problem(ServerConfig("localhost", it.port, Security.STARTTLS, USER)).problem)
+            assertTrue(it.received.toString(), it.received.none { line -> "LOGIN" in line || "AUTHENTICATE" in line })
+        }
+    }
+
+    @Test
+    fun aSignInPageIsNotAWrongPassword() {
+        PlainServer("HTTP/1.1 302 Found", hangUp = true) { null }.use {
+            val problem = problem(ServerConfig("localhost", it.port, Security.STARTTLS, USER)).problem
+            assertTrue(problem.name, problem == MailProblem.NO_CONNECTION || problem == MailProblem.SERVER)
+            assertEquals(MailProblem.NO_CONNECTION, problem(ServerConfig("localhost", it.port, Security.TLS, USER)).problem)
+        }
+    }
+
+    @Test
+    fun cancellingClosesTheConnection() = runBlocking {
+        // Accepts the connection and never answers the handshake.
+        java.net.ServerSocket(0).use { silent ->
+            val job = launch { connect(ServerConfig("localhost", silent.localPort, Security.TLS, USER)).use { it.folders() } }
+            delay(500)
+            assertTrue(measureTimeMillis { job.cancelAndJoin() } < 5_000)
+        }
+    }
+}

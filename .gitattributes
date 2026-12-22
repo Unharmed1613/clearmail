@@ -1,0 +1,2 @@
+# Test messages keep their exact bytes
+*.eml -text

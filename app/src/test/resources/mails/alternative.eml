@@ -1,0 +1,17 @@
+From: Anna Berg <anna@example.org>
+To: Max Mustermann <max@example.org>
+Date: Mon, 14 Dec 2026 10:15:00 +0100
+Message-ID: <alternative@example.org>
+Subject: alternative
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="b"
+
+--b
+Content-Type: text/plain; charset=utf-8
+
+Text version
+--b
+Content-Type: text/html; charset=utf-8
+
+<p>HTML <b>version</b></p>
+--b--

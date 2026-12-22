@@ -1,0 +1,19 @@
+From: Anna Berg <anna@example.org>
+To: Max Mustermann <max@example.org>
+Date: Mon, 14 Dec 2026 10:15:00 +0100
+Message-ID: <evil@example.org>
+Subject: evil
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="b"
+
+--b
+Content-Type: text/plain; charset=utf-8
+
+Open this.
+--b
+Content-Type: application/vnd.android.package-archive
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="../../evil.apk"
+
+ZXZpbA==
+--b--
