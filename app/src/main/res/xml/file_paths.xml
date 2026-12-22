@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Attachments that the user opens or shares. Each file is shared on its own and for reading only. -->
+<paths>
+    <files-path
+        name="mail"
+        path="mail/" />
+</paths>

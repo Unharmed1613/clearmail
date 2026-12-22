@@ -69,4 +69,56 @@
         <item quantity="one">%d unread</item>
         <item quantity="other">%d unread</item>
     </plurals>
+
+    <!-- Reading a message -->
+    <string name="star">Star</string>
+    <string name="unstar">Remove star</string>
+    <string name="mark_unread">Mark as unread</string>
+    <string name="show_original">Show original colors</string>
+    <string name="show_dark">Show in dark colors</string>
+    <string name="to">To: %1$s</string>
+    <string name="cc">Cc: %1$s</string>
+    <string name="show_recipients">Show all recipients</string>
+    <string name="hide_recipients">Show fewer recipients</string>
+    <string name="images_hidden">Images from the internet are hidden. Otherwise the sender sees that you have opened the message.</string>
+    <string name="load_images">Load images</string>
+    <string name="not_on_phone">This message is not on the phone yet.</string>
+    <string name="no_text">This message has no text.</string>
+    <string name="loading_message">Loading message …</string>
+    <string name="open">Open</string>
+    <string name="copy">Copy</string>
+    <string name="save">Save</string>
+    <string name="share">Share</string>
+    <string name="saved">Saved</string>
+    <string name="save_failed">The file could not be saved.</string>
+    <string name="attachment_options">Options for %1$s</string>
+    <string name="loading_attachment">Loading %1$s</string>
+    <string name="no_app_for_file">No app can open this file.</string>
+    <string name="no_app_for_link">No app can open this link.</string>
+    <string name="warning_other_host">The text names a different address than the target.</string>
+    <string name="warning_lookalike">The address contains unusual characters that can look like others.</string>
+    <string name="warning_hidden">The address disguises its target.</string>
+    <string name="warning_not_encrypted">The connection is not encrypted.</string>
+    <plurals name="tracking_removed">
+        <item quantity="one">%d tracking part removed</item>
+        <item quantity="other">%d tracking parts removed</item>
+    </plurals>
+
+    <!-- Settings -->
+    <string name="accounts">Accounts</string>
+    <string name="separate_inboxes">Show inboxes separately</string>
+    <string name="separate_inboxes_detail">Each account has its own inbox instead of a shared one.</string>
+    <string name="about">About clearmail</string>
+    <string name="change_servers">Change servers</string>
+    <string name="new_password">New password</string>
+    <string name="password_missing">Enter the password under “Change password” first.</string>
+    <string name="remove_account">Remove account</string>
+    <string name="remove_account_question">Remove %1$s from this phone? The messages on the server stay.</string>
+    <string name="remove">Remove</string>
+    <string name="version">Version %1$s</string>
+    <string name="your_data">Your data</string>
+    <string name="your_data_text">clearmail connects only to the mail servers you enter, to your domain when you set up an account, and to image addresses when you load images. Messages are stored on the phone and are not backed up to Google. On a new phone you set up your accounts again.</string>
+    <string name="source_code">Source code</string>
+    <string name="source_visible">Source code open to view, not open source</string>
+    <string name="licenses">Licenses</string>
 </resources>

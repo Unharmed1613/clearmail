@@ -7,16 +7,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import eu.clearmail.app.Graph
 import eu.clearmail.app.ui.list.ListActions
 import eu.clearmail.app.ui.list.ListScreen
+import eu.clearmail.app.ui.message.MessageScreen
 import eu.clearmail.app.ui.setup.SetupScreen
 
 private const val SETUP = "setup"
 private const val LIST = "list"
+private const val MESSAGE = "message"
+private const val ID = "id"
 
 @Composable
 fun ClearMailScreens(graph: Graph) {
@@ -39,12 +44,15 @@ fun ClearMailScreens(graph: Graph) {
             ListScreen(
                 graph,
                 ListActions(
-                    openMessage = {},
+                    openMessage = { nav.navigate("$MESSAGE/$it") },
                     changePassword = {},
                     addAccount = { nav.navigate(SETUP) },
                     settings = {},
                 ),
             )
+        }
+        composable("$MESSAGE/{$ID}", listOf(navArgument(ID) { type = NavType.LongType })) { entry ->
+            MessageScreen(graph, entry.arguments!!.getLong(ID), onBack = { nav.popBackStack(LIST, inclusive = false) })
         }
     }
 }

@@ -68,4 +68,56 @@
         <item quantity="one">%d ungelesen</item>
         <item quantity="other">%d ungelesen</item>
     </plurals>
+
+    <!-- Reading a message -->
+    <string name="star">Markieren</string>
+    <string name="unstar">Markierung entfernen</string>
+    <string name="mark_unread">Als ungelesen markieren</string>
+    <string name="show_original">Original zeigen</string>
+    <string name="show_dark">Dunkel zeigen</string>
+    <string name="to">An: %1$s</string>
+    <string name="cc">Kopie: %1$s</string>
+    <string name="show_recipients">Alle Empfänger zeigen</string>
+    <string name="hide_recipients">Weniger Empfänger zeigen</string>
+    <string name="images_hidden">Bilder aus dem Internet sind ausgeblendet. Der Absender sieht sonst, dass du die Mail geöffnet hast.</string>
+    <string name="load_images">Bilder laden</string>
+    <string name="not_on_phone">Diese Mail ist noch nicht auf dem Handy.</string>
+    <string name="no_text">Diese Mail hat keinen Text.</string>
+    <string name="loading_message">Mail wird geladen …</string>
+    <string name="open">Öffnen</string>
+    <string name="copy">Kopieren</string>
+    <string name="save">Speichern</string>
+    <string name="share">Teilen</string>
+    <string name="saved">Gespeichert</string>
+    <string name="save_failed">Die Datei konnte nicht gespeichert werden.</string>
+    <string name="attachment_options">Optionen für %1$s</string>
+    <string name="loading_attachment">%1$s wird geladen</string>
+    <string name="no_app_for_file">Keine App kann diese Datei öffnen.</string>
+    <string name="no_app_for_link">Keine App kann diesen Link öffnen.</string>
+    <string name="warning_other_host">Der Text nennt eine andere Adresse als das Ziel.</string>
+    <string name="warning_lookalike">Die Adresse enthält ungewöhnliche Zeichen, die anderen ähneln können.</string>
+    <string name="warning_hidden">Die Adresse verschleiert ihr Ziel.</string>
+    <string name="warning_not_encrypted">Die Verbindung ist nicht verschlüsselt.</string>
+    <plurals name="tracking_removed">
+        <item quantity="one">%d Tracking-Anhängsel entfernt</item>
+        <item quantity="other">%d Tracking-Anhängsel entfernt</item>
+    </plurals>
+
+    <!-- Settings -->
+    <string name="accounts">Konten</string>
+    <string name="separate_inboxes">Posteingänge getrennt zeigen</string>
+    <string name="separate_inboxes_detail">Jedes Konto hat seinen eigenen Posteingang statt eines gemeinsamen.</string>
+    <string name="about">Über clearmail</string>
+    <string name="change_servers">Server ändern</string>
+    <string name="new_password">Neues Passwort</string>
+    <string name="password_missing">Gib zuerst unter „Passwort ändern“ das Passwort ein.</string>
+    <string name="remove_account">Konto entfernen</string>
+    <string name="remove_account_question">%1$s von diesem Handy entfernen? Die Mails auf dem Server bleiben.</string>
+    <string name="remove">Entfernen</string>
+    <string name="version">Version %1$s</string>
+    <string name="your_data">Deine Daten</string>
+    <string name="your_data_text">clearmail verbindet sich nur mit den Mailservern, die du einträgst, bei der Einrichtung mit deiner Domain und mit Bildadressen, wenn du Bilder lädst. Mails liegen auf dem Handy und werden nicht bei Google gesichert. Auf einem neuen Handy richtest du deine Konten neu ein.</string>
+    <string name="source_code">Quellcode</string>
+    <string name="source_visible">Quellcode einsehbar, nicht Open Source</string>
+    <string name="licenses">Lizenzen</string>
 </resources>

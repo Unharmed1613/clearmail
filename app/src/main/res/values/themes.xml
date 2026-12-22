@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.ClearMail" parent="android:Theme.Material.NoActionBar">
+    <!-- Dark in values-night: mail reads from it whether to use its own dark colors. -->
+    <style name="ThemeBase" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <style name="Theme.ClearMail" parent="ThemeBase">
         <item name="android:windowBackground">@color/page</item>
         <item name="android:windowLightStatusBar">@bool/light_bars</item>
     </style>

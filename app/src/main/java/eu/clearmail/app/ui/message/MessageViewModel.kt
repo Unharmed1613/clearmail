@@ -1,0 +1,161 @@
+package eu.clearmail.app.ui.message
+
+import android.content.ContentResolver
+import android.net.Uri
+import android.provider.DocumentsContract
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import eu.clearmail.app.Graph
+import eu.clearmail.app.data.AttachmentEntity
+import eu.clearmail.app.data.MessageEntity
+import eu.clearmail.app.data.StoredBody
+import eu.clearmail.app.mail.MailProblem
+import eu.clearmail.app.mail.MessageFlag
+import eu.clearmail.app.reader.MailRenderer
+import eu.clearmail.app.reader.RenderedMail
+import java.io.FileNotFoundException
+import java.io.IOException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.scan
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.jsoup.Jsoup
+
+enum class AttachmentUse { OPEN, SAVE, SHARE }
+
+sealed interface Content {
+    data object Loading : Content
+    class Failed(val problem: MailProblem) : Content
+
+    /** [text]: for phones that cannot show [mail]. */
+    class Loaded(val mail: RenderedMail, val images: Map<String, EmbeddedImage>, val remoteContent: Boolean, val text: String) : Content
+}
+
+data class MessageState(
+    /** Null: not on the phone (any more). */
+    val message: MessageEntity?,
+    val attachments: List<AttachmentEntity>,
+    val content: Content,
+    val loadingAttachments: Set<Long>,
+) {
+    override fun toString() = "MessageState"
+}
+
+sealed interface MessageEvent {
+    /** The file is on the phone and can be used. */
+    class Ready(val attachment: AttachmentEntity, val use: AttachmentUse) : MessageEvent
+    class AttachmentFailed(val problem: MailProblem) : MessageEvent
+    class Saved(val worked: Boolean) : MessageEvent
+}
+
+private const val REMOTE_CONTENT = "remoteContent"
+private const val PLAIN_TEXT_LENGTH = 100_000
+
+class MessageViewModel(private val graph: Graph, private val messageId: Long, private val saved: SavedStateHandle) : ViewModel() {
+    private val content = MutableStateFlow<Content>(Content.Loading)
+    private val loading = MutableStateFlow<Set<Long>>(emptySet())
+    private val eventChannel = Channel<MessageEvent>(Channel.BUFFERED)
+    private val renderer = MailRenderer()
+    private var body: StoredBody? = null
+
+    val events: Flow<MessageEvent> = eventChannel.receiveAsFlow()
+
+    /** Null until the phone's storage has answered. */
+    val state: StateFlow<MessageState?> = combine(
+        // A message that disappears while it is being read stays on the screen.
+        graph.db.messages().observe(messageId).scan<MessageEntity?, Pair<MessageEntity?, Boolean>>(null to false) { (last, _), now -> (now ?: last) to true },
+        graph.db.messages().observeAttachments(messageId).scan(emptyList<AttachmentEntity>()) { last, now -> now.ifEmpty { last } },
+        content,
+        loading,
+    ) { (message, answered), attachments, content, loading ->
+        if (answered) MessageState(message, attachments.filter { !it.inline }, content, loading) else null
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    init {
+        load()
+        viewModelScope.launch {
+            if (graph.db.messages().get(messageId)?.seen == false) setFlag(MessageFlag.SEEN, true)
+        }
+    }
+
+    fun load() {
+        content.value = Content.Loading
+        viewModelScope.launch {
+            val problem = graph.engine.loadBody(messageId)
+            body = withContext(Dispatchers.IO) { graph.files.read(messageId) }
+            if (body == null) content.value = Content.Failed(problem ?: MailProblem.NO_CONNECTION) else render()
+        }
+    }
+
+    /** For this message and only until it is closed. */
+    fun loadImages() {
+        saved[REMOTE_CONTENT] = true
+        viewModelScope.launch { render() }
+    }
+
+    private suspend fun render() {
+        val body = body ?: return
+        val remoteContent = saved[REMOTE_CONTENT] ?: false
+        val images = graph.db.messages().attachments(messageId)
+            .filter { it.contentId != null && graph.files.attachment(messageId, it.id).exists() }
+            .associate { it.contentId.orEmpty() to EmbeddedImage(graph.files.attachment(messageId, it.id), it.mimeType) }
+        content.value = withContext(Dispatchers.Default) {
+            val mail = renderer.render(body, remoteContent)
+            Content.Loaded(mail, images, remoteContent, body.plain())
+        }
+    }
+
+    private fun StoredBody.plain(): String {
+        val plain = text?.takeIf(String::isNotBlank) ?: html?.takeIf { it.length < PLAIN_TEXT_LENGTH * 10 }?.let { Jsoup.parse(it).body().wholeText() }
+        return plain.orEmpty().trim().take(PLAIN_TEXT_LENGTH)
+    }
+
+    /** Goes on when the screen closes. */
+    fun setFlag(flag: MessageFlag, value: Boolean) {
+        graph.scope.launch {
+            graph.engine.setFlag(setOf(messageId), flag, value)
+            graph.engine.sendChanges()
+        }
+    }
+
+    fun use(attachment: AttachmentEntity, use: AttachmentUse) {
+        if (attachment.id in loading.value) return
+        loading.update { it + attachment.id }
+        viewModelScope.launch {
+            try {
+                val problem = graph.engine.loadAttachment(attachment.id)
+                eventChannel.send(if (problem == null) MessageEvent.Ready(attachment, use) else MessageEvent.AttachmentFailed(problem))
+            } finally {
+                loading.update { it - attachment.id }
+            }
+        }
+    }
+
+    /** Copies into a file the user has chosen. What could not be written whole is removed again. */
+    fun saveTo(attachmentId: Long, target: Uri, resolver: ContentResolver) {
+        val source = graph.files.attachment(messageId, attachmentId)
+        graph.scope.launch(Dispatchers.IO) {
+            val worked = try {
+                val output = resolver.openOutputStream(target, "wt") ?: throw FileNotFoundException()
+                output.use { out -> source.inputStream().use { it.copyTo(out) } }
+                true
+            } catch (_: IOException) {
+                false
+            } catch (_: SecurityException) {
+                false
+            }
+            if (!worked) runCatching { DocumentsContract.deleteDocument(resolver, target) }
+            eventChannel.trySend(MessageEvent.Saved(worked))
+        }
+    }
+}
