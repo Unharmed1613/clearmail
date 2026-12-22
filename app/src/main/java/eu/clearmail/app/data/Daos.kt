@@ -1,0 +1,165 @@
+package eu.clearmail.app.data
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Update
+import eu.clearmail.app.mail.MailProblem
+import eu.clearmail.app.mail.MessageFlag
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface AccountDao {
+    /** Fails when the address already exists. */
+    @Insert
+    suspend fun insert(account: AccountEntity): Long
+
+    @Update
+    suspend fun update(account: AccountEntity)
+
+    @Query("SELECT * FROM accounts ORDER BY position, id")
+    fun observeAll(): Flow<List<AccountEntity>>
+
+    @Query("SELECT * FROM accounts ORDER BY position, id")
+    suspend fun all(): List<AccountEntity>
+
+    @Query("SELECT * FROM accounts WHERE id = :id")
+    suspend fun get(id: Long): AccountEntity?
+
+    @Query("SELECT COUNT(*) FROM accounts WHERE email = :email")
+    suspend fun count(email: String): Int
+
+    @Query("UPDATE accounts SET problem = :problem WHERE id = :id")
+    suspend fun setProblem(id: Long, problem: MailProblem?)
+
+    @Query("DELETE FROM accounts WHERE id = :id")
+    suspend fun delete(id: Long)
+}
+
+@Dao
+interface FolderDao {
+    @Insert
+    suspend fun insert(folder: FolderEntity): Long
+
+    @Query("SELECT * FROM folders WHERE id = :id")
+    suspend fun get(id: Long): FolderEntity?
+
+    @Query("SELECT * FROM folders WHERE accountId = :accountId")
+    suspend fun ofAccount(accountId: Long): List<FolderEntity>
+
+    @Query(
+        """SELECT id, accountId, name, kind, complete, fetchedAt,
+           (SELECT COUNT(*) FROM messages WHERE folderId = folders.id AND seen = 0) AS unread
+           FROM folders ORDER BY name COLLATE NOCASE""",
+    )
+    fun withUnread(): Flow<List<FolderRow>>
+
+    @Query("UPDATE folders SET name = :name, kind = :kind WHERE id = :id")
+    suspend fun rename(id: Long, name: String, kind: FolderKind)
+
+    @Query("UPDATE folders SET messageLimit = :limit WHERE id = :id")
+    suspend fun setLimit(id: Long, limit: Int)
+
+    @Query("UPDATE folders SET uidValidity = :uidValidity WHERE id = :id")
+    suspend fun setUidValidity(id: Long, uidValidity: Long?)
+
+    @Query("UPDATE folders SET complete = :complete, fetchedAt = :at WHERE id = :id")
+    suspend fun setFetched(id: Long, complete: Boolean, at: Long)
+
+    @Query("DELETE FROM folders WHERE id = :id")
+    suspend fun delete(id: Long)
+}
+
+private const val ROW = """SELECT m.id, f.accountId, m.folderId, m.fromName, m.fromAddress, m.subject, m.preview, m.receivedAt,
+    m.seen, m.flagged, m.hasAttachments FROM messages m JOIN folders f ON f.id = m.folderId"""
+
+@Dao
+interface MessageDao {
+    /** The inboxes of all accounts, newest first. */
+    @Query("$ROW WHERE f.kind = 'INBOX' ORDER BY m.receivedAt DESC, m.uid DESC")
+    fun sharedInbox(): Flow<List<MessageRow>>
+
+    @Query("$ROW WHERE m.folderId = :folderId ORDER BY m.receivedAt DESC, m.uid DESC")
+    fun inFolder(folderId: Long): Flow<List<MessageRow>>
+
+    /** A message that is there already is left alone; its id is then -1. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insert(messages: List<MessageEntity>): List<Long>
+
+    @Query("SELECT * FROM messages WHERE id = :id")
+    suspend fun get(id: Long): MessageEntity?
+
+    @Query("SELECT * FROM messages WHERE id = :id")
+    fun observe(id: Long): Flow<MessageEntity?>
+
+    @Query("SELECT id, uid, seen, flagged, answered FROM messages WHERE folderId = :folderId")
+    suspend fun flags(folderId: Long): List<LocalFlags>
+
+    @Query("SELECT id FROM messages WHERE folderId = :folderId")
+    suspend fun idsInFolder(folderId: Long): List<Long>
+
+    @Query("SELECT m.id FROM messages m JOIN folders f ON f.id = m.folderId WHERE f.accountId = :accountId")
+    suspend fun idsOfAccount(accountId: Long): List<Long>
+
+    @Query("UPDATE messages SET seen = :seen, flagged = :flagged, answered = :answered WHERE id = :id")
+    suspend fun setFlags(id: Long, seen: Boolean, flagged: Boolean, answered: Boolean)
+
+    @Query("UPDATE messages SET seen = :value WHERE id = :id")
+    suspend fun setSeen(id: Long, value: Boolean)
+
+    @Query("UPDATE messages SET flagged = :value WHERE id = :id")
+    suspend fun setFlagged(id: Long, value: Boolean)
+
+    @Query("UPDATE messages SET bodyLoaded = 1, preview = :preview, hasAttachments = :hasAttachments WHERE id = :id")
+    suspend fun setBodyLoaded(id: Long, preview: String, hasAttachments: Boolean)
+
+    /** Of the newest [newest] messages those without a body, up to [maxSize] bytes, newest first. */
+    @Query(
+        """SELECT id FROM (SELECT * FROM messages WHERE folderId = :folderId ORDER BY receivedAt DESC, uid DESC LIMIT :newest)
+           WHERE bodyLoaded = 0 AND size <= :maxSize ORDER BY receivedAt DESC, uid DESC""",
+    )
+    suspend fun withoutBody(folderId: Long, newest: Int, maxSize: Int): List<Long>
+
+    @Query("DELETE FROM messages WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Insert
+    suspend fun insertAttachments(attachments: List<AttachmentEntity>): List<Long>
+
+    @Query("SELECT * FROM attachments WHERE messageId = :messageId ORDER BY id")
+    suspend fun attachments(messageId: Long): List<AttachmentEntity>
+
+    @Query("SELECT * FROM attachments WHERE messageId = :messageId ORDER BY id")
+    fun observeAttachments(messageId: Long): Flow<List<AttachmentEntity>>
+
+    @Query("SELECT * FROM attachments WHERE id = :id")
+    suspend fun attachment(id: Long): AttachmentEntity?
+
+    @Query("UPDATE attachments SET loaded = 1 WHERE id = :id")
+    suspend fun setAttachmentLoaded(id: Long)
+
+    @Query("DELETE FROM attachments WHERE messageId = :messageId")
+    suspend fun deleteAttachments(messageId: Long)
+}
+
+data class PendingRow(val id: Long, val messageId: Long, val folderId: Long, val uid: Long, val flag: MessageFlag, val value: Boolean)
+
+private const val PENDING = """SELECT p.id, p.messageId, m.folderId, m.uid, p.flag, p.value
+    FROM pending_changes p JOIN messages m ON m.id = p.messageId JOIN folders f ON f.id = m.folderId"""
+
+@Dao
+interface PendingDao {
+    /** Replaces an earlier change of the same flag. It then has a new id. */
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun put(change: PendingChange)
+
+    @Query("$PENDING WHERE m.folderId = :folderId ORDER BY p.id")
+    suspend fun inFolder(folderId: Long): List<PendingRow>
+
+    @Query("$PENDING WHERE f.accountId = :accountId ORDER BY p.id")
+    suspend fun ofAccount(accountId: Long): List<PendingRow>
+
+    @Query("DELETE FROM pending_changes WHERE id IN (:ids)")
+    suspend fun delete(ids: List<Long>)
+}

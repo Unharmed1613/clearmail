@@ -1,0 +1,68 @@
+package eu.clearmail.app.mail
+
+import eu.clearmail.app.data.FolderKind
+import java.io.File
+
+/** What went wrong with an account. [MESSAGE_GONE] and [NO_SPACE] never become an account's problem. */
+enum class MailProblem { NO_CONNECTION, SIGN_IN, CERTIFICATE, SERVER, MESSAGE_GONE, NO_SPACE }
+
+/** [serverText] is meant for the screen only and never goes into [message]. */
+class MailException(val problem: MailProblem, val serverText: String? = null, cause: Throwable? = null) :
+    Exception(problem.name, cause)
+
+enum class MessageFlag { SEEN, FLAGGED }
+
+data class ServerFolder(val serverId: String, val name: String, val kind: FolderKind)
+
+data class Flags(val seen: Boolean, val flagged: Boolean, val answered: Boolean)
+
+/**
+ * The newest messages of a folder by uid.
+ * [complete]: the window reaches the oldest message. [uidValidity] is null when the server names none.
+ */
+data class FolderWindow(val uidValidity: Long?, val complete: Boolean, val flags: Map<Long, Flags>)
+
+class MessageHeader(
+    val uid: Long,
+    val messageId: String?,
+    val inReplyTo: String?,
+    val references: String?,
+    val subject: String?,
+    val fromName: String?,
+    val fromAddress: String?,
+    val to: String,
+    val cc: String,
+    val replyTo: String,
+    val sentAt: Long?,
+    /** When the message reached the server. The list is sorted by it. */
+    val receivedAt: Long,
+    val size: Int,
+    val flags: Flags,
+)
+
+/** [section] is the number of the part on the server. */
+class AttachmentInfo(
+    val section: String,
+    val name: String,
+    val mimeType: String,
+    val encoding: String,
+    val size: Long,
+    val contentId: String?,
+    val inline: Boolean,
+)
+
+class LoadedBody(val html: String?, val text: String?, val attachments: List<AttachmentInfo>)
+
+/** One account on its server. All functions throw [MailException] only. */
+interface MailServer : AutoCloseable {
+    suspend fun folders(): List<ServerFolder>
+    suspend fun window(folder: String, limit: Int): FolderWindow
+    suspend fun headers(folder: String, uids: List<Long>): List<MessageHeader>
+    suspend fun body(folder: String, uid: Long): LoadedBody
+    suspend fun download(folder: String, uid: Long, attachment: AttachmentInfo, target: File)
+    suspend fun setFlag(folder: String, uids: List<Long>, flag: MessageFlag, value: Boolean)
+}
+
+fun interface MailServerFactory {
+    fun open(config: ServerConfig, password: String): MailServer
+}
