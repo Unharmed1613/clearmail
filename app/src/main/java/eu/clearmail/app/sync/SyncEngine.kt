@@ -1,0 +1,415 @@
+package eu.clearmail.app.sync
+
+import androidx.room.withTransaction
+import eu.clearmail.app.data.AccountEntity
+import eu.clearmail.app.data.AttachmentEntity
+import eu.clearmail.app.data.BodyFiles
+import eu.clearmail.app.data.CredentialStore
+import eu.clearmail.app.data.FIRST_WINDOW
+import eu.clearmail.app.data.FolderEntity
+import eu.clearmail.app.data.FolderKind
+import eu.clearmail.app.data.MailDb
+import eu.clearmail.app.data.MessageEntity
+import eu.clearmail.app.data.PendingChange
+import eu.clearmail.app.data.PendingRow
+import eu.clearmail.app.mail.Account
+import eu.clearmail.app.mail.AttachmentInfo
+import eu.clearmail.app.mail.Flags
+import eu.clearmail.app.mail.LoadedBody
+import eu.clearmail.app.mail.MailException
+import eu.clearmail.app.mail.MailProblem
+import eu.clearmail.app.mail.MailServer
+import eu.clearmail.app.mail.MailServerFactory
+import eu.clearmail.app.mail.MessageFlag
+import eu.clearmail.app.mail.MessageHeader
+import eu.clearmail.app.mail.ServerConfig
+import eu.clearmail.app.mail.toMailException
+import java.io.File
+import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+
+private const val FOLDER_LIST_AGE = 24 * 60 * 60 * 1000L
+private const val HEADER_BLOCK = 50
+private const val PRELOAD_MESSAGES = 50
+private const val PRELOAD_SIZE = 256 * 1024
+private const val INLINE_IMAGES_SIZE = 5 * 1024 * 1024L
+
+/**
+ * Keeps the phone in step with the servers. The interface shows only what is in [db] and [files]; this class changes both.
+ * Changes of the user count at once and wait in the table of pending changes until the server has them.
+ * No request to a server ever runs inside a database transaction.
+ */
+class SyncEngine(
+    private val db: MailDb,
+    private val files: BodyFiles,
+    private val credentials: CredentialStore,
+    private val servers: MailServerFactory,
+    private val clock: () -> Long = System::currentTimeMillis,
+) {
+    private val locks = ConcurrentHashMap<Long, Mutex>()
+    private val jobs = ConcurrentHashMap<Long, Job>()
+    private val finishedFetches = ConcurrentHashMap<Long, Int>()
+    private val folderListAt = ConcurrentHashMap<Long, Long>()
+    private val storing = Mutex()
+
+    private val runningAccounts = MutableStateFlow<Set<Long>>(emptySet())
+
+    /** The accounts that are fetching right now. */
+    val running: StateFlow<Set<Long>> = runningAccounts
+
+    /** All accounts at the same time. A fetch that is already running is waited for, not repeated. */
+    suspend fun refreshInboxes() = coroutineScope {
+        for (account in db.accounts().all()) launch { refreshInbox(account.id) }
+    }
+
+    suspend fun refreshInbox(accountId: Long) {
+        val before = finishedFetches[accountId]
+        exclusively(accountId) {
+            if (finishedFetches[accountId] != before) return@exclusively
+            fetch(accountId) { server ->
+                val inbox = db.folders().ofAccount(accountId).firstOrNull { it.kind == FolderKind.INBOX }
+                if (inbox != null) syncFolder(server, inbox.id)
+            }
+            finishedFetches.merge(accountId, 1, Int::plus)
+        }
+    }
+
+    suspend fun refreshFolder(folderId: Long) {
+        val accountId = db.folders().get(folderId)?.accountId ?: return
+        exclusively(accountId) { fetch(accountId) { server -> syncFolder(server, folderId) } }
+    }
+
+    suspend fun loadOlder(folderId: Long) {
+        val folder = db.folders().get(folderId) ?: return
+        db.folders().setLimit(folderId, folder.messageLimit + FIRST_WINDOW)
+        refreshFolder(folderId)
+    }
+
+    /** Null: the body is stored. The problem is not noted at the account. */
+    suspend fun loadBody(messageId: Long): MailProblem? = attempt {
+        val message = db.messages().get(messageId) ?: return MailProblem.MESSAGE_GONE
+        if (message.bodyLoaded && withContext(Dispatchers.IO) { files.read(messageId) } != null) return null
+        onServerOf(message) { server, folder -> loadBody(server, folder.serverId, message) }
+    }
+
+    /** Null: the file is stored whole. */
+    suspend fun loadAttachment(attachmentId: Long): MailProblem? = attempt {
+        val attachment = db.messages().attachment(attachmentId) ?: return MailProblem.MESSAGE_GONE
+        if (attachment.loaded && files.attachment(attachment.messageId, attachmentId).exists()) return null
+        val message = db.messages().get(attachment.messageId) ?: return MailProblem.MESSAGE_GONE
+        onServerOf(message) { server, folder -> loadAttachment(server, folder.serverId, message.uid, attachment) }
+    }
+
+    /** Counts at once. [sendChanges] or the next fetch takes it to the server. */
+    suspend fun setFlag(messageIds: Set<Long>, flag: MessageFlag, value: Boolean) = db.withTransaction {
+        for (id in messageIds) {
+            if (db.messages().get(id) == null) continue
+            when (flag) {
+                MessageFlag.SEEN -> db.messages().setSeen(id, value)
+                MessageFlag.FLAGGED -> db.messages().setFlagged(id, value)
+            }
+            db.pending().put(PendingChange(messageId = id, flag = flag, value = value))
+        }
+    }
+
+    /** Sends what is pending without fetching. What fails stays pending. */
+    suspend fun sendChanges() {
+        for (account in db.accounts().all()) {
+            if (db.pending().ofAccount(account.id).isEmpty()) continue
+            exclusively(account.id) {
+                attempt { connect(account.id) { sendPending(it, account.id) } }
+            }
+        }
+    }
+
+    /** Fails with a constraint exception when the address already exists. */
+    suspend fun addAccount(account: Account, password: String): Long {
+        val id = db.withTransaction {
+            db.accounts().insert(
+                AccountEntity(
+                    email = account.email, incoming = account.incoming, outgoing = account.outgoing,
+                    position = (db.accounts().all().maxOfOrNull { it.position } ?: -1) + 1,
+                ),
+            )
+        }
+        try {
+            credentials.put(id, password)
+        } catch (e: Exception) {
+            db.accounts().delete(id)
+            throw e
+        }
+        return id
+    }
+
+    suspend fun changePassword(accountId: Long, password: String) {
+        credentials.put(accountId, password)
+        db.accounts().setProblem(accountId, null)
+    }
+
+    suspend fun changeServers(accountId: Long, incoming: ServerConfig, outgoing: ServerConfig) {
+        db.withTransaction {
+            val account = db.accounts().get(accountId) ?: return@withTransaction
+            db.accounts().update(account.copy(incoming = incoming, outgoing = outgoing, problem = null))
+        }
+    }
+
+    /** From this phone only; the server keeps everything. */
+    suspend fun removeAccount(accountId: Long) {
+        jobs[accountId]?.cancel()
+        lock(accountId).withLock {
+            val messages = db.withTransaction {
+                db.messages().idsOfAccount(accountId).also { db.accounts().delete(accountId) }
+            }
+            withContext(Dispatchers.IO) { files.delete(messages) }
+            credentials.remove(accountId)
+        }
+    }
+
+    private fun lock(accountId: Long) = locks.getOrPut(accountId) { Mutex() }
+
+    /** One fetch per account at a time, in a job of its own that [removeAccount] can end. */
+    private suspend fun exclusively(accountId: Long, block: suspend () -> Unit) = lock(accountId).withLock {
+        supervisorScope {
+            val work = async { block() }
+            jobs[accountId] = work
+            try {
+                work.await()
+            } catch (e: CancellationException) {
+                currentCoroutineContext().ensureActive() // only the work was cancelled, not the caller
+            } finally {
+                jobs.remove(accountId)
+            }
+        }
+    }
+
+    private inline fun attempt(block: () -> Unit): MailProblem? = try {
+        block()
+        null
+    } catch (e: MailException) {
+        e.problem
+    }
+
+    private suspend fun connect(accountId: Long, block: suspend (MailServer) -> Unit) {
+        val account = db.accounts().get(accountId) ?: return
+        val password = credentials.get(accountId) ?: throw MailException(MailProblem.SIGN_IN)
+        servers.open(account.incoming, password).use { block(it) }
+    }
+
+    private suspend fun onServerOf(message: MessageEntity, block: suspend (MailServer, FolderEntity) -> Unit) {
+        val folder = db.folders().get(message.folderId) ?: throw MailException(MailProblem.MESSAGE_GONE)
+        connect(folder.accountId) { block(it, folder) }
+    }
+
+    private suspend fun fetch(accountId: Long, block: suspend (MailServer) -> Unit) {
+        runningAccounts.update { it + accountId }
+        try {
+            val problem = attempt {
+                connect(accountId) { server ->
+                    sendPending(server, accountId)
+                    syncFolderList(server, accountId)
+                    block(server)
+                }
+            }
+            db.accounts().setProblem(accountId, problem?.takeUnless { it == MailProblem.MESSAGE_GONE || it == MailProblem.NO_SPACE })
+        } finally {
+            runningAccounts.update { it - accountId }
+        }
+    }
+
+    private suspend fun sendPending(server: MailServer, accountId: Long) {
+        val groups = db.pending().ofAccount(accountId).groupBy { Triple(it.folderId, it.flag, it.value) }
+        for ((key, changes) in groups) {
+            val folder = db.folders().get(key.first) ?: continue
+            try {
+                send(server, folder, changes)
+            } catch (e: MailException) {
+                if (!e.concernsMessages()) throw e
+                // One bad message must not hold up the others.
+                for (change in changes) {
+                    try {
+                        send(server, folder, listOf(change))
+                    } catch (single: MailException) {
+                        if (!single.concernsMessages()) throw single
+                        if (single.problem == MailProblem.MESSAGE_GONE) db.pending().delete(listOf(change.id))
+                    }
+                }
+            }
+        }
+    }
+
+    /** Deletes by id: a change the user has made again meanwhile has a new one and stays. */
+    private suspend fun send(server: MailServer, folder: FolderEntity, changes: List<PendingRow>) {
+        for (block in changes.chunked(HEADER_BLOCK)) {
+            server.setFlag(folder.serverId, block.map { it.uid }, block.first().flag, block.first().value)
+            db.pending().delete(block.map { it.id })
+        }
+    }
+
+    /** The server answered, but not to our liking: other messages may still work. */
+    private fun MailException.concernsMessages() = problem == MailProblem.MESSAGE_GONE || problem == MailProblem.SERVER
+
+    private suspend fun syncFolderList(server: MailServer, accountId: Long) {
+        val age = folderListAt[accountId]?.let { clock() - it }
+        if (age != null && age in 0..FOLDER_LIST_AGE && db.folders().ofAccount(accountId).isNotEmpty()) return
+        val onServer = server.folders()
+        val removed = db.withTransaction {
+            if (db.accounts().get(accountId) == null) return@withTransaction emptyList()
+            val stored = db.folders().ofAccount(accountId).associateBy { it.serverId }
+            for (folder in onServer) {
+                val known = stored[folder.serverId]
+                if (known == null) {
+                    db.folders().insert(
+                        FolderEntity(accountId = accountId, serverId = folder.serverId, name = folder.name, kind = folder.kind),
+                    )
+                } else if (known.name != folder.name || known.kind != folder.kind) {
+                    db.folders().rename(known.id, folder.name, folder.kind)
+                }
+            }
+            val gone = stored - onServer.map { it.serverId }.toSet()
+            gone.values.flatMap { folder ->
+                db.messages().idsInFolder(folder.id).also { db.folders().delete(folder.id) }
+            }
+        }
+        withContext(Dispatchers.IO) { files.delete(removed) }
+        folderListAt[accountId] = clock()
+    }
+
+    private suspend fun syncFolder(server: MailServer, folderId: Long) {
+        val folder = db.folders().get(folderId) ?: return
+        val window = server.window(folder.serverId, folder.messageLimit)
+
+        val removed = mutableListOf<Long>()
+        val plan = db.withTransaction {
+            // Read after the answer has come: the user may have changed flags meanwhile.
+            val local = db.messages().flags(folderId).associateBy { it.uid }
+            val pending = db.pending().inFolder(folderId).groupBy({ it.uid }, { it.flag }).mapValues { it.value.toSet() }
+            val plan = planSync(
+                folder.uidValidity, local.mapValues { Flags(it.value.seen, it.value.flagged, it.value.answered) }, pending, window,
+            )
+            val delete = if (plan.reset) local.values else plan.delete.map(local::getValue)
+            for (message in delete) {
+                db.messages().delete(message.id)
+                removed += message.id
+            }
+            for ((uid, flags) in plan.flags) {
+                db.messages().setFlags(local.getValue(uid).id, flags.seen, flags.flagged, flags.answered)
+            }
+            if (window.uidValidity != null) db.folders().setUidValidity(folderId, window.uidValidity)
+            plan
+        }
+        withContext(Dispatchers.IO) { files.delete(removed) }
+
+        for (block in plan.fetch.chunked(HEADER_BLOCK)) {
+            db.messages().insert(server.headers(folder.serverId, block).map { it.toEntity(folderId) })
+        }
+        db.folders().setFetched(folderId, window.complete, clock())
+
+        if (folder.kind == FolderKind.INBOX) preload(server, folder)
+    }
+
+    private suspend fun preload(server: MailServer, folder: FolderEntity) {
+        for (id in db.messages().withoutBody(folder.id, PRELOAD_MESSAGES, PRELOAD_SIZE)) {
+            val message = db.messages().get(id)?.takeUnless { it.bodyLoaded } ?: continue
+            try {
+                loadBody(server, folder.serverId, message)
+            } catch (e: MailException) {
+                if (!e.concernsMessages()) throw e
+            }
+        }
+    }
+
+    private suspend fun loadBody(server: MailServer, folder: String, message: MessageEntity) {
+        val images = store(message.id, server.body(folder, message.uid))
+        var room = INLINE_IMAGES_SIZE
+        for (image in images) {
+            if (image.size > room) continue
+            room -= image.size
+            try {
+                loadAttachment(server, folder, message.uid, image)
+            } catch (e: MailException) {
+                // The text is there; the image can still come later.
+                if (!e.concernsMessages()) return
+            }
+        }
+    }
+
+    /** Returns the images the HTML shows. */
+    private suspend fun store(messageId: Long, body: LoadedBody): List<AttachmentEntity> = storing.withLock {
+        val attachments = body.attachments.map { it.toEntity(messageId, body.html) }
+        withContext(Dispatchers.IO) {
+            try {
+                files.write(messageId, body.html, body.text)
+            } catch (e: IOException) {
+                throw toMailException(e).let { if (it.problem == MailProblem.NO_CONNECTION) MailException(MailProblem.NO_SPACE, cause = e) else it }
+            }
+        }
+        val preview = withContext(Dispatchers.Default) { previewOf(body.html, body.text) }
+        val known = db.withTransaction {
+            val message = db.messages().get(messageId) ?: return@withTransaction false
+            if (!message.bodyLoaded || db.messages().attachments(messageId).size != attachments.size) {
+                db.messages().deleteAttachments(messageId)
+                db.messages().insertAttachments(attachments)
+            }
+            db.messages().setBodyLoaded(messageId, preview, attachments.any { !it.inline })
+            true
+        }
+        if (!known) {
+            withContext(Dispatchers.IO) { files.delete(listOf(messageId)) }
+            throw MailException(MailProblem.MESSAGE_GONE)
+        }
+        db.messages().attachments(messageId).filter { it.inline && !it.loaded }
+    }
+
+    private suspend fun loadAttachment(server: MailServer, folder: String, uid: Long, attachment: AttachmentEntity) {
+        val target = files.attachment(attachment.messageId, attachment.id)
+        val temporary = File(target.path + ".tmp")
+        try {
+            withContext(Dispatchers.IO) { target.parentFile?.mkdirs() }
+            server.download(folder, uid, attachment.toInfo(), temporary)
+            withContext(Dispatchers.IO) {
+                if (!temporary.renameTo(target)) throw MailException(MailProblem.NO_SPACE)
+            }
+        } finally {
+            temporary.delete()
+        }
+        val known = db.withTransaction {
+            db.messages().attachment(attachment.id)?.also { db.messages().setAttachmentLoaded(it.id) } != null
+        }
+        if (!known) {
+            withContext(Dispatchers.IO) {
+                target.delete()
+                if (db.messages().get(attachment.messageId) == null) files.delete(listOf(attachment.messageId))
+            }
+            throw MailException(MailProblem.MESSAGE_GONE)
+        }
+    }
+}
+
+private fun MessageHeader.toEntity(folderId: Long) = MessageEntity(
+    folderId = folderId, uid = uid, messageIdHeader = messageId, inReplyTo = inReplyTo, referencesHeader = references,
+    subject = subject, fromName = fromName, fromAddress = fromAddress, toList = to, ccList = cc, replyTo = replyTo,
+    sentAt = sentAt, receivedAt = receivedAt, size = size, seen = flags.seen, flagged = flags.flagged, answered = flags.answered,
+)
+
+/** Inline only when the text shows it: some apps mark every attachment as inline, and then nobody would find it. */
+private fun AttachmentInfo.toEntity(messageId: Long, html: String?) = AttachmentEntity(
+    messageId = messageId, section = section, name = name, mimeType = mimeType, encoding = encoding, size = size,
+    contentId = contentId, inline = inline && contentId != null && html?.contains("cid:$contentId") == true,
+)
+
+private fun AttachmentEntity.toInfo() = AttachmentInfo(section, name, mimeType, encoding, size, contentId, inline)
