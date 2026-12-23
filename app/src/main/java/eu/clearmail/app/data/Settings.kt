@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.map
 private val SEPARATE_INBOXES = booleanPreferencesKey("separate_inboxes")
 
 private val UNDO_SECONDS = intPreferencesKey("undo_seconds")
+private val CONTACTS_DECLINED = booleanPreferencesKey("contacts_declined")
 val undoChoices = listOf(0, 5, 10, 20, 30)
 private const val UNDO_DEFAULT = 10
 
@@ -23,6 +24,13 @@ class Settings(private val store: DataStore<Preferences>) {
     suspend fun setUndoSeconds(seconds: Int) {
         require(seconds in undoChoices)
         store.edit { it[UNDO_SECONDS] = seconds }
+    }
+
+    /** The user was asked for the contacts and said no. */
+    val contactsDeclined: Flow<Boolean> = store.data.map { it[CONTACTS_DECLINED] ?: false }
+
+    suspend fun setContactsDeclined() {
+        store.edit { it[CONTACTS_DECLINED] = true }
     }
 
     suspend fun setSeparateInboxes(on: Boolean) {

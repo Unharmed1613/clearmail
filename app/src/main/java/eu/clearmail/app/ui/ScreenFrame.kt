@@ -27,6 +27,7 @@ fun ScreenFrame(
     onBack: (() -> Unit)?,
     snackbar: SnackbarHostState? = null,
     actions: @Composable RowScope.() -> Unit = {},
+    bottomBar: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) = Scaffold(
     topBar = {
@@ -41,5 +42,6 @@ fun ScreenFrame(
         )
     },
     snackbarHost = { if (snackbar != null) SnackbarHost(snackbar) },
+    bottomBar = bottomBar,
     content = content,
 )

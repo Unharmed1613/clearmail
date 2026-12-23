@@ -2,6 +2,7 @@ package eu.clearmail.app.ui.message
 
 import android.content.ActivityNotFoundException
 import android.content.ClipData
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -37,6 +38,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import eu.clearmail.app.MainActivity
 import eu.clearmail.app.R
 import eu.clearmail.app.data.AttachmentEntity
 import eu.clearmail.app.data.BodyFiles
@@ -82,7 +84,9 @@ fun openAttachment(context: Context, uri: Uri, type: String): Boolean = try {
 fun shareAttachment(context: Context, uri: Uri, type: String) {
     val send = Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     send.clipData = ClipData.newRawUri(null, uri)
-    context.startActivity(Intent.createChooser(send, null))
+    // To write to someone there is "Forward"; clearmail does not take its own files.
+    val self = arrayOf(ComponentName(context, MainActivity::class.java))
+    context.startActivity(Intent.createChooser(send, null).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, self))
 }
 
 @Composable

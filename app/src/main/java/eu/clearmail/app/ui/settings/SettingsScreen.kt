@@ -3,6 +3,7 @@ package eu.clearmail.app.ui.settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,14 +13,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -29,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import eu.clearmail.app.Graph
 import eu.clearmail.app.R
+import eu.clearmail.app.data.undoChoices
 import eu.clearmail.app.ui.ScreenFrame
 import eu.clearmail.app.ui.theme.clearColors
 
@@ -58,8 +66,23 @@ fun SettingsScreen(graph: Graph, onBack: () -> Unit, onAccount: (Long) -> Unit, 
                 }
                 Switch(state.separateInboxes, onCheckedChange = null)
             }
+            SectionTitle(stringResource(R.string.write))
+            UndoRow(state.undoSeconds, model::setUndoSeconds)
             SectionTitle(stringResource(R.string.app_name))
             SettingsRow(stringResource(R.string.about), onClick = onAbout)
+        }
+    }
+}
+
+@Composable
+private fun UndoRow(seconds: Int, onChoose: (Int) -> Unit) {
+    val res = LocalResources.current
+    fun name(choice: Int) = if (choice == 0) res.getString(R.string.off) else res.getQuantityString(R.plurals.seconds, choice, choice)
+    var open by remember { mutableStateOf(false) }
+    Box {
+        SettingsRow(stringResource(R.string.undo_sending), name(seconds)) { open = true }
+        DropdownMenu(open, { open = false }) {
+            for (choice in undoChoices) DropdownMenuItem({ Text(name(choice)) }, { open = false; onChoose(choice) })
         }
     }
 }

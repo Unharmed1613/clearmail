@@ -43,11 +43,12 @@ import eu.clearmail.app.Graph
 import eu.clearmail.app.R
 import eu.clearmail.app.setup.SetupHint
 import eu.clearmail.app.ui.ScreenFrame
+import eu.clearmail.app.ui.settings.NameField
 import eu.clearmail.app.ui.theme.clearColors
 
-/** [onBack] null: nothing is behind this screen. */
+/** [onBack] null: nothing is behind this screen. [forSharing]: another app wanted to share something, which needs an account. */
 @Composable
-fun SetupScreen(graph: Graph, onBack: (() -> Unit)?, onDone: () -> Unit) {
+fun SetupScreen(graph: Graph, onBack: (() -> Unit)?, forSharing: Boolean, onDone: () -> Unit) {
     val model = viewModel { SetupViewModel(graph, createSavedStateHandle()) }
     val state by model.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.done) { if (state.done) onDone() }
@@ -63,6 +64,7 @@ fun SetupScreen(graph: Graph, onBack: (() -> Unit)?, onDone: () -> Unit) {
                 Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
+                if (forSharing && state.step == SetupStep.ADDRESS) Text(stringResource(R.string.account_first))
                 when (state.step) {
                     SetupStep.ADDRESS -> AddressStep(state, model)
                     SetupStep.PASSWORD -> PasswordStep(state, model)
@@ -103,6 +105,7 @@ private fun PasswordStep(state: SetupState, model: SetupViewModel) {
         null -> Unit
     }
     PasswordField(model.password, stringResource(R.string.password), state.error != null, model::next)
+    NameField(state.name, model::setName)
     ErrorText(state.error)
     MainButton(stringResource(R.string.sign_in), model::next, enabled = model.password.text.isNotEmpty())
     TextButton(model::enterServers, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.enter_servers)) }

@@ -11,7 +11,7 @@ Licensed under the Apache License, Version 2.0, see below. Some files were chang
 
 Libraries under the Apache License, Version 2.0
 
-AndroidX (Activity, Compose, Core, DataStore, Lifecycle, Material 3, Navigation, Room, WebKit and others), Copyright The Android Open Source Project
+AndroidX (Activity, Compose, Core, DataStore, Lifecycle, Material 3, Navigation, Room, WebKit, WorkManager and others), Copyright The Android Open Source Project
 Guava ListenableFuture, Copyright The Guava Authors
 Kotlin, kotlinx.coroutines, kotlinx.serialization, atomicfu, JetBrains annotations, Copyright JetBrains s.r.o. and contributors
 JSpecify, Copyright The JSpecify Authors

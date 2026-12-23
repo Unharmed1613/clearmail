@@ -31,6 +31,9 @@
     <string name="user_name">Benutzername</string>
     <string name="outgoing_failed">Empfangen klappt, Senden nicht. Prüfe den Postausgang.</string>
 
+    <string name="your_name">Dein Name (freiwillig)</string>
+    <string name="your_name_detail">Empfänger sehen ihn neben deiner Adresse.</string>
+
     <!-- Problems -->
     <string name="problem_sign_in">Der Server hat Adresse oder Passwort abgelehnt.</string>
     <string name="problem_sign_in_short">Anmeldung fehlgeschlagen</string>
@@ -104,6 +107,76 @@
         <item quantity="other">%d Tracking-Anhängsel entfernt</item>
     </plurals>
 
+    <!-- Writing -->
+    <string name="write">Schreiben</string>
+    <string name="write_message">Mail schreiben</string>
+    <string name="new_message">Neue Mail</string>
+    <string name="reply">Antworten</string>
+    <string name="reply_all">Allen antworten</string>
+    <string name="forward">Weiterleiten</string>
+    <string name="from_label">Von</string>
+    <string name="to_label">An</string>
+    <string name="cc_label">Kopie</string>
+    <string name="bcc_label">Blindkopie</string>
+    <string name="subject_label">Betreff</string>
+    <string name="text_label">Text</string>
+    <string name="write_text">Schreib deine Mail</string>
+    <string name="show_cc">Kopie und Blindkopie zeigen</string>
+    <string name="show_address">Adresse zeigen</string>
+    <string name="remove_item">%1$s entfernen</string>
+    <string name="change_sender">Absender ändern</string>
+    <string name="suggest_contacts">Auch Kontakte vom Handy vorschlagen</string>
+    <string name="attach_file">Datei anhängen</string>
+    <string name="file_not_attached">Eine Datei konnte nicht angehängt werden.</string>
+    <string name="attachments_large">Viele Anbieter nehmen so große Mails nicht an.</string>
+    <string name="attachment_failed">Der Anhang ist nicht auf dem Handy.</string>
+    <string name="attachment_loading">Ein Anhang wird noch geladen.</string>
+    <string name="attachment_missing">Ein Anhang fehlt. Versuch es erneut oder entferne ihn.</string>
+    <string name="send">Senden</string>
+    <string name="no_recipient">Trage einen Empfänger ein.</string>
+    <string name="send_without_subject">Ohne Betreff senden?</string>
+    <string name="discard_draft">Entwurf verwerfen</string>
+    <string name="discard_question">Diesen Entwurf verwerfen? Er wird auch auf dem Server gelöscht.</string>
+    <string name="discard">Verwerfen</string>
+    <string name="draft_saved">Entwurf gespeichert</string>
+    <string name="account_first">Richte zuerst ein Konto ein. Danach teilst du noch einmal.</string>
+
+    <!-- Outbox -->
+    <string name="sending_message">Mail wird gesendet</string>
+    <string name="undo">Rückgängig</string>
+    <string name="undo_too_late">Zu spät, die Mail ist schon unterwegs.</string>
+    <string name="outbox">Postausgang</string>
+    <string name="outbox_empty">Keine Mail wartet aufs Senden.</string>
+    <string name="view">Ansehen</string>
+    <string name="nobody_yet">(Kein Empfänger)</string>
+    <string name="edit">Bearbeiten</string>
+    <string name="send_now">Jetzt senden</string>
+    <string name="send_again">Nochmal senden</string>
+    <string name="file_as_sent">Als gesendet ablegen</string>
+    <string name="remove_without_copy">Ohne Kopie entfernen</string>
+    <string name="send_waiting">Wird gesendet, sobald eine Verbindung besteht.</string>
+    <string name="send_unclear">Die Verbindung brach beim Senden ab. Vielleicht ist die Mail schon angekommen.</string>
+    <string name="send_filing">Gesendet. Die Kopie im Ordner Gesendet fehlt noch.</string>
+    <string name="send_refused">Dein Anbieter hat die Mail abgelehnt.</string>
+    <string name="send_too_large">Die Mail ist zu groß für deinen Anbieter.</string>
+    <string name="send_file_missing">Ein Anhang fehlt auf dem Handy.</string>
+    <plurals name="waiting_count">
+        <item quantity="one">%d wartet</item>
+        <item quantity="other">%d warten</item>
+    </plurals>
+    <plurals name="not_sent">
+        <item quantity="one">%d Mail wurde nicht gesendet</item>
+        <item quantity="other">%d Mails wurden nicht gesendet</item>
+    </plurals>
+
+    <!-- Text in replies and forwarded messages -->
+    <string name="quote_intro">Am %1$s um %2$s schrieb %3$s:</string>
+    <string name="forward_title">Weitergeleitete Mail</string>
+    <string name="forward_from">Von: %1$s</string>
+    <string name="forward_date">Datum: %1$s, %2$s</string>
+    <string name="forward_subject">Betreff: %1$s</string>
+    <string name="forward_to">An: %1$s</string>
+
     <!-- Settings -->
     <string name="accounts">Konten</string>
     <string name="separate_inboxes">Posteingänge getrennt zeigen</string>
@@ -117,7 +190,21 @@
     <string name="remove">Entfernen</string>
     <string name="version">Version %1$s</string>
     <string name="your_data">Deine Daten</string>
-    <string name="your_data_text">clearmail verbindet sich nur mit den Mailservern, die du einträgst, bei der Einrichtung mit deiner Domain und mit Bildadressen, wenn du Bilder lädst. Mails liegen auf dem Handy und werden nicht bei Google gesichert. Auf einem neuen Handy richtest du deine Konten neu ein.</string>
+    <string name="your_data_text">clearmail verbindet sich nur mit den Mailservern, die du einträgst, bei der Einrichtung mit deiner Domain und mit Bildadressen, wenn du Bilder lädst. Gesendet wird nur, was du mit „Senden“ abschickst, nie eine Lesebestätigung. Deine Kontakte durchsucht die App nur mit deiner Erlaubnis und speichert sie nicht. Mails liegen auf dem Handy und werden nicht bei Google gesichert. Auf einem neuen Handy richtest du deine Konten neu ein.</string>
     <string name="source_visible">Quellcode einsehbar, nicht Open Source</string>
     <string name="licenses">Lizenzen</string>
+    <string name="undo_sending">Senden rückgängig</string>
+    <string name="off">Aus</string>
+    <string name="senders">Absender</string>
+    <string name="senders_detail">Namen und Adressen, von denen du schreibst</string>
+    <string name="default_sender">Standard</string>
+    <string name="use_as_default">Als Standard verwenden</string>
+    <string name="add_sender">Absender hinzufügen</string>
+    <string name="sender_exists">Diesen Absender gibt es schon.</string>
+    <string name="sender_must_be_allowed">Dein Anbieter muss das Senden mit dieser Adresse erlauben.</string>
+    <string name="signature">Signatur</string>
+    <plurals name="seconds">
+        <item quantity="one">%d Sekunde</item>
+        <item quantity="other">%d Sekunden</item>
+    </plurals>
 </resources>

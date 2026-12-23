@@ -27,12 +27,16 @@ import eu.clearmail.app.ui.folderName
 import eu.clearmail.app.ui.theme.clearColors
 
 @Composable
-fun FolderDrawer(state: ListState, onOpen: (Place) -> Unit, onAddAccount: () -> Unit, onSettings: () -> Unit) = ModalDrawerSheet {
+fun FolderDrawer(state: ListState, onOpen: (Place) -> Unit, onOutbox: () -> Unit, onAddAccount: () -> Unit, onSettings: () -> Unit) = ModalDrawerSheet {
     val res = LocalResources.current
     Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp)) {
         if (state.hasSharedInbox) {
             val unread = state.folders.filter { it.kind == FolderKind.INBOX }.sumOf { it.unread }
             Entry(stringResource(R.string.shared_inbox), state.place == Place.SharedInbox, unread) { onOpen(Place.SharedInbox) }
+        }
+        val waiting = state.outbox.size + state.homelessDrafts.size
+        if (waiting > 0) {
+            Entry(stringResource(R.string.outbox), false, waiting, R.plurals.waiting_count, onOutbox)
         }
         for (account in state.accounts) {
             Text(
@@ -48,20 +52,20 @@ fun FolderDrawer(state: ListState, onOpen: (Place) -> Unit, onAddAccount: () -> 
             }
         }
         HorizontalDivider(Modifier.padding(vertical = 8.dp))
-        Entry(stringResource(R.string.add_account), false, 0, onAddAccount)
-        Entry(stringResource(R.string.settings), false, 0, onSettings)
+        Entry(stringResource(R.string.add_account), false, 0, onClick = onAddAccount)
+        Entry(stringResource(R.string.settings), false, 0, onClick = onSettings)
     }
 }
 
 @Composable
-private fun Entry(name: String, selected: Boolean, unread: Int, onClick: () -> Unit) = NavigationDrawerItem(
+private fun Entry(name: String, selected: Boolean, count: Int, words: Int = R.plurals.unread_count, onClick: () -> Unit) = NavigationDrawerItem(
     label = { Text(name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
     selected = selected,
     onClick = onClick,
     modifier = Modifier.fillMaxWidth(),
-    badge = if (unread == 0) null else ({
-        val text = pluralStringResource(R.plurals.unread_count, unread, unread)
-        Text("$unread", Modifier.semantics { contentDescription = text })
+    badge = if (count == 0) null else ({
+        val text = pluralStringResource(words, count, count)
+        Text("$count", Modifier.semantics { contentDescription = text })
     }),
     colors = NavigationDrawerItemDefaults.colors(unselectedTextColor = clearColors.heading),
 )

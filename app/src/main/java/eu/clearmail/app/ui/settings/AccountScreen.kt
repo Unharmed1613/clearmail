@@ -11,11 +11,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.maxLengthTrim
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -26,10 +31,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -42,7 +49,7 @@ import eu.clearmail.app.ui.setup.ServerProblem
 import eu.clearmail.app.ui.theme.clearColors
 
 @Composable
-fun AccountScreen(graph: Graph, accountId: Long, onBack: () -> Unit) {
+fun AccountScreen(graph: Graph, accountId: Long, onSenders: () -> Unit, onBack: () -> Unit) {
     val model = viewModel { AccountViewModel(graph, accountId) }
     val current by model.state.collectAsStateWithLifecycle()
     val state = current
@@ -68,6 +75,19 @@ fun AccountScreen(graph: Graph, accountId: Long, onBack: () -> Unit) {
                     ServerForm(state.incoming, state.showServerErrors, model::setServer)
                     ServerForm(state.outgoing, state.showServerErrors, model::setServer)
                     SaveButton(state, model::saveServers)
+                }
+            }
+            SettingsRow(stringResource(R.string.senders), stringResource(R.string.senders_detail), onClick = onSenders)
+            SettingsRow(stringResource(R.string.signature), state.account.signature.ifBlank { null }) { model.open(AccountPart.SIGNATURE) }
+            if (state.open == AccountPart.SIGNATURE) {
+                Fields {
+                    OutlinedTextField(
+                        model.signature, Modifier.fillMaxWidth().testTag("signature"), label = { Text(stringResource(R.string.signature)) },
+                        inputTransformation = InputTransformation.maxLengthTrim(SIGNATURE_LENGTH),
+                        lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3, maxHeightInLines = 10),
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    )
+                    SaveButton(state, model::saveSignature)
                 }
             }
             SettingsRow(stringResource(R.string.remove_account), color = clearColors.error) { asking = true }

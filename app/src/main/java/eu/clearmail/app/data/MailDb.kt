@@ -16,4 +16,5 @@ abstract class MailDb : RoomDatabase() {
     abstract fun outgoing(): OutgoingDao
     abstract fun identities(): IdentityDao
     abstract fun correspondents(): CorrespondentDao
+    abstract fun suggestions(): SuggestionDao
 }

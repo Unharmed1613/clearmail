@@ -1,12 +1,15 @@
 package eu.clearmail.app.ui
 
+import android.content.Intent
 import androidx.annotation.StringRes
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.work.testing.WorkManagerTestInitHelper
 import eu.clearmail.app.App
 import eu.clearmail.app.Graph
 import eu.clearmail.app.MainActivity
+import eu.clearmail.app.compose.ContactSearch
 import eu.clearmail.app.data.BodyFiles
 import eu.clearmail.app.data.OutgoingFiles
 import eu.clearmail.app.data.Settings
@@ -19,6 +22,7 @@ import eu.clearmail.app.setup.CheckResult
 import eu.clearmail.app.setup.Lookup
 import eu.clearmail.app.setup.builtInProvider
 import eu.clearmail.app.sync.FakeCredentials
+import eu.clearmail.app.sync.FakeMailSender
 import eu.clearmail.app.sync.FakeServers
 import eu.clearmail.app.sync.SyncEngine
 import java.io.File
@@ -45,18 +49,37 @@ class TestApp {
     val settings = Settings(PreferenceDataStoreFactory.create(scope = scope) { File(root, "settings.preferences_pb") })
     var lookup: suspend (String) -> Lookup = { builtInProvider(it) ?: Lookup.Unknown }
     var check = AccountCheck { _, _, _ -> CheckResult(null, false, null) }
+    var contacts = ContactSearch { emptyList() }
+    val sender = FakeMailSender()
     val engine = SyncEngine(db, files, outgoingFiles, credentials, servers)
-    val graph = Graph(db, files, outgoingFiles, credentials, settings, engine, { lookup(it) }, { i, o, p -> check.check(i, o, p) }, online)
+    val graph = Graph(db, files, outgoingFiles, credentials, settings, engine, { lookup(it) }, { i, o, p -> check.check(i, o, p) }, sender, { contacts.find(it) }, context, online)
 
-    private var scenario: ActivityScenario<MainActivity>? = null
+    init {
+        // Work of the tests must not end up in the real queue of the installed app.
+        WorkManagerTestInitHelper.initializeTestWorkManager(context)
+    }
 
-    fun launch(): ActivityScenario<MainActivity> {
+    var scenario: ActivityScenario<MainActivity>? = null
+        private set
+
+    /** Workers and new screens work with this instead of the real data. */
+    fun use() {
         (context.applicationContext as App).graph = graph
-        return ActivityScenario.launch(MainActivity::class.java).also { scenario = it }
+    }
+
+    fun launch(intent: Intent = Intent(context, MainActivity::class.java)): ActivityScenario<MainActivity> {
+        use()
+        return ActivityScenario.launch<MainActivity>(intent).also { scenario = it }
+    }
+
+    /** As when the phone is turned. */
+    fun recreate() {
+        scenario!!.recreate()
     }
 
     fun close() {
         scenario?.close()
+        graph.scope.cancel()
         scope.cancel()
         db.close()
         root.deleteRecursively()

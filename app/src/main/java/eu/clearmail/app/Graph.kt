@@ -9,6 +9,9 @@ import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room.Room
 import com.fsck.k9.mail.ssl.LocalKeyStore
 import com.fsck.k9.mail.ssl.TrustManagerFactory
+import eu.clearmail.app.compose.ContactSearch
+import eu.clearmail.app.compose.DraftMaker
+import eu.clearmail.app.compose.PhoneContacts
 import eu.clearmail.app.data.BodyFiles
 import eu.clearmail.app.data.CredentialStore
 import eu.clearmail.app.data.KeystoreCredentialStore
@@ -17,17 +20,23 @@ import eu.clearmail.app.data.MailDb
 import eu.clearmail.app.data.OutgoingFiles
 import eu.clearmail.app.data.Settings
 import eu.clearmail.app.mail.ImapMailServerFactory
+import eu.clearmail.app.mail.MailSender
+import eu.clearmail.app.mail.SmtpMailSender
 import eu.clearmail.app.mail.TlsSocketFactory
 import eu.clearmail.app.setup.AccountCheck
 import eu.clearmail.app.setup.AccountChecker
 import eu.clearmail.app.setup.Autoconfig
 import eu.clearmail.app.setup.Lookup
+import eu.clearmail.app.sync.Drafts
+import eu.clearmail.app.sync.Outbox
 import eu.clearmail.app.sync.SyncEngine
+import eu.clearmail.app.sync.scheduleSending
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -44,11 +53,30 @@ class Graph(
     val engine: SyncEngine,
     val lookup: suspend (email: String) -> Lookup,
     val check: AccountCheck,
+    val sender: MailSender,
+    val contacts: ContactSearch,
+    context: Context,
     /** False: the phone has no network at all. */
     val online: Flow<Boolean>,
 ) {
     /** For work that goes on when its screen closes. */
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    val drafts = Drafts(db, outgoingFiles, engine)
+    val draftMaker = DraftMaker(db, outgoingFiles, files, engine, context)
+
+    /** While the app is open a timer sends on time; the scheduled work also sends when it has been closed. */
+    val outbox: Outbox = Outbox(db, outgoingFiles, credentials, sender, engine, settings, { wait ->
+        scheduleSending(context, wait)
+        sendAfter(wait)
+    })
+
+    private fun sendAfter(wait: Long) {
+        scope.launch {
+            delay(wait)
+            outbox.sendDue()
+        }
+    }
 }
 
 fun createGraph(context: Context): Graph {
@@ -69,9 +97,17 @@ fun createGraph(context: Context): Graph {
         settings = Settings(PreferenceDataStoreFactory.create { app.preferencesDataStoreFile("settings") }),
         engine = SyncEngine(db, files, outgoingFiles, credentials, servers),
         lookup = Autoconfig(OkHttpClient())::lookup,
+        sender = SmtpMailSender(sockets),
+        contacts = PhoneContacts(app),
+        context = app,
         check = AccountChecker(sockets, BuildConfig.VERSION_NAME),
         online = online(app.getSystemService(ConnectivityManager::class.java)),
-    ).also { graph -> graph.scope.launch { graph.engine.removeStrayFiles() } }
+    ).also { graph ->
+        graph.scope.launch {
+            graph.engine.removeStrayFiles()
+            graph.outbox.sendDue()
+        }
+    }
 }
 
 private fun online(manager: ConnectivityManager): Flow<Boolean> = callbackFlow {

@@ -33,10 +33,10 @@ interface OutgoingDao {
     @Query("$OUTGOING_ROW WHERE o.state != 'DRAFT' ORDER BY o.changedAt DESC, o.id DESC")
     fun waiting(): Flow<List<OutgoingRow>>
 
-    @Query("$OUTGOING_ROW WHERE o.state = 'DRAFT' AND o.accountId = :accountId ORDER BY o.changedAt DESC, o.id DESC")
+    @Query("$OUTGOING_ROW WHERE o.state = 'DRAFT' AND o.changedAt != 0 AND o.accountId = :accountId ORDER BY o.changedAt DESC, o.id DESC")
     fun drafts(accountId: Long): Flow<List<OutgoingRow>>
 
-    @Query("$OUTGOING_ROW WHERE o.state = 'DRAFT' ORDER BY o.changedAt DESC, o.id DESC")
+    @Query("$OUTGOING_ROW WHERE o.state = 'DRAFT' AND o.changedAt != 0 ORDER BY o.changedAt DESC, o.id DESC")
     fun allDrafts(): Flow<List<OutgoingRow>>
 
     /** What the user has written. DRAFT only. */
@@ -47,7 +47,10 @@ interface OutgoingDao {
     suspend fun write(id: Long, to: String, cc: String, bcc: String, subject: String, text: String, now: Long): Int
 
     /** DRAFT only. */
-    @Query("UPDATE outgoing SET accountId = :accountId, identityId = :identityId, text = :text, changedAt = :now, uploaded = 0 WHERE id = :id AND state = 'DRAFT'")
+    @Query(
+        """UPDATE outgoing SET accountId = :accountId, identityId = :identityId, text = :text, uploaded = 0,
+           changedAt = CASE changedAt WHEN 0 THEN 0 ELSE :now END WHERE id = :id AND state = 'DRAFT'""",
+    )
     suspend fun setSender(id: Long, accountId: Long, identityId: Long, text: String, now: Long): Int
 
     /** DRAFT only. */
@@ -62,8 +65,8 @@ interface OutgoingDao {
     )
     suspend fun submit(id: Long, messageId: String, now: Long, sendAt: Long): Int
 
-    /** WAITING and due -> SENDING */
-    @Query("UPDATE outgoing SET state = 'SENDING' WHERE id = :id AND state = 'WAITING' AND (sendAt IS NULL OR sendAt <= :now)")
+    /** WAITING and due -> SENDING. A time more than a minute ahead comes from a clock that has been set back since. */
+    @Query("UPDATE outgoing SET state = 'SENDING' WHERE id = :id AND state = 'WAITING' AND (sendAt IS NULL OR sendAt <= :now OR sendAt > :now + 60000)")
     suspend fun claim(id: Long, now: Long): Int
 
     /** WAITING, FAILED -> DRAFT */
@@ -77,9 +80,17 @@ interface OutgoingDao {
     @Query("UPDATE outgoing SET state = :state, problem = :problem, serverText = :serverText WHERE id = :id AND state = 'SENDING'")
     suspend fun finish(id: Long, state: OutgoingState, problem: SendProblem?, serverText: String?): Int
 
+    /** What else is due at this account -> FAILED, without another attempt with the wrong password. */
+    @Query("UPDATE outgoing SET state = 'FAILED', problem = 'SIGN_IN', serverText = NULL WHERE accountId = :accountId AND state = 'WAITING' AND sendAt <= :now")
+    suspend fun signInFailed(accountId: Long, now: Long): Int
+
     /** FAILED -> WAITING */
     @Query("UPDATE outgoing SET state = 'WAITING', problem = NULL, serverText = NULL, sendAt = :now WHERE id = :id AND state = 'FAILED'")
     suspend fun retry(id: Long, now: Long): Int
+
+    /** Ends the time to undo. WAITING only. */
+    @Query("UPDATE outgoing SET sendAt = :now WHERE id = :id AND state = 'WAITING'")
+    suspend fun sendNow(id: Long, now: Long): Int
 
     /** UNCLEAR -> WAITING or FILING */
     @Query("UPDATE outgoing SET state = :state, problem = NULL, sendAt = :now WHERE id = :id AND state = 'UNCLEAR'")
@@ -93,11 +104,8 @@ interface OutgoingDao {
     @Query("UPDATE outgoing SET state = 'WAITING', problem = NULL, serverText = NULL WHERE accountId = :accountId AND state = 'FAILED' AND problem = 'SIGN_IN'")
     suspend fun passwordChanged(accountId: Long): Int
 
-    @Query("SELECT id FROM outgoing WHERE state = 'WAITING' AND (sendAt IS NULL OR sendAt <= :now) ORDER BY id")
+    @Query("SELECT id FROM outgoing WHERE state = 'WAITING' AND (sendAt IS NULL OR sendAt <= :now OR sendAt > :now + 60000) ORDER BY id")
     suspend fun due(now: Long): List<Long>
-
-    @Query("SELECT MIN(COALESCE(sendAt, 0)) FROM outgoing WHERE state = 'WAITING'")
-    suspend fun nextSendAt(): Long?
 
     @Query("SELECT DISTINCT accountId FROM outgoing WHERE state IN (:states)")
     suspend fun accountsWith(states: List<OutgoingState>): List<Long>
@@ -114,6 +122,10 @@ interface OutgoingDao {
 
     @Query("UPDATE outgoing SET draftFolderId = NULL, draftUid = NULL, draftValidity = NULL, uploaded = 0 WHERE id = :id")
     suspend fun forgetUpload(id: Long)
+
+    /** Drafts nobody has touched, left when Android ended the app. The newest may still be open. */
+    @Query("DELETE FROM outgoing WHERE state = 'DRAFT' AND changedAt = 0 AND id < (SELECT MAX(id) FROM outgoing)")
+    suspend fun deleteUntouched()
 
     @Query("DELETE FROM outgoing WHERE id = :id")
     suspend fun delete(id: Long)
@@ -192,4 +204,25 @@ interface CorrespondentDao {
         val known = get(accountId, address)
         put(Correspondent(accountId, known?.address ?: address, name ?: known?.name, (known?.count ?: 0) + 1, maxOf(at, known?.lastAt ?: 0)))
     }
+}
+
+/** An address clearmail has seen. */
+class KnownAddress(val address: String, val name: String?)
+
+@Dao
+interface SuggestionDao {
+    /** Those written to most often come first. */
+    @Query(
+        """SELECT address, MAX(name) AS name FROM correspondents GROUP BY address COLLATE NOCASE
+           ORDER BY SUM(count) DESC, MAX(lastAt) DESC""",
+    )
+    suspend fun writtenTo(): List<KnownAddress>
+
+    /** Senders of the messages on the phone, the latest first, without those of unwanted mail. */
+    @Query(
+        """SELECT m.fromAddress AS address, MAX(m.fromName) AS name FROM messages m JOIN folders f ON f.id = m.folderId
+           WHERE m.fromAddress IS NOT NULL AND f.kind NOT IN ('SPAM', 'TRASH')
+           GROUP BY m.fromAddress COLLATE NOCASE ORDER BY MAX(m.receivedAt) DESC""",
+    )
+    suspend fun senders(): List<KnownAddress>
 }

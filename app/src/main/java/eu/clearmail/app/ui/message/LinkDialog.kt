@@ -33,9 +33,9 @@ import eu.clearmail.app.ui.theme.clearColors
 
 private val invisible = Regex("[\\p{Cf}\\p{Cc}]")
 
-/** Shows where a link leads before anything opens. [onOpen] is null for kinds that clearmail cannot open yet. */
+/** Shows where a link leads before anything opens. */
 @Composable
-fun LinkDialog(link: CleanLink, onOpen: (() -> Unit)?, onDismiss: () -> Unit) {
+fun LinkDialog(link: CleanLink, onOpen: () -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val mail = link.target.startsWith("mailto:", ignoreCase = true)
     val shown = if (mail) mailAddress(link.target) else link.target.replace(invisible) { Uri.encode(it.value) }
@@ -62,7 +62,7 @@ fun LinkDialog(link: CleanLink, onOpen: (() -> Unit)?, onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            if (onOpen != null) TextButton({ onDismiss(); onOpen() }) { Text(stringResource(R.string.open)) }
+            TextButton({ onDismiss(); onOpen() }) { Text(stringResource(if (mail) R.string.write_message else R.string.open)) }
         },
         dismissButton = {
             TextButton({ copy(context, if (mail) shown else link.target); onDismiss() }) { Text(stringResource(R.string.copy)) }

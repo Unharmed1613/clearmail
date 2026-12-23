@@ -2,6 +2,7 @@ package eu.clearmail.app.ui.settings
 
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import eu.clearmail.app.Graph
@@ -19,18 +20,24 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class SettingsState(val accounts: List<AccountEntity>, val separateInboxes: Boolean)
+class SettingsState(val accounts: List<AccountEntity>, val separateInboxes: Boolean, val undoSeconds: Int)
 
 class SettingsViewModel(private val graph: Graph) : ViewModel() {
-    val state: StateFlow<SettingsState?> = combine(graph.db.accounts().observeAll(), graph.settings.separateInboxes, ::SettingsState)
+    val state: StateFlow<SettingsState?> = combine(graph.db.accounts().observeAll(), graph.settings.separateInboxes, graph.settings.undoSeconds, ::SettingsState)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun setSeparateInboxes(on: Boolean) {
         viewModelScope.launch { graph.settings.setSeparateInboxes(on) }
     }
+
+    fun setUndoSeconds(seconds: Int) {
+        viewModelScope.launch { graph.settings.setUndoSeconds(seconds) }
+    }
 }
 
-enum class AccountPart { NONE, PASSWORD, SERVERS }
+const val SIGNATURE_LENGTH = 2_000
+
+enum class AccountPart { NONE, PASSWORD, SERVERS, SIGNATURE }
 
 sealed interface AccountError {
     data object PasswordMissing : AccountError
@@ -56,6 +63,7 @@ class AccountViewModel(private val graph: Graph, private val accountId: Long) : 
     private val current = MutableStateFlow<AccountState?>(null)
     val state: StateFlow<AccountState?> = current
     val password = TextFieldState()
+    val signature = TextFieldState()
 
     init {
         viewModelScope.launch {
@@ -69,8 +77,18 @@ class AccountViewModel(private val graph: Graph, private val accountId: Long) : 
         account, open, ServerFields(Direction.INCOMING, account.incoming), ServerFields(Direction.OUTGOING, account.outgoing),
     )
 
+    /** Counts for new messages. Drafts keep what stands in them. */
+    fun saveSignature() {
+        val text = signature.text.toString().trimEnd()
+        viewModelScope.launch {
+            graph.db.accounts().setSignature(accountId, text)
+            graph.db.accounts().get(accountId)?.let { current.value = show(it, AccountPart.NONE) }
+        }
+    }
+
     fun open(part: AccountPart) {
         password.clearText()
+        signature.setTextAndPlaceCursorAtEnd(current.value?.account?.signature.orEmpty())
         current.update { it?.let { state -> show(state.account, if (state.open == part) AccountPart.NONE else part) } }
     }
 

@@ -8,7 +8,11 @@ import eu.clearmail.app.data.AccountEntity
 import eu.clearmail.app.data.FolderKind
 import eu.clearmail.app.data.FolderRow
 import eu.clearmail.app.data.MessageRow
+import eu.clearmail.app.data.OutgoingRow
+import eu.clearmail.app.data.OutgoingState
+import eu.clearmail.app.ui.outbox.draftsWithoutFolder
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -17,6 +21,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -33,6 +38,9 @@ data class ListState(
     val messages: List<MessageRow>,
     val running: Set<Long>,
     val online: Boolean,
+    /** All that is on its way. */
+    val outbox: List<OutgoingRow>,
+    val allDrafts: List<OutgoingRow>,
 ) {
     val hasSharedInbox get() = accounts.size > 1 && !separateInboxes
     val folder get() = (place as? Place.InFolder)?.let { place -> folders.find { it.id == place.folderId } }
@@ -44,6 +52,10 @@ data class ListState(
     /** Everything shown has been fetched at least once, so an empty list means that there are no messages. */
     val fetched get() = shownFolders.isNotEmpty() && shownFolders.size >= (if (folder == null) accounts.size else 1) &&
         shownFolders.all { it.fetchedAt != null }
+    /** Of the folder shown. They stand above the messages. */
+    val drafts get() = folder?.takeIf { it.kind == FolderKind.DRAFTS }?.let { folder -> allDrafts.filter { it.accountId == folder.accountId } }.orEmpty()
+    val homelessDrafts get() = draftsWithoutFolder(allDrafts, folders)
+    val notSent get() = outbox.count { it.state == OutgoingState.FAILED || it.state == OutgoingState.UNCLEAR }
     val hasOlder get() = shownFolders.any { it.fetchedAt != null && !it.complete }
 
     override fun toString() = "ListState(${messages.size} messages)"
@@ -74,9 +86,10 @@ class ListViewModel(private val graph: Graph, private val saved: SavedStateHandl
     /** Null until the first messages are read from the phone. */
     val state: StateFlow<ListState?> = combine(
         base, messages, graph.engine.running, graph.online.onStart { emit(true) },
-    ) { base, (place, rows), running, online ->
+        combine(graph.db.outgoing().waiting(), graph.db.outgoing().allDrafts(), ::Pair),
+    ) { base, (place, rows), running, online, (outbox, drafts) ->
         // Messages of the folder before are not shown under the name of the new one.
-        ListState(place, base.accounts, base.folders, base.separate, rows, running, online).takeIf { place == base.place }
+        ListState(place, base.accounts, base.folders, base.separate, rows, running, online, outbox, drafts).takeIf { place == base.place }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private var lastAttempt = 0L
@@ -112,6 +125,29 @@ class ListViewModel(private val graph: Graph, private val saved: SavedStateHandl
         lastAttempt = System.currentTimeMillis()
         viewModelScope.launch {
             if (folder == null || folder.kind == FolderKind.INBOX) graph.engine.refreshInboxes() else graph.engine.refreshFolder(folder.id)
+        }
+    }
+
+    private val drafts = Channel<Long?>(Channel.BUFFERED)
+
+    /** Drafts to open; null: the text of the draft could not be loaded. */
+    val draftsToOpen: Flow<Long?> = drafts.receiveAsFlow()
+    private var opening = false
+
+    /** From the account whose folder is open. */
+    fun write() = openDraft { graph.draftMaker.new(state.value?.folder?.accountId) }
+
+    fun openServerDraft(messageId: Long) = openDraft { graph.draftMaker.fromServer(messageId) }
+
+    private fun openDraft(find: suspend () -> Long?) {
+        if (opening) return
+        opening = true
+        viewModelScope.launch {
+            try {
+                drafts.send(find())
+            } finally {
+                opening = false
+            }
         }
     }
 

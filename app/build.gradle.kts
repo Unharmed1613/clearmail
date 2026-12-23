@@ -100,6 +100,11 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.jsoup)
 
+    constraints {
+        // The migration test needs it, and tests run with the libraries of the app.
+        implementation(libs.serialization.core)
+    }
+
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)
     testImplementation(libs.greenmail)

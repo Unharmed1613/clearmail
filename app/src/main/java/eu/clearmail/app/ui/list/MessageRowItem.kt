@@ -14,9 +14,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -26,11 +28,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.clearmail.app.R
 import eu.clearmail.app.data.MessageRow
+import eu.clearmail.app.mail.parseAddresses
+import eu.clearmail.app.ui.recipientNames
 import eu.clearmail.app.ui.theme.clearColors
 
-/** [account]: the address the message was sent to, where several accounts share a list. */
+/** [account]: the address the message was sent to, where several accounts share a list. [own]: written by the user, so the recipients matter. */
 @Composable
-fun MessageRowItem(message: MessageRow, time: String, account: String?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun MessageRowItem(message: MessageRow, time: String, account: String?, own: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val res = LocalResources.current
+    val first = if (own) remember(message.toList) { parseAddresses(message.toList).valid.firstOrNull() } else null
+    val who = if (own) remember(message.toList) { recipientNames(res, message.toList) } else message.fromName ?: message.fromAddress ?: stringResource(R.string.unknown_sender)
     val color = if (message.seen) clearColors.body else clearColors.heading
     val weight = if (message.seen) FontWeight.Normal else FontWeight.Bold
     val type = MaterialTheme.typography
@@ -38,7 +45,7 @@ fun MessageRowItem(message: MessageRow, time: String, account: String?, onClick:
         modifier.fillMaxWidth().background(clearColors.raised).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        InitialsBadge(message.fromName, message.fromAddress)
+        if (own) InitialsBadge(first?.name, first?.address) else InitialsBadge(message.fromName, message.fromAddress)
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (!message.seen) {
@@ -49,7 +56,7 @@ fun MessageRowItem(message: MessageRow, time: String, account: String?, onClick:
                     )
                 }
                 Text(
-                    message.fromName ?: message.fromAddress ?: stringResource(R.string.unknown_sender),
+                    if (own) stringResource(R.string.to, who) else who,
                     Modifier.weight(1f), color = color, fontWeight = weight, style = type.bodyLarge,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )

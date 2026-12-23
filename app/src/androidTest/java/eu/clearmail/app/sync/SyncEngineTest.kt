@@ -523,7 +523,7 @@ class SyncEngineTest {
 
         now += 25 * 60 * 60 * 1000
         engine.refreshInboxes()
-        assertEquals(listOf("INBOX"), db.folders().ofAccount(a).map { it.serverId })
+        assertEquals(setOf("INBOX", "Sent", "Drafts"), db.folders().ofAccount(a).map { it.serverId }.toSet())
         assertEquals(0, filesOnDisk())
     }
 

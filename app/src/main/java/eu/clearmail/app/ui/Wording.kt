@@ -3,7 +3,11 @@ package eu.clearmail.app.ui
 import android.content.res.Resources
 import eu.clearmail.app.R
 import eu.clearmail.app.data.FolderKind
+import eu.clearmail.app.data.OutgoingRow
+import eu.clearmail.app.data.OutgoingState
+import eu.clearmail.app.data.SendProblem
 import eu.clearmail.app.mail.MailProblem
+import eu.clearmail.app.mail.parseAddresses
 import java.time.Instant
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -28,6 +32,29 @@ fun problemText(res: Resources, problem: MailProblem, email: String): String = r
     email,
     if (problem == MailProblem.SIGN_IN) res.getString(R.string.problem_sign_in_short) else problemDetail(res, problem),
 )
+
+/** What happens to a message in the outbox, in a sentence. */
+fun sendProblemText(res: Resources, row: OutgoingRow): String = res.getString(
+    when (row.state) {
+        OutgoingState.UNCLEAR -> R.string.send_unclear
+        OutgoingState.FILING -> R.string.send_filing
+        OutgoingState.SENDING -> R.string.sending_message
+        OutgoingState.WAITING, OutgoingState.DRAFT, OutgoingState.FAILED -> when (row.problem) {
+            null -> R.string.send_waiting
+            SendProblem.NO_CONNECTION -> if (row.state == OutgoingState.WAITING) R.string.send_waiting else R.string.problem_no_connection
+            SendProblem.SIGN_IN -> R.string.problem_sign_in
+            SendProblem.CERTIFICATE -> R.string.problem_certificate
+            SendProblem.SERVER -> R.string.problem_server
+            SendProblem.REFUSED -> R.string.send_refused
+            SendProblem.TOO_LARGE -> R.string.send_too_large
+            SendProblem.FILE_MISSING -> R.string.send_file_missing
+        }
+    },
+)
+
+/** "Anna Berg, max@example.org" */
+fun recipientNames(res: Resources, list: String): String =
+    parseAddresses(list).run { valid.map { it.name ?: it.address } + invalid }.joinToString(", ").ifEmpty { res.getString(R.string.nobody_yet) }
 
 /** Known folders in the language of the app, all others as the server names them. */
 fun folderName(res: Resources, kind: FolderKind, name: String): String = when (kind) {

@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,18 +18,22 @@ import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -45,6 +50,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -59,8 +65,11 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import eu.clearmail.app.Graph
 import eu.clearmail.app.R
+import eu.clearmail.app.data.FolderKind
 import eu.clearmail.app.data.MessageRow
+import eu.clearmail.app.data.OutgoingRow
 import eu.clearmail.app.mail.MailProblem
+import eu.clearmail.app.mail.onOneLine
 import eu.clearmail.app.ui.TimeWords
 import eu.clearmail.app.ui.folderName
 import eu.clearmail.app.ui.listTime
@@ -75,13 +84,18 @@ class ListActions(
     val changePassword: (accountId: Long) -> Unit,
     val addAccount: () -> Unit,
     val settings: () -> Unit,
+    val write: (draftId: Long) -> Unit,
+    val outbox: () -> Unit,
+    /** The text of a draft could not be loaded. */
+    val notOnPhone: () -> Unit,
 )
 
 @Composable
-fun ListScreen(graph: Graph, actions: ListActions) {
+fun ListScreen(graph: Graph, snackbar: SnackbarHostState, actions: ListActions) {
     val model = viewModel { ListViewModel(graph, createSavedStateHandle()) }
     val current by model.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_START) { model.opened() }
+    LaunchedEffect(model) { model.draftsToOpen.collect { if (it == null) actions.notOnPhone() else actions.write(it) } }
     val state = current ?: return
 
     val drawer = rememberDrawerState(DrawerValue.Closed)
@@ -95,6 +109,7 @@ fun ListScreen(graph: Graph, actions: ListActions) {
             FolderDrawer(
                 state,
                 onOpen = { model.open(it); closeDrawer() },
+                onOutbox = { closeDrawer(); actions.outbox() },
                 onAddAccount = { closeDrawer(); actions.addAccount() },
                 onSettings = { closeDrawer(); actions.settings() },
             )
@@ -102,10 +117,20 @@ fun ListScreen(graph: Graph, actions: ListActions) {
         drawerState = drawer,
         scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.5f),
     ) {
-        Scaffold(topBar = { TitleBar(state, { scope.launch { drawer.open() } }, model::refresh, actions.settings) }) { padding ->
+        Scaffold(
+            topBar = { TitleBar(state, { scope.launch { drawer.open() } }, model::refresh, actions.settings) },
+            snackbarHost = { SnackbarHost(snackbar) },
+            floatingActionButton = {
+                ExtendedFloatingActionButton(
+                    text = { Text(stringResource(R.string.write)) },
+                    icon = { Icon(painterResource(R.drawable.ic_edit), contentDescription = null) },
+                    onClick = model::write,
+                )
+            },
+        ) { padding ->
             Column(Modifier.fillMaxSize().padding(padding)) {
-                Problems(state, actions.changePassword, model::refresh)
-                key(state.place) { Messages(state, model, actions.openMessage) }
+                Problems(state, actions.changePassword, model::refresh, actions.outbox)
+                key(state.place) { Messages(state, model, actions) }
             }
         }
     }
@@ -149,8 +174,11 @@ private fun TitleBar(state: ListState, onMenu: () -> Unit, onFetch: () -> Unit, 
 }
 
 @Composable
-private fun Problems(state: ListState, onChangePassword: (Long) -> Unit, onRetry: () -> Unit) {
+private fun Problems(state: ListState, onChangePassword: (Long) -> Unit, onRetry: () -> Unit, onOutbox: () -> Unit) {
     val res = LocalResources.current
+    if (state.notSent > 0 && (state.folder == null || state.folder?.kind == FolderKind.INBOX)) {
+        ProblemLine(pluralStringResource(R.plurals.not_sent, state.notSent, state.notSent), stringResource(R.string.view), onOutbox)
+    }
     if (!state.online) return ProblemLine(stringResource(R.string.offline), null) {}
     for (account in state.accounts) {
         val problem = account.problem ?: continue
@@ -180,7 +208,7 @@ private fun ProblemLine(text: String, action: String?, onClick: () -> Unit) = Ro
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Messages(state: ListState, model: ListViewModel, onOpen: (Long) -> Unit) =
+private fun Messages(state: ListState, model: ListViewModel, actions: ListActions) =
     PullToRefreshBox(state.fetching, model::refresh, Modifier.fillMaxSize()) {
         val position = rememberLazyListState()
         val first = state.messages.firstOrNull()?.id
@@ -191,12 +219,20 @@ private fun Messages(state: ListState, model: ListViewModel, onOpen: (Long) -> U
         SideEffect { if (jump.take()) position.requestScrollToItem(0) }
         val time = rememberTimes()
         val emails = if (state.folder == null && state.accounts.size > 1) state.accounts.associate { it.id to it.email } else emptyMap()
-        LazyColumn(Modifier.fillMaxSize().testTag("messages"), position) {
-            items(state.messages, key = MessageRow::id, contentType = { "message" }) { message ->
-                MessageRowItem(message, time(message.receivedAt), emails[message.accountId], { onOpen(message.id) })
+        LazyColumn(Modifier.fillMaxSize().testTag("messages"), position, contentPadding = PaddingValues(bottom = 88.dp)) {
+            items(state.drafts, key = { "draft ${it.id}" }, contentType = { "message" }) { draft ->
+                MessageRowItem(draft.asMessage(), time(draft.changedAt), null, own = true, { actions.write(draft.id) })
                 HorizontalDivider(color = clearColors.soft)
             }
-            if (state.messages.isEmpty()) {
+            val kind = state.folder?.kind
+            items(state.messages, key = MessageRow::id, contentType = { "message" }) { message ->
+                MessageRowItem(
+                    message, time(message.receivedAt), emails[message.accountId], own = kind == FolderKind.SENT || kind == FolderKind.DRAFTS,
+                    { if (kind == FolderKind.DRAFTS) model.openServerDraft(message.id) else actions.openMessage(message.id) },
+                )
+                HorizontalDivider(color = clearColors.soft)
+            }
+            if (state.messages.isEmpty() && state.drafts.isEmpty()) {
                 item {
                     Box(Modifier.fillParentMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
                         if (state.fetched) {
@@ -217,6 +253,11 @@ private fun Messages(state: ListState, model: ListViewModel, onOpen: (Long) -> U
             }
         }
     }
+
+private fun OutgoingRow.asMessage() = MessageRow(
+    id = id, accountId = accountId, folderId = 0, fromName = null, fromAddress = null, subject = subject, preview = preview.onOneLine(),
+    receivedAt = changedAt, seen = true, flagged = false, hasAttachments = hasAttachments, toList = toList,
+)
 
 /** True once. */
 private class PendingJump(private var due: Boolean) {

@@ -7,6 +7,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import eu.clearmail.app.Graph
+import eu.clearmail.app.compose.parseMailto
+import eu.clearmail.app.compose.replyRecipients
 import eu.clearmail.app.data.AttachmentEntity
 import eu.clearmail.app.data.MessageEntity
 import eu.clearmail.app.data.StoredBody
@@ -47,6 +49,8 @@ data class MessageState(
     val attachments: List<AttachmentEntity>,
     val content: Content,
     val loadingAttachments: Set<Long>,
+    /** There are more recipients than the sender. */
+    val canReplyAll: Boolean,
 ) {
     override fun toString() = "MessageState"
 }
@@ -56,6 +60,10 @@ sealed interface MessageEvent {
     class Ready(val attachment: AttachmentEntity, val use: AttachmentUse) : MessageEvent
     class AttachmentFailed(val problem: MailProblem) : MessageEvent
     class Saved(val worked: Boolean) : MessageEvent
+    class Written(val draftId: Long) : MessageEvent
+
+    /** Without its text it cannot be forwarded. */
+    data object NotOnPhone : MessageEvent
 }
 
 private const val REMOTE_CONTENT = "remoteContent"
@@ -77,8 +85,15 @@ class MessageViewModel(private val graph: Graph, private val messageId: Long, pr
         graph.db.messages().observeAttachments(messageId).scan(emptyList<AttachmentEntity>()) { last, now -> now.ifEmpty { last } },
         content,
         loading,
-    ) { (message, answered), attachments, content, loading ->
-        if (answered) MessageState(message, attachments.filter { !it.inline || content.lacks(it) }, content, loading) else null
+        graph.db.identities().observeAll(),
+    ) { (message, answered), attachments, content, loading, identities ->
+        if (!answered) return@combine null
+        val own = identities.filter { it.accountId == accountId() }.map { it.address }.toSet()
+        val everyone = message?.let { replyRecipients(it, all = true, own) }
+        MessageState(
+            message, attachments.filter { !it.inline || content.lacks(it) }, content, loading,
+            canReplyAll = everyone != null && everyone.to.size + everyone.cc.size > 1,
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** An embedded image that could not be loaded is offered as an attachment, or nobody would know of it. */
@@ -121,6 +136,33 @@ class MessageViewModel(private val graph: Graph, private val messageId: Long, pr
     private fun StoredBody.plain(): String {
         val plain = text?.takeIf(String::isNotBlank) ?: html?.takeIf { it.length < PLAIN_TEXT_LENGTH * 10 }?.let { Jsoup.parse(it).body().wholeText() }
         return plain.orEmpty().trim().take(PLAIN_TEXT_LENGTH)
+    }
+
+    private var account: Long? = null
+    private var writing = false
+
+    private suspend fun accountId(): Long? = account
+        ?: graph.db.messages().get(messageId)?.let { graph.db.folders().get(it.folderId)?.accountId }.also { account = it }
+
+    fun reply(all: Boolean) = writing { graph.draftMaker.reply(messageId, all) }
+    fun forward() = writing { graph.draftMaker.forward(messageId) }
+
+    /** A new message to the address in a link. */
+    fun write(link: String) = writing {
+        parseMailto(link)?.let { graph.draftMaker.new(accountId(), it.to, it.cc, it.bcc, it.subject, it.text) }
+    }
+
+    private fun writing(create: suspend () -> Long?) {
+        if (writing) return
+        writing = true
+        viewModelScope.launch {
+            try {
+                val id = create()
+                eventChannel.send(if (id == null) MessageEvent.NotOnPhone else MessageEvent.Written(id))
+            } finally {
+                writing = false
+            }
+        }
     }
 
     /** Goes on when the screen closes. */

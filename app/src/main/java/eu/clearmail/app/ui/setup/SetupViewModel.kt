@@ -32,6 +32,8 @@ sealed interface SetupError {
 data class SetupState(
     val step: SetupStep = SetupStep.ADDRESS,
     val email: String = "",
+    /** What recipients see beside the address. May stay empty. */
+    val name: String = "",
     val incoming: ServerFields = ServerFields(Direction.INCOMING),
     val outgoing: ServerFields = ServerFields(Direction.OUTGOING),
     val hint: SetupHint? = null,
@@ -47,6 +49,7 @@ data class SetupState(
 
 private const val STEP = "step"
 private const val EMAIL = "email"
+private const val NAME = "name"
 private const val INCOMING = "incoming"
 private const val OUTGOING = "outgoing"
 private const val HINT = "hint"
@@ -63,6 +66,7 @@ class SetupViewModel(private val graph: Graph, private val saved: SavedStateHand
     private fun restore() = SetupState(
         step = saved.get<String>(STEP)?.let(SetupStep::valueOf) ?: SetupStep.ADDRESS,
         email = saved[EMAIL] ?: "",
+        name = saved[NAME] ?: "",
         incoming = saved.get<ArrayList<String>>(INCOMING)?.let { ServerFields.restore(Direction.INCOMING, it) }
             ?: ServerFields(Direction.INCOMING),
         outgoing = saved.get<ArrayList<String>>(OUTGOING)?.let { ServerFields.restore(Direction.OUTGOING, it) }
@@ -77,6 +81,7 @@ class SetupViewModel(private val graph: Graph, private val saved: SavedStateHand
         // A check does not survive the end of the app; the user is then asked for the password again.
         saved[STEP] = (if (state.step == SetupStep.CHECKING) SetupStep.PASSWORD else state.step).name
         saved[EMAIL] = state.email
+        saved[NAME] = state.name
         saved[INCOMING] = state.incoming.save()
         saved[OUTGOING] = state.outgoing.save()
         saved[HINT] = state.hint?.name
@@ -87,6 +92,8 @@ class SetupViewModel(private val graph: Graph, private val saved: SavedStateHand
         password.clearText()
         set(current.value.copy(email = value, error = null))
     }
+
+    fun setName(value: String) = set(current.value.copy(name = value))
 
     fun setServer(fields: ServerFields) = set(
         if (fields.direction == Direction.INCOMING) current.value.copy(incoming = fields) else current.value.copy(outgoing = fields),
@@ -173,7 +180,7 @@ class SetupViewModel(private val graph: Graph, private val saved: SavedStateHand
             // From here on going back no longer stops it.
             withContext(NonCancellable) {
                 try {
-                    graph.engine.addAccount(Account(email = state.email, incoming = incoming, outgoing = outgoing), secret)
+                    graph.engine.addAccount(Account(email = state.email, incoming = incoming, outgoing = outgoing), secret, state.name)
                     password.clearText()
                     set(current.value.copy(done = true))
                 } catch (_: SQLiteConstraintException) {

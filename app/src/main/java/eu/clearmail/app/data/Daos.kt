@@ -36,6 +36,9 @@ interface AccountDao {
     @Query("UPDATE accounts SET problem = :problem WHERE id = :id")
     suspend fun setProblem(id: Long, problem: MailProblem?)
 
+    @Query("UPDATE accounts SET signature = :signature WHERE id = :id")
+    suspend fun setSignature(id: Long, signature: String)
+
     @Query("DELETE FROM accounts WHERE id = :id")
     suspend fun delete(id: Long)
 }

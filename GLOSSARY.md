@@ -78,6 +78,10 @@ _Avoid_: sent folder, drafts
 Taking a **Message** back out of the **Outbox** during the few seconds before it leaves the phone.
 _Avoid_: recall (a sent message cannot be recalled)
 
+**Correspondent**:
+Someone the user has written to from an **Account**. clearmail suggests them first when the user enters a recipient.
+_Avoid_: contact (that is an entry in the Android contacts), recipient (that belongs to one message)
+
 ## Writing help
 
 **AI provider**:

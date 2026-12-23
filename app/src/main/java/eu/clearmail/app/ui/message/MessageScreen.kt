@@ -10,9 +10,11 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -25,6 +27,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,10 +48,12 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -71,14 +76,13 @@ import java.time.format.FormatStyle
 import kotlinx.coroutines.launch
 
 @Composable
-fun MessageScreen(graph: Graph, messageId: Long, onBack: () -> Unit) {
+fun MessageScreen(graph: Graph, messageId: Long, snackbar: SnackbarHostState, onBack: () -> Unit, onWrite: (draftId: Long) -> Unit) {
     val model = viewModel { MessageViewModel(graph, messageId, createSavedStateHandle()) }
     val current by model.state.collectAsStateWithLifecycle()
     val darkTheme = isSystemInDarkTheme()
     val canDarken = remember { canDarken() }
     var original by rememberSaveable { mutableStateOf(false) }
-    val snackbar = remember { SnackbarHostState() }
-    AttachmentEvents(graph, model, snackbar)
+    AttachmentEvents(graph, model, snackbar, onWrite)
 
     val state = current
     ScreenFrame(
@@ -99,6 +103,7 @@ fun MessageScreen(graph: Graph, messageId: Long, onBack: () -> Unit) {
                 onOriginal = if (darkTheme && canDarken) ({ original = !original }) else null,
             )
         },
+        bottomBar = { if (state?.message != null) AnswerBar(state.canReplyAll, model) },
     ) { padding ->
         if (state == null) return@ScreenFrame
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())) {
@@ -115,6 +120,24 @@ fun MessageScreen(graph: Graph, messageId: Long, onBack: () -> Unit) {
             MessageContent(state.content, darkTheme && !original, model, snackbar)
         }
     }
+}
+
+@Composable
+private fun AnswerBar(all: Boolean, model: MessageViewModel) = Surface(color = clearColors.raised) {
+    Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 8.dp)) {
+        AnswerButton(R.drawable.ic_reply, R.string.reply) { model.reply(all = false) }
+        if (all) AnswerButton(R.drawable.ic_reply_all, R.string.reply_all) { model.reply(all = true) }
+        AnswerButton(R.drawable.ic_forward, R.string.forward, model::forward)
+    }
+}
+
+@Composable
+private fun RowScope.AnswerButton(icon: Int, text: Int, onClick: () -> Unit) = Column(
+    Modifier.weight(1f).clickable(role = Role.Button, onClick = onClick).heightIn(min = 56.dp).padding(horizontal = 4.dp, vertical = 8.dp),
+    verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
+) {
+    Icon(painterResource(icon), contentDescription = null, tint = clearColors.mark)
+    Text(stringResource(text), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
 }
 
 @Composable
@@ -232,18 +255,21 @@ private fun Loaded(content: Content.Loaded, dark: Boolean, model: MessageViewMod
         )
     }
     val target = content.mail.links.getOrNull(link)?.let { cleanLink(it.href, it.shownText) } ?: return
-    // Writing mail comes later; until then an address can be copied.
-    val canOpen = !target.target.startsWith("mailto:", ignoreCase = true)
     LinkDialog(
         target,
-        onOpen = if (canOpen) ({ if (!openLink(context, target.target)) scope.launch { snackbar.showSnackbar(noApp) } }) else null,
+        onOpen = {
+            when {
+                target.target.startsWith("mailto:", ignoreCase = true) -> model.write(target.target)
+                !openLink(context, target.target) -> scope.launch { snackbar.showSnackbar(noApp) }
+            }
+        },
         onDismiss = { link = -1 },
     )
 }
 
 /** Does what the user wanted with an attachment once it is on the phone. */
 @Composable
-private fun AttachmentEvents(graph: Graph, model: MessageViewModel, snackbar: SnackbarHostState) {
+private fun AttachmentEvents(graph: Graph, model: MessageViewModel, snackbar: SnackbarHostState, onWrite: (Long) -> Unit) {
     val context = LocalContext.current
     val res = LocalResources.current
     var saving by rememberSaveable { mutableLongStateOf(0) }
@@ -255,6 +281,11 @@ private fun AttachmentEvents(graph: Graph, model: MessageViewModel, snackbar: Sn
         model.events.collect { event ->
             val text = when (event) {
                 is MessageEvent.AttachmentFailed -> problemDetail(res, event.problem)
+                is MessageEvent.Written -> {
+                    onWrite(event.draftId)
+                    null
+                }
+                MessageEvent.NotOnPhone -> res.getString(R.string.not_on_phone)
                 is MessageEvent.Saved -> res.getString(if (event.worked) R.string.saved else R.string.save_failed)
                 is MessageEvent.Ready -> {
                     val type = typeOf(event.attachment)

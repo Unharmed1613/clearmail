@@ -32,6 +32,9 @@
     <string name="user_name">User name</string>
     <string name="outgoing_failed">Receiving mail works, sending does not. Check the outgoing server.</string>
 
+    <string name="your_name">Your name (optional)</string>
+    <string name="your_name_detail">Recipients see it beside your address.</string>
+
     <!-- Problems -->
     <string name="problem_sign_in">The server rejected the address or the password.</string>
     <string name="problem_sign_in_short">Sign-in failed</string>
@@ -105,6 +108,76 @@
         <item quantity="other">%d tracking parts removed</item>
     </plurals>
 
+    <!-- Writing -->
+    <string name="write">Write</string>
+    <string name="write_message">Write message</string>
+    <string name="new_message">New message</string>
+    <string name="reply">Reply</string>
+    <string name="reply_all">Reply all</string>
+    <string name="forward">Forward</string>
+    <string name="from_label">From</string>
+    <string name="to_label">To</string>
+    <string name="cc_label">Cc</string>
+    <string name="bcc_label">Bcc</string>
+    <string name="subject_label">Subject</string>
+    <string name="text_label">Text</string>
+    <string name="write_text">Write your message</string>
+    <string name="show_cc">Show Cc and Bcc</string>
+    <string name="show_address">Show address</string>
+    <string name="remove_item">Remove %1$s</string>
+    <string name="change_sender">Change sender</string>
+    <string name="suggest_contacts">Also suggest contacts from the phone</string>
+    <string name="attach_file">Attach file</string>
+    <string name="file_not_attached">A file could not be attached.</string>
+    <string name="attachments_large">Many providers do not accept messages this large.</string>
+    <string name="attachment_failed">The attachment is not on the phone.</string>
+    <string name="attachment_loading">An attachment is still loading.</string>
+    <string name="attachment_missing">An attachment is missing. Try again or remove it.</string>
+    <string name="send">Send</string>
+    <string name="no_recipient">Enter a recipient.</string>
+    <string name="send_without_subject">Send without a subject?</string>
+    <string name="discard_draft">Discard draft</string>
+    <string name="discard_question">Discard this draft? It is deleted on the server as well.</string>
+    <string name="discard">Discard</string>
+    <string name="draft_saved">Draft saved</string>
+    <string name="account_first">Set up an account first. Then share once more.</string>
+
+    <!-- Outbox -->
+    <string name="sending_message">Sending message</string>
+    <string name="undo">Undo</string>
+    <string name="undo_too_late">Too late, the message is already on its way.</string>
+    <string name="outbox">Outbox</string>
+    <string name="outbox_empty">Nothing is waiting to be sent.</string>
+    <string name="view">View</string>
+    <string name="nobody_yet">(No recipient)</string>
+    <string name="edit">Edit</string>
+    <string name="send_now">Send now</string>
+    <string name="send_again">Send again</string>
+    <string name="file_as_sent">File as sent</string>
+    <string name="remove_without_copy">Remove without copy</string>
+    <string name="send_waiting">Will be sent as soon as there is a connection.</string>
+    <string name="send_unclear">The connection broke while sending. The message may have arrived already.</string>
+    <string name="send_filing">Sent. The copy in the Sent folder is still missing.</string>
+    <string name="send_refused">Your provider refused the message.</string>
+    <string name="send_too_large">The message is too large for your provider.</string>
+    <string name="send_file_missing">An attachment is missing on the phone.</string>
+    <plurals name="waiting_count">
+        <item quantity="one">%d waiting</item>
+        <item quantity="other">%d waiting</item>
+    </plurals>
+    <plurals name="not_sent">
+        <item quantity="one">%d message was not sent</item>
+        <item quantity="other">%d messages were not sent</item>
+    </plurals>
+
+    <!-- Text in replies and forwarded messages -->
+    <string name="quote_intro">On %1$s at %2$s, %3$s wrote:</string>
+    <string name="forward_title">Forwarded message</string>
+    <string name="forward_from">From: %1$s</string>
+    <string name="forward_date">Date: %1$s, %2$s</string>
+    <string name="forward_subject">Subject: %1$s</string>
+    <string name="forward_to">To: %1$s</string>
+
     <!-- Settings -->
     <string name="accounts">Accounts</string>
     <string name="separate_inboxes">Show inboxes separately</string>
@@ -118,7 +191,21 @@
     <string name="remove">Remove</string>
     <string name="version">Version %1$s</string>
     <string name="your_data">Your data</string>
-    <string name="your_data_text">clearmail connects only to the mail servers you enter, to your domain when you set up an account, and to image addresses when you load images. Messages are stored on the phone and are not backed up to Google. On a new phone you set up your accounts again.</string>
+    <string name="your_data_text">clearmail connects only to the mail servers you enter, to your domain when you set up an account, and to image addresses when you load images. It sends only what you send with “Send”, never read receipts. Your contacts are searched only if you allow it and are not stored. Messages are stored on the phone and are not backed up to Google. On a new phone you set up your accounts again.</string>
     <string name="source_visible">Source code open to view, not open source</string>
     <string name="licenses">Licenses</string>
+    <string name="undo_sending">Undo sending</string>
+    <string name="off">Off</string>
+    <string name="senders">Senders</string>
+    <string name="senders_detail">Names and addresses you write from</string>
+    <string name="default_sender">Default</string>
+    <string name="use_as_default">Use as default</string>
+    <string name="add_sender">Add sender</string>
+    <string name="sender_exists">This sender already exists.</string>
+    <string name="sender_must_be_allowed">Your provider must allow sending with this address.</string>
+    <string name="signature">Signature</string>
+    <plurals name="seconds">
+        <item quantity="one">%d second</item>
+        <item quantity="other">%d seconds</item>
+    </plurals>
 </resources>

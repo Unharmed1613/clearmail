@@ -69,6 +69,12 @@ class SyncEngine(
     /** Runs in every fetch, with the connection of the fetch. Its problems with single messages do not stop the fetch. */
     var whileConnected: suspend (server: MailServer, accountId: Long) -> Unit = { _, _ -> }
 
+    /** Runs after every fetch that went through, when the account is free again. */
+    var afterFetch: suspend () -> Unit = {}
+
+    /** Runs after the user has changed the password or the servers of an account. */
+    var afterNewSignIn: suspend (accountId: Long) -> Unit = {}
+
     private val locks = ConcurrentHashMap<Long, Mutex>()
     private val jobs = ConcurrentHashMap<Long, Job>()
     private val finishedFetches = ConcurrentHashMap<Long, Int>()
@@ -95,11 +101,18 @@ class SyncEngine(
             }
             finishedFetches.merge(accountId, 1, Int::plus)
         }
+        fetched(accountId)
     }
 
     suspend fun refreshFolder(folderId: Long) {
         val accountId = db.folders().get(folderId)?.accountId ?: return
         exclusively(accountId) { fetch(accountId) { server -> syncFolder(server, folderId) } }
+        fetched(accountId)
+    }
+
+    private suspend fun fetched(accountId: Long) {
+        val account = db.accounts().get(accountId)
+        if (account != null && account.problem == null) afterFetch()
     }
 
     suspend fun loadOlder(folderId: Long) {
@@ -186,13 +199,21 @@ class SyncEngine(
         return id
     }
 
-    suspend fun changePassword(accountId: Long, password: String) = withoutFetch(accountId) {
-        credentials.put(accountId, password)
-        db.accounts().setProblem(accountId, null)
+    suspend fun changePassword(accountId: Long, password: String) {
+        withoutFetch(accountId) {
+            credentials.put(accountId, password)
+            db.accounts().setProblem(accountId, null)
+        }
+        afterNewSignIn(accountId)
     }
 
     /** With another host or user name it is another mailbox, so nothing of the old one may stay. */
-    suspend fun changeServers(accountId: Long, incoming: ServerConfig, outgoing: ServerConfig) = withoutFetch(accountId) {
+    suspend fun changeServers(accountId: Long, incoming: ServerConfig, outgoing: ServerConfig) {
+        withoutFetch(accountId) { storeServers(accountId, incoming, outgoing) }
+        afterNewSignIn(accountId)
+    }
+
+    private suspend fun storeServers(accountId: Long, incoming: ServerConfig, outgoing: ServerConfig) {
         deletingFiles {
             val account = db.accounts().get(accountId) ?: return@deletingFiles emptyList()
             db.accounts().update(account.copy(incoming = incoming, outgoing = outgoing, problem = null))
@@ -217,6 +238,7 @@ class SyncEngine(
         val stored = files.messageIds() // before the rows are read, so that a message stored meanwhile is not taken for a stray one
         val known = db.messages().allIds().toSet()
         files.delete(stored.filter { it !in known })
+        db.outgoing().deleteUntouched()
         val storedOutgoing = outgoingFiles.outgoingIds()
         val knownOutgoing = db.outgoing().allIds().toSet()
         storedOutgoing.filter { it !in knownOutgoing }.forEach(outgoingFiles::delete)
@@ -318,9 +340,6 @@ class SyncEngine(
             db.pending().delete(block.map { it.id })
         }
     }
-
-    /** The server answered, but not to our liking: other messages may still work. */
-    private fun MailException.concernsMessages() = problem == MailProblem.MESSAGE_GONE || problem == MailProblem.SERVER
 
     private suspend fun syncFolderList(server: MailServer, accountId: Long) {
         val age = folderListAt[accountId]?.let { clock() - it }
@@ -463,6 +482,9 @@ class SyncEngine(
         }
     }
 }
+
+/** The server answered, but not to our liking: other messages may still work. */
+internal fun MailException.concernsMessages() = problem == MailProblem.MESSAGE_GONE || problem == MailProblem.SERVER
 
 private fun MessageHeader.toEntity(folderId: Long) = MessageEntity(
     folderId = folderId, uid = uid, messageIdHeader = messageId, inReplyTo = inReplyTo, referencesHeader = references,
