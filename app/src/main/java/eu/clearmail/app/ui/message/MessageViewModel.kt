@@ -78,8 +78,11 @@ class MessageViewModel(private val graph: Graph, private val messageId: Long, pr
         content,
         loading,
     ) { (message, answered), attachments, content, loading ->
-        if (answered) MessageState(message, attachments.filter { !it.inline }, content, loading) else null
+        if (answered) MessageState(message, attachments.filter { !it.inline || content.lacks(it) }, content, loading) else null
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** An embedded image that could not be loaded is offered as an attachment, or nobody would know of it. */
+    private fun Content.lacks(image: AttachmentEntity) = this is Content.Loaded && image.contentId !in images
 
     init {
         load()

@@ -25,6 +25,7 @@
     <string name="incoming_server">Posteingang (IMAP)</string>
     <string name="outgoing_server">Postausgang (SMTP)</string>
     <string name="host">Server</string>
+    <string name="check_entry">Prüfe diese Angabe.</string>
     <string name="port">Port</string>
     <string name="security">Verschlüsselung</string>
     <string name="user_name">Benutzername</string>

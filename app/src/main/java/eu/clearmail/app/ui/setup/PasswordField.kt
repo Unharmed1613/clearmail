@@ -31,6 +31,9 @@ import eu.clearmail.app.ui.theme.clearColors
 
 private const val SERVER_TEXT_LENGTH = 200
 
+/** Copied passwords often bring a line break along, which no password has. */
+fun CharSequence.withoutLineBreaks() = filterNot { it == '\r' || it == '\n' }.toString()
+
 /** [password] must live in a ViewModel, not in saved state. */
 @Composable
 fun PasswordField(password: TextFieldState, label: String, isError: Boolean, onDone: () -> Unit) {

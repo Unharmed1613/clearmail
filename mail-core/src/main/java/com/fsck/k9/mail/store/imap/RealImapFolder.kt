@@ -1,5 +1,6 @@
 package com.fsck.k9.mail.store.imap
-// Changed for clearmail: parseBodyStructure keeps the body id as Content-ID, needed for embedded images
+// Changed for clearmail: parseBodyStructure keeps the body id as Content-ID, needed for embedded images;
+// a refused FETCH fails instead of looking like an empty message; headers that cannot be parsed do not fail the others
 
 import com.fsck.k9.mail.Body
 import com.fsck.k9.mail.BodyFactory
@@ -657,7 +658,12 @@ internal class RealImapFolder(
                             when (literal) {
                                 is String -> {
                                     val bodyStream: InputStream = literal.toByteArray().inputStream()
-                                    message.parse(bodyStream)
+                                    try {
+                                        message.parse(bodyStream)
+                                    } catch (e: MessagingException) {
+                                        // The rest of the response still has to be read.
+                                        Log.w(TAG, "Unreadable headers for %s", logId)
+                                    }
                                 }
 
                                 is Int -> {
@@ -679,6 +685,7 @@ internal class RealImapFolder(
                         handleUntaggedResponse(response)
                     }
                 } while (response.tag == null)
+                checkFetched(response)
             } catch (ioe: IOException) {
                 throw ioExceptionHandler(connection, ioe)
             }
@@ -752,8 +759,16 @@ internal class RealImapFolder(
                     handleUntaggedResponse(response)
                 }
             } while (response.tag == null)
+            checkFetched(response)
         } catch (ioe: IOException) {
             throw ioExceptionHandler(connection, ioe)
+        }
+    }
+
+    private fun checkFetched(response: ImapResponse) {
+        val status = response.firstOrNull()
+        if (ImapResponseParser.equalsIgnoreCase(status, Responses.NO) || ImapResponseParser.equalsIgnoreCase(status, Responses.BAD)) {
+            throw NegativeImapResponseException("FETCH failed", listOf(response))
         }
     }
 

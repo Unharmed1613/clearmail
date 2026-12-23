@@ -61,6 +61,9 @@ class ImapMailServerFactory(
     private val appVersion: String,
 ) : MailServerFactory {
     init {
+        // Whatever is still there was left by a crash. The folder must be used for nothing else.
+        temporaryFiles.deleteRecursively()
+        temporaryFiles.mkdirs()
         BinaryTempFileBody.setTempDirectory(temporaryFiles)
     }
 
@@ -91,8 +94,15 @@ private class ImapMailServer(config: ServerConfig, password: String, sockets: Tr
         if (end == 0) return@inFolder FolderWindow(getUidValidity(), true, emptyMap())
         val start = max(1, end - limit + 1)
         val messages = getMessages(start, end, null, null)
-        fetch(messages, FetchProfile().apply { add(FetchProfile.Item.FLAGS) }, null, 0)
-        FolderWindow(getUidValidity(), start == 1, messages.associate { it.uid.toLong() to it.readFlags() })
+        // A message without an answer has been deleted in this very moment.
+        val answered = LinkedHashSet<ImapMessage>()
+        val listener = object : FetchListener {
+            override suspend fun onFetchResponse(message: ImapMessage, isFirstResponse: Boolean) {
+                answered += message
+            }
+        }
+        fetch(messages, FetchProfile().apply { add(FetchProfile.Item.FLAGS) }, listener, 0)
+        FolderWindow(getUidValidity(), start == 1, answered.associate { it.uid.toLong() to it.readFlags() })
     }
 
     override suspend fun headers(folder: String, uids: List<Long>): List<MessageHeader> = inFolder(folder) {
@@ -103,7 +113,7 @@ private class ImapMailServer(config: ServerConfig, password: String, sockets: Tr
         fetchPresent(uids, profile).map { it.toHeader() }
     }
 
-    override suspend fun body(folder: String, uid: Long): LoadedBody = inFolder(folder) {
+    override suspend fun body(folder: String, uid: Long, uidValidity: Long?): LoadedBody = inFolder(folder, uidValidity) {
         // The mail core cannot take ENVELOPE and STRUCTURE in one request.
         val headers = FetchProfile().apply { add(FetchProfile.Item.ENVELOPE) }
         val message = fetchPresent(listOf(uid), headers).singleOrNull() ?: throw MailException(MailProblem.MESSAGE_GONE)
@@ -116,6 +126,14 @@ private class ImapMailServer(config: ServerConfig, password: String, sockets: Tr
             message.numberParts()
         }
 
+        try {
+            readBody(message, whole)
+        } finally {
+            message.deleteTemporaryFiles()
+        }
+    }
+
+    private suspend fun ImapFolder.readBody(message: ImapMessage, whole: Boolean): LoadedBody {
         val viewables = mutableListOf<Viewable>()
         val others = mutableListOf<Part>()
         MessageExtractor.findViewablesAndAttachments(message, viewables, others)
@@ -123,27 +141,32 @@ private class ImapMailServer(config: ServerConfig, password: String, sockets: Tr
             if (!whole) {
                 part.requireEncoding()
                 fetchPart(message, part, DefaultBodyFactory(), Int.MAX_VALUE)
+                if (part.body == null) throw MailException(MailProblem.MESSAGE_GONE)
             }
             part.readText()
         }
         for (viewable in viewables) text.add(viewable)
-        LoadedBody(text.html, text.text, others.map { it.toAttachment() })
+        return LoadedBody(text.html, text.text, others.map { it.toAttachment() })
     }
 
-    override suspend fun download(folder: String, uid: Long, attachment: AttachmentInfo, target: File) = inFolder(folder) {
+    override suspend fun download(folder: String, uid: Long, attachment: AttachmentInfo, target: File, uidValidity: Long?) = inFolder(folder, uidValidity) {
         val part = MimeBodyPart()
         part.setHeader(MimeHeader.HEADER_CONTENT_TYPE, attachment.mimeType)
         part.setHeader(MimeHeader.HEADER_CONTENT_TRANSFER_ENCODING, attachment.encoding)
         part.serverExtra = attachment.section
-        fetchPart(getMessage(uid.toString()), part, DefaultBodyFactory(), Int.MAX_VALUE)
-        val body = part.body ?: throw MailException(MailProblem.MESSAGE_GONE)
-        MimeUtility.decodeBody(body).use { input -> target.outputStream().use { input.copyTo(it) } }
-        Unit
+        try {
+            fetchPart(getMessage(uid.toString()), part, DefaultBodyFactory(), Int.MAX_VALUE)
+            val body = part.body ?: throw MailException(MailProblem.MESSAGE_GONE)
+            MimeUtility.decodeBody(body).use { input -> target.outputStream().use { input.copyTo(it) } }
+            Unit
+        } finally {
+            part.deleteTemporaryFiles()
+        }
     }
 
-    override suspend fun setFlag(folder: String, uids: List<Long>, flag: MessageFlag, value: Boolean) {
+    override suspend fun setFlag(folder: String, uids: List<Long>, flag: MessageFlag, value: Boolean, uidValidity: Long?) {
         if (uids.isEmpty()) return
-        inFolder(folder, OpenMode.READ_WRITE) {
+        inFolder(folder, uidValidity, OpenMode.READ_WRITE) {
             val serverFlag = when (flag) {
                 MessageFlag.SEEN -> Flag.SEEN
                 MessageFlag.FLAGGED -> Flag.FLAGGED
@@ -168,10 +191,17 @@ private class ImapMailServer(config: ServerConfig, password: String, sockets: Tr
         }
     }
 
-    private suspend fun <T> inFolder(name: String, mode: OpenMode = OpenMode.READ_ONLY, block: suspend ImapFolder.() -> T): T = io {
+    private suspend fun <T> inFolder(
+        name: String,
+        uidValidity: Long? = null,
+        mode: OpenMode = OpenMode.READ_ONLY,
+        block: suspend ImapFolder.() -> T,
+    ): T = io {
         val folder = store.getFolder(name)
         try {
             folder.open(mode)
+            val now = folder.getUidValidity()
+            if (uidValidity != null && now != null && now != uidValidity) throw MailException(MailProblem.MESSAGE_GONE)
             folder.block()
         } finally {
             folder.close()
@@ -202,6 +232,7 @@ private class ImapMailServer(config: ServerConfig, password: String, sockets: Tr
         val present = LinkedHashSet<ImapMessage>()
         val listener = object : FetchListener {
             override suspend fun onFetchResponse(message: ImapMessage, isFirstResponse: Boolean) {
+                message.deleteTemporaryFiles() // the mail core creates an empty body with the headers
                 // A change of flags at the same moment comes without the rest.
                 if (message.internalDate != null || message.headers.isNotEmpty()) present += message
             }
@@ -230,6 +261,19 @@ private fun <T> readable(block: () -> T?): T? = try {
     null
 }
 
+/** The mail core puts each part it has read into a file and mostly leaves it there. */
+private fun Part.deleteTemporaryFiles() {
+    when (val body = body) {
+        is Multipart -> body.bodyParts.forEach { it.deleteTemporaryFiles() }
+        is Part -> body.deleteTemporaryFiles()
+        is BinaryTempFileBody -> body.file?.delete()
+    }
+}
+
+/** Android cannot read database rows over about 2 MB, so one hostile header could make the whole list unreadable. */
+private const val LONGEST_TEXT = 1_000
+private const val LONGEST_LIST = 64 * 1024
+
 private fun String?.orNullIfBlank() = this?.trim()?.ifEmpty { null }
 
 private fun Array<Address>?.toText() = orEmpty().joinToString(", ") {
@@ -242,15 +286,15 @@ private fun ImapMessage.toHeader(): MessageHeader {
     fun raw(name: String) = readable { MimeUtility.unfold(getHeader(name).firstOrNull()) }.orNullIfBlank()
     return MessageHeader(
         uid = uid.toLong(),
-        messageId = raw("Message-ID"),
-        inReplyTo = raw("In-Reply-To"),
-        references = raw("References"),
-        subject = readable { subject }.orNullIfBlank(),
-        fromName = sender?.personal.orNullIfBlank(),
-        fromAddress = sender?.address.orNullIfBlank(),
-        to = readable { getRecipients(Message.RecipientType.TO).toText() }.orEmpty(),
-        cc = readable { getRecipients(Message.RecipientType.CC).toText() }.orEmpty(),
-        replyTo = readable { replyTo.toText() }.orEmpty(),
+        messageId = raw("Message-ID")?.take(LONGEST_TEXT),
+        inReplyTo = raw("In-Reply-To")?.take(LONGEST_LIST),
+        references = raw("References")?.takeLast(LONGEST_LIST), // the nearest ancestors stand last
+        subject = readable { subject }.orNullIfBlank()?.take(LONGEST_TEXT),
+        fromName = sender?.personal.orNullIfBlank()?.take(LONGEST_TEXT),
+        fromAddress = sender?.address.orNullIfBlank()?.take(LONGEST_TEXT),
+        to = readable { getRecipients(Message.RecipientType.TO).toText() }.orEmpty().take(LONGEST_LIST),
+        cc = readable { getRecipients(Message.RecipientType.CC).toText() }.orEmpty().take(LONGEST_LIST),
+        replyTo = readable { replyTo.toText() }.orEmpty().take(LONGEST_LIST),
         sentAt = sentAt,
         receivedAt = readable { internalDate?.time } ?: sentAt ?: 0,
         size = size.toInt(),
@@ -283,7 +327,7 @@ private fun Part.toAttachment(): AttachmentInfo {
     val id = contentId?.trim('<', '>').orNullIfBlank()
     return AttachmentInfo(
         section = checkNotNull(serverExtra),
-        name = MimeUtility.unfoldAndDecode(name).orNullIfBlank() ?: if (type == "message/rfc822") "message.eml" else "",
+        name = MimeUtility.unfoldAndDecode(name).orNullIfBlank()?.takeLast(LONGEST_TEXT) ?: if (type == "message/rfc822") "message.eml" else "",
         mimeType = type,
         encoding = getHeader(MimeHeader.HEADER_CONTENT_TRANSFER_ENCODING).firstOrNull().orNullIfBlank() ?: "7bit",
         size = MimeUtility.getHeaderParameter(disposition, "size")?.toLongOrNull() ?: 0,

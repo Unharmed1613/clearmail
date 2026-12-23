@@ -79,6 +79,9 @@ private const val ROW = """SELECT m.id, f.accountId, m.folderId, m.fromName, m.f
 
 @Dao
 interface MessageDao {
+    @Query("SELECT id FROM messages")
+    suspend fun allIds(): List<Long>
+
     /** The inboxes of all accounts, newest first. */
     @Query("$ROW WHERE f.kind = 'INBOX' ORDER BY m.receivedAt DESC, m.uid DESC")
     fun sharedInbox(): Flow<List<MessageRow>>

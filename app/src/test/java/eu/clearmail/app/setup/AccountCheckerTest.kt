@@ -77,4 +77,9 @@ class AccountCheckerTest {
             assertTrue(it.received.toString(), it.received.none { line -> line.startsWith("AUTH") })
         }
     }
+
+    @Test
+    fun whatTheMailCoreDoesNotAcceptIsAProblemAndNoCrash() {
+        assertEquals(MailProblem.SERVER, check(password = "two\nlines").problem)
+    }
 }

@@ -284,4 +284,80 @@ class ImapMailServerTest {
             assertTrue(measureTimeMillis { job.cancelAndJoin() } < 5_000)
         }
     }
+
+    /** Runs [block] against a server that refuses every request that contains [refused]. */
+    private fun refusing(refused: String, block: suspend (MailServer) -> Unit): MailProblem =
+        RefusingServer(greenMail.imaps.port) { refused in it }.use { proxy ->
+            connect(ServerConfig("localhost", proxy.port, Security.TLS, USER)).use { fails { block(it) } }.problem
+        }
+
+    @Test
+    fun aRefusedRequestIsNotAnEmptyMessage() {
+        val attachment = load("pdf.eml").attachments.single()
+        val uid = onlyUid()
+        assertEquals(MailProblem.SERVER, refusing("BODY.PEEK[1]") { it.body(INBOX, uid) })
+        assertEquals(MailProblem.SERVER, refusing("HEADER.FIELDS") { it.body(INBOX, uid) })
+        assertEquals(MailProblem.SERVER, refusing("HEADER.FIELDS") { it.headers(INBOX, listOf(uid)) })
+        assertEquals(MailProblem.SERVER, refusing("FLAGS") { it.window(INBOX, 200) })
+        val target = File.createTempFile("download", null)
+        assertEquals(MailProblem.SERVER, refusing("BODY.PEEK[2]") { it.download(INBOX, uid, attachment, target) })
+        target.delete()
+    }
+
+    @Test
+    fun nothingOfAMessageStaysInTheTemporaryFolder() = runBlocking {
+        for (name in listOf("plain.eml", "alternative.eml", "inline-image.eml", "forwarded.eml", "wrong-charset.eml")) load(name)
+        val attachment = load("pdf.eml").attachments.single()
+        val target = File.createTempFile("download", null)
+        server.download(INBOX, server.window(INBOX, 200).flags.keys.max(), attachment, target)
+        target.delete()
+        server.headers(INBOX, server.window(INBOX, 200).flags.keys.toList())
+        assertEquals(emptyList<String>(), TestServer.parts.list().orEmpty().toList())
+    }
+
+    @Test
+    fun whatIsLeftFromACrashIsRemovedAtTheNextStart() {
+        val left = File(TestServer.parts, "body1.tmp").apply { writeText("a text") }
+        TestServer.factory()
+        assertFalse(left.exists())
+    }
+
+    @Test
+    fun inARebuiltMailboxTheOldNumbersMeanNothing() = runBlocking {
+        val attachment = load("pdf.eml").attachments.single()
+        val uid = onlyUid()
+        val other = server.window(INBOX, 200).uidValidity!! + 1
+        assertEquals(MailProblem.MESSAGE_GONE, fails { server.setFlag(INBOX, listOf(uid), MessageFlag.FLAGGED, true, other) }.problem)
+        assertEquals(MailProblem.MESSAGE_GONE, fails { server.body(INBOX, uid, other) }.problem)
+        val target = File.createTempFile("download", null)
+        assertEquals(MailProblem.MESSAGE_GONE, fails { server.download(INBOX, uid, attachment, target, other) }.problem)
+        target.delete()
+        assertFalse(connect().use { it.window(INBOX, 200) }.flags.values.single().flagged)
+    }
+
+    private fun deliverLongHeaders(length: Int) {
+        val long = "x".repeat(length)
+        val source = "From: \"$long\" <a@example.org>\r\nTo: $long <b@example.org>\r\nSubject: $long\r\nReferences: <$long>\r\n\r\nText\r\n"
+        val message = jakarta.mail.internet.MimeMessage(jakarta.mail.Session.getInstance(java.util.Properties()), source.byteInputStream())
+        greenMail.managers.imapHostManager.getInbox(user).appendMessage(message, jakarta.mail.Flags(), java.util.Date())
+    }
+
+    @Test
+    fun aMessageWithUnreadableHeadersDoesNotHoldUpTheOthers() = runBlocking {
+        greenMail.deliver(user, "plain.eml")
+        deliverLongHeaders(400_000)
+        greenMail.deliver(user, "plain.eml")
+        val headers = server.headers(INBOX, server.window(INBOX, 200).flags.keys.sorted())
+        assertEquals(listOf("plain", null, "plain"), headers.map { it.subject })
+    }
+
+    @Test
+    fun endlessHeadersAreCut() = runBlocking {
+        deliverLongHeaders(200_000)
+        val header = server.headers(INBOX, listOf(onlyUid())).single()
+        assertEquals(1_000, header.subject!!.length)
+        assertTrue(header.fromName!!.length <= 1_000)
+        assertTrue(header.to.length <= 65_536)
+        assertTrue(header.references!!.length <= 65_536)
+    }
 }

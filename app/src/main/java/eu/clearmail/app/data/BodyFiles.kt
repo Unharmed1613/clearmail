@@ -54,6 +54,9 @@ class BodyFiles(private val root: File) {
 
     fun attachment(messageId: Long, attachmentId: Long): File = File(folder(messageId), "attachment-$attachmentId")
 
+    /** The messages that have files. */
+    fun messageIds(): List<Long> = root.list().orEmpty().mapNotNull { it.toLongOrNull() }
+
     fun delete(messageIds: Collection<Long>) {
         for (id in messageIds) folder(id).deleteRecursively()
     }

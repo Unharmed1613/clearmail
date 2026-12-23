@@ -11,6 +11,7 @@ import eu.clearmail.app.mail.ServerConfig
 import eu.clearmail.app.mail.toMailException
 import eu.clearmail.app.mail.toServerSettings
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
@@ -28,10 +29,18 @@ class AccountChecker(sockets: TrustedSocketFactory, appVersion: String) : Accoun
 
     override suspend fun check(incoming: ServerConfig, outgoing: ServerConfig, password: String): CheckResult =
         withContext(Dispatchers.IO) {
-            val first = imap.check(incoming.toServerSettings("imap", password), outgoing = false)
-            ensureActive()
-            if (first.problem != null) first else smtp.check(outgoing.toServerSettings("smtp", password), outgoing = true)
+            try {
+                signIn(incoming, outgoing, password)
+            } catch (e: IllegalArgumentException) { // a value that the mail core does not take, such as a line break
+                CheckResult(MailProblem.SERVER, false, null)
+            }
         }
+
+    private suspend fun signIn(incoming: ServerConfig, outgoing: ServerConfig, password: String): CheckResult {
+        val first = imap.check(incoming.toServerSettings("imap", password), outgoing = false)
+        currentCoroutineContext().ensureActive()
+        return if (first.problem != null) first else smtp.check(outgoing.toServerSettings("smtp", password), outgoing = true)
+    }
 
     private fun ServerSettingsValidator.check(settings: ServerSettings, outgoing: Boolean): CheckResult {
         fun failed(problem: MailProblem, serverText: String? = null) = CheckResult(problem, outgoing, serverText)

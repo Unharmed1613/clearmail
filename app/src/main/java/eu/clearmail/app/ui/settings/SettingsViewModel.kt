@@ -10,6 +10,7 @@ import eu.clearmail.app.mail.MailProblem
 import eu.clearmail.app.mail.ServerConfig
 import eu.clearmail.app.ui.setup.Direction
 import eu.clearmail.app.ui.setup.ServerFields
+import eu.clearmail.app.ui.setup.withoutLineBreaks
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -79,7 +80,7 @@ class AccountViewModel(private val graph: Graph, private val accountId: Long) : 
 
     fun savePassword() {
         val state = current.value ?: return
-        val secret = password.text.toString()
+        val secret = password.text.withoutLineBreaks()
         if (secret.isEmpty()) return
         check(state, state.account.incoming, state.account.outgoing, secret) { graph.engine.changePassword(accountId, secret) }
     }

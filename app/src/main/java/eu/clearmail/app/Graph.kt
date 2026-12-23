@@ -29,6 +29,7 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 
 /** Everything the screens need, put together once per process. */
@@ -55,7 +56,7 @@ fun createGraph(context: Context): Graph {
     val db = Room.databaseBuilder(app, MailDb::class.java, "clearmail.db").build()
     val files = BodyFiles(File(app.filesDir, "mail"))
     val credentials = KeystoreCredentialStore(PreferenceDataStoreFactory.create { app.preferencesDataStoreFile("credentials") })
-    val servers = ImapMailServerFactory(sockets, app.cacheDir, BuildConfig.VERSION_NAME)
+    val servers = ImapMailServerFactory(sockets, File(app.cacheDir, "parts"), BuildConfig.VERSION_NAME)
     return Graph(
         db = db,
         files = files,
@@ -65,7 +66,7 @@ fun createGraph(context: Context): Graph {
         lookup = Autoconfig(OkHttpClient())::lookup,
         check = AccountChecker(sockets, BuildConfig.VERSION_NAME),
         online = online(app.getSystemService(ConnectivityManager::class.java)),
-    )
+    ).also { graph -> graph.scope.launch { graph.engine.removeStrayFiles() } }
 }
 
 private fun online(manager: ConnectivityManager): Flow<Boolean> = callbackFlow {

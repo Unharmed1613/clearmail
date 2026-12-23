@@ -16,6 +16,7 @@ import java.util.Date
 import java.util.Properties
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.concurrent.thread
+import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.HeldCertificate
 
 const val USER = "max@example.org"
@@ -49,7 +50,12 @@ object TestServer {
 
     fun sockets() = TlsSocketFactory(TrustManagerFactory.createInstance(LocalKeyStore { folder }))
 
-    fun factory() = ImapMailServerFactory(sockets(), folder, "test")
+    /** Where the mail core puts what it has just loaded. */
+    val parts = File(folder, "parts").apply { mkdirs() }
+
+    fun factory() = ImapMailServerFactory(sockets(), parts, "test")
+
+    internal val tls = HandshakeCertificates.Builder().heldCertificate(certificate).addTrustedCertificate(certificate.certificate).build()
 
     fun start(): GreenMail = GreenMail(
         arrayOf(
@@ -67,6 +73,41 @@ fun mail(name: String): MimeMessage =
 
 fun GreenMail.deliver(user: GreenMailUser, name: String, at: Long = 1_800_000_000_000) =
     managers.imapHostManager.getInbox(user).appendMessage(mail(name), MailFlags(), Date(at))
+
+/** Passes everything on to [target], but answers NO itself to the lines that [refuse] picks. */
+class RefusingServer(private val target: Int, private val refuse: (String) -> Boolean) : AutoCloseable {
+    private val socket = TestServer.tls.sslContext().serverSocketFactory.createServerSocket(0)
+    val port get() = socket.localPort
+
+    init {
+        thread(isDaemon = true) {
+            while (!socket.isClosed) {
+                val client = try { socket.accept() } catch (_: java.io.IOException) { break }
+                val server = TestServer.tls.sslSocketFactory().createSocket("localhost", target)
+                thread(isDaemon = true) {
+                    runCatching { server.getInputStream().copyTo(client.getOutputStream()) }
+                    runCatching { client.close() }
+                }
+                thread(isDaemon = true) {
+                    runCatching {
+                        client.getInputStream().bufferedReader(Charsets.ISO_8859_1).forEachLine { line ->
+                            val (to, text) = if (refuse(line)) {
+                                client to "${line.substringBefore(' ')} NO [UNAVAILABLE] try again later"
+                            } else {
+                                server to line
+                            }
+                            to.getOutputStream().write("$text\r\n".toByteArray(Charsets.ISO_8859_1))
+                            to.getOutputStream().flush()
+                        }
+                    }
+                    runCatching { server.close() }
+                }
+            }
+        }
+    }
+
+    override fun close() = socket.close()
+}
 
 /** Speaks no TLS, answers each line with what [answer] says and writes down all it receives. */
 class PlainServer(private val greeting: String, private val hangUp: Boolean = false, private val answer: (String) -> String?) : AutoCloseable {

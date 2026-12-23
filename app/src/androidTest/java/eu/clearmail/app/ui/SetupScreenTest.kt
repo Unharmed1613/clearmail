@@ -167,6 +167,22 @@ class SetupScreenTest {
         listOf(Charsets.UTF_8, Charsets.UTF_16LE).any { String(bytes, Charsets.ISO_8859_1).contains(String(text.toByteArray(it), Charsets.ISO_8859_1)) }
 
     @Test
+    fun aLineBreakCopiedWithThePasswordIsLeftOut() {
+        var given = ""
+        app.check = AccountCheck { _, _, password ->
+            given = password
+            CheckResult(null, false, null)
+        }
+        app.launch()
+        enterAddress("max@gmx.net")
+        await(R.string.password)
+        compose.onNodeWithTag("password").performTextInput("abcd\nefgh\n")
+        click(R.string.sign_in)
+        await(R.string.inbox)
+        assertEquals("abcdefgh", given)
+    }
+
+    @Test
     fun anAddressThatIsAlreadyThereIsRefused() {
         app.addAccount("max@gmx.net")
         app.launch()

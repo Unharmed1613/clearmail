@@ -74,6 +74,10 @@ private class FakeMailServer(private val mailbox: FakeMailbox) : MailServer {
     private fun message(folder: String, uid: Long) =
         messages(folder).find { it.uid == uid } ?: throw MailException(MailProblem.MESSAGE_GONE)
 
+    private fun check(uidValidity: Long?) {
+        if (uidValidity != null && uidValidity != mailbox.uidValidity) throw MailException(MailProblem.MESSAGE_GONE)
+    }
+
     override suspend fun folders(): List<ServerFolder> {
         request("folders")
         return mailbox.folders.keys.map { ServerFolder(it, it, mailbox.kinds[it] ?: FolderKind.OTHER) }
@@ -95,20 +99,23 @@ private class FakeMailServer(private val mailbox: FakeMailbox) : MailServer {
         }
     }
 
-    override suspend fun body(folder: String, uid: Long): LoadedBody {
+    override suspend fun body(folder: String, uid: Long, uidValidity: Long?): LoadedBody {
         request("body $folder $uid")
+        check(uidValidity)
         return message(folder, uid).let { LoadedBody(it.html, it.text, it.attachments) }
     }
 
-    override suspend fun download(folder: String, uid: Long, attachment: AttachmentInfo, target: File) {
+    override suspend fun download(folder: String, uid: Long, attachment: AttachmentInfo, target: File, uidValidity: Long?) {
         target.writeText("half")
         request("download $folder $uid ${attachment.section}")
+        check(uidValidity)
         message(folder, uid)
         target.writeText("content of ${attachment.section}")
     }
 
-    override suspend fun setFlag(folder: String, uids: List<Long>, flag: MessageFlag, value: Boolean) {
+    override suspend fun setFlag(folder: String, uids: List<Long>, flag: MessageFlag, value: Boolean, uidValidity: Long?) {
         request("setFlag $folder $uids $flag $value")
+        check(uidValidity)
         val messages = uids.map { message(folder, it) }
         for (message in messages) {
             message.flags = when (flag) {

@@ -223,6 +223,54 @@ class SyncEngineTest {
     }
 
     @Test
+    fun aRejectedPasswordIsNotSentAgainWithEachChange() = test {
+        val a = add(A)
+        servers.of(A).inbox += (1L..3L).map { FakeMessage(it) }
+        engine.refreshInboxes()
+        servers.of(A).failWith(MailProblem.SIGN_IN)
+        val before = servers.of(A).opened.get()
+
+        for (message in shared()) {
+            engine.setFlag(setOf(message.id), MessageFlag.SEEN, true)
+            engine.sendChanges()
+        }
+
+        assertEquals(1, servers.of(A).opened.get() - before)
+        assertEquals(MailProblem.SIGN_IN, problem(a))
+        assertEquals(3, pending(a).size)
+    }
+
+    @Test
+    fun aChangeDoesNotReachAnotherMessageOfARebuiltMailbox() = test {
+        add(A)
+        servers.of(A).inbox += FakeMessage(1, "Old")
+        engine.refreshInboxes()
+        engine.setFlag(setOf(shared().single().id), MessageFlag.FLAGGED, true)
+        servers.of(A).uidValidity = 8
+        servers.of(A).inbox.clear()
+        servers.of(A).inbox += FakeMessage(1, "New")
+
+        engine.refreshInboxes()
+
+        assertFalse(servers.of(A).inbox.single().flags.flagged)
+        assertEquals(listOf("New"), shared().map { it.subject })
+        assertNotNull(files.read(shared().single().id))
+    }
+
+    @Test
+    fun filesWithoutAMessageAreRemoved() = test {
+        add(A)
+        servers.of(A).inbox += FakeMessage(1)
+        engine.refreshInboxes()
+        files.write(4711, null, "left over")
+
+        engine.removeStrayFiles()
+
+        assertNull(files.read(4711))
+        assertNotNull(files.read(shared().single().id))
+    }
+
+    @Test
     fun anotherMailboxStartsAfresh() = test {
         val a = add(A)
         servers.of(A).inbox += FakeMessage(1, "Old mailbox")

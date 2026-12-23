@@ -30,6 +30,7 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
@@ -104,7 +105,7 @@ class SyncEngine(
     suspend fun loadBody(messageId: Long): MailProblem? = attempt {
         val message = db.messages().get(messageId) ?: return MailProblem.MESSAGE_GONE
         if (message.bodyLoaded && withContext(Dispatchers.IO) { files.read(messageId) } != null) return null
-        onServerOf(message) { server, folder -> loadBody(server, folder.serverId, message) }
+        onServerOf(message) { server, folder -> loadBody(server, folder, message) }
     }
 
     /** Null: the file is stored whole. */
@@ -112,7 +113,7 @@ class SyncEngine(
         val attachment = db.messages().attachment(attachmentId) ?: return MailProblem.MESSAGE_GONE
         if (attachment.loaded && files.attachment(attachment.messageId, attachmentId).exists()) return null
         val message = db.messages().get(attachment.messageId) ?: return MailProblem.MESSAGE_GONE
-        onServerOf(message) { server, folder -> loadAttachment(server, folder.serverId, message.uid, attachment) }
+        onServerOf(message) { server, folder -> loadAttachment(server, folder, message.uid, attachment) }
     }
 
     /** Counts at once. [sendChanges] or the next fetch takes it to the server. */
@@ -127,12 +128,17 @@ class SyncEngine(
         }
     }
 
-    /** Sends what is pending without fetching. What fails stays pending. */
+    /**
+     * Sends what is pending without fetching. What fails stays pending. An account whose password was rejected waits
+     * for a fetch or a new password: providers lock accounts after too many wrong ones.
+     */
     suspend fun sendChanges() {
         for (account in db.accounts().all()) {
             if (db.pending().ofAccount(account.id).isEmpty()) continue
             exclusively(account.id) {
-                attempt { connect(account.id) { sendPending(it, account.id) } }
+                if (db.accounts().get(account.id)?.problem == MailProblem.SIGN_IN) return@exclusively
+                val problem = attempt { connect(account.id) { sendPending(it, account.id) } }
+                if (problem == MailProblem.SIGN_IN) db.accounts().setProblem(account.id, problem)
             }
         }
     }
@@ -163,25 +169,34 @@ class SyncEngine(
 
     /** With another host or user name it is another mailbox, so nothing of the old one may stay. */
     suspend fun changeServers(accountId: Long, incoming: ServerConfig, outgoing: ServerConfig) = withoutFetch(accountId) {
-        val removed = db.withTransaction {
-            val account = db.accounts().get(accountId) ?: return@withTransaction emptyList()
+        deletingFiles {
+            val account = db.accounts().get(accountId) ?: return@deletingFiles emptyList()
             db.accounts().update(account.copy(incoming = incoming, outgoing = outgoing, problem = null))
-            if (account.incoming.host == incoming.host && account.incoming.username == incoming.username) return@withTransaction emptyList()
+            if (account.incoming.host == incoming.host && account.incoming.username == incoming.username) return@deletingFiles emptyList()
             db.messages().idsOfAccount(accountId).also {
                 for (folder in db.folders().ofAccount(accountId)) db.folders().delete(folder.id)
             }
         }
-        withContext(Dispatchers.IO) { files.delete(removed) }
         folderListAt.remove(accountId)
     }
 
     /** From this phone only; the server keeps everything. */
     suspend fun removeAccount(accountId: Long) = withoutFetch(accountId) {
-        val messages = db.withTransaction {
-            db.messages().idsOfAccount(accountId).also { db.accounts().delete(accountId) }
-        }
-        withContext(Dispatchers.IO) { files.delete(messages) }
+        deletingFiles { db.messages().idsOfAccount(accountId).also { db.accounts().delete(accountId) } }
         credentials.remove(accountId)
+    }
+
+    /** Removes files whose message is gone, left when Android ended the app in between. */
+    suspend fun removeStrayFiles() = withContext(Dispatchers.IO) {
+        val stored = files.messageIds() // before the rows are read, so that a message stored meanwhile is not taken for a stray one
+        val known = db.messages().allIds().toSet()
+        files.delete(stored.filter { it !in known })
+    }
+
+    /** [remove] deletes messages and returns their ids. Once they are gone, their files go too, even if the caller is cancelled. */
+    private suspend fun deletingFiles(remove: suspend () -> List<Long>) = withContext(NonCancellable) {
+        val removed = db.withTransaction { remove() }
+        withContext(Dispatchers.IO) { files.delete(removed) }
     }
 
     /** Ends a running fetch first, because it still works with what is about to change. */
@@ -265,7 +280,7 @@ class SyncEngine(
     /** Deletes by id: a change the user has made again meanwhile has a new one and stays. */
     private suspend fun send(server: MailServer, folder: FolderEntity, changes: List<PendingRow>) {
         for (block in changes.chunked(HEADER_BLOCK)) {
-            server.setFlag(folder.serverId, block.map { it.uid }, block.first().flag, block.first().value)
+            server.setFlag(folder.serverId, block.map { it.uid }, block.first().flag, block.first().value, folder.uidValidity)
             db.pending().delete(block.map { it.id })
         }
     }
@@ -277,8 +292,8 @@ class SyncEngine(
         val age = folderListAt[accountId]?.let { clock() - it }
         if (age != null && age in 0..FOLDER_LIST_AGE && db.folders().ofAccount(accountId).isNotEmpty()) return
         val onServer = server.folders()
-        val removed = db.withTransaction {
-            if (db.accounts().get(accountId) == null) return@withTransaction emptyList()
+        deletingFiles {
+            if (db.accounts().get(accountId) == null) return@deletingFiles emptyList()
             val stored = db.folders().ofAccount(accountId).associateBy { it.serverId }
             for (folder in onServer) {
                 val known = stored[folder.serverId]
@@ -295,7 +310,6 @@ class SyncEngine(
                 db.messages().idsInFolder(folder.id).also { db.folders().delete(folder.id) }
             }
         }
-        withContext(Dispatchers.IO) { files.delete(removed) }
         folderListAt[accountId] = clock()
     }
 
@@ -303,48 +317,44 @@ class SyncEngine(
         val folder = db.folders().get(folderId) ?: return
         val window = server.window(folder.serverId, folder.messageLimit)
 
-        val removed = mutableListOf<Long>()
-        val plan = db.withTransaction {
+        lateinit var plan: SyncPlan
+        deletingFiles {
             // Read after the answer has come: the user may have changed flags meanwhile.
             val local = db.messages().flags(folderId).associateBy { it.uid }
             val pending = db.pending().inFolder(folderId).groupBy({ it.uid }, { it.flag }).mapValues { it.value.toSet() }
-            val plan = planSync(
+            plan = planSync(
                 folder.uidValidity, local.mapValues { Flags(it.value.seen, it.value.flagged, it.value.answered) }, pending, window,
             )
             val delete = if (plan.reset) local.values else plan.delete.map(local::getValue)
-            for (message in delete) {
-                db.messages().delete(message.id)
-                removed += message.id
-            }
+            for (message in delete) db.messages().delete(message.id)
             for ((uid, flags) in plan.flags) {
                 db.messages().setFlags(local.getValue(uid).id, flags.seen, flags.flagged, flags.answered)
             }
             if (window.uidValidity != null) db.folders().setUidValidity(folderId, window.uidValidity)
-            plan
+            delete.map { it.id }
         }
-        withContext(Dispatchers.IO) { files.delete(removed) }
 
         for (block in plan.fetch.chunked(HEADER_BLOCK)) {
             db.messages().insert(server.headers(folder.serverId, block).map { it.toEntity(folderId) })
         }
         db.folders().setFetched(folderId, window.complete, clock())
 
-        if (folder.kind == FolderKind.INBOX) preload(server, folder)
+        if (folder.kind == FolderKind.INBOX) preload(server, folder.copy(uidValidity = window.uidValidity ?: folder.uidValidity))
     }
 
     private suspend fun preload(server: MailServer, folder: FolderEntity) {
         for (id in db.messages().withoutBody(folder.id, PRELOAD_MESSAGES, PRELOAD_SIZE)) {
             val message = db.messages().get(id)?.takeUnless { it.bodyLoaded } ?: continue
             try {
-                loadBody(server, folder.serverId, message)
+                loadBody(server, folder, message)
             } catch (e: MailException) {
                 if (!e.concernsMessages()) throw e
             }
         }
     }
 
-    private suspend fun loadBody(server: MailServer, folder: String, message: MessageEntity) {
-        val images = store(message.id, server.body(folder, message.uid))
+    private suspend fun loadBody(server: MailServer, folder: FolderEntity, message: MessageEntity) {
+        val images = store(message.id, server.body(folder.serverId, message.uid, folder.uidValidity))
         var room = INLINE_IMAGES_SIZE
         for (image in images) {
             if (image.size > room) continue
@@ -385,12 +395,12 @@ class SyncEngine(
         db.messages().attachments(messageId).filter { it.inline && !it.loaded }
     }
 
-    private suspend fun loadAttachment(server: MailServer, folder: String, uid: Long, attachment: AttachmentEntity) {
+    private suspend fun loadAttachment(server: MailServer, folder: FolderEntity, uid: Long, attachment: AttachmentEntity) {
         val target = files.attachment(attachment.messageId, attachment.id)
         val temporary = File(target.path + ".tmp")
         try {
             withContext(Dispatchers.IO) { target.parentFile?.mkdirs() }
-            server.download(folder, uid, attachment.toInfo(), temporary)
+            server.download(folder.serverId, uid, attachment.toInfo(), temporary, folder.uidValidity)
             withContext(Dispatchers.IO) {
                 if (!temporary.renameTo(target)) throw MailException(MailProblem.NO_SPACE)
             }

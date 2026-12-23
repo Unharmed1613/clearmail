@@ -155,7 +155,7 @@ class SetupViewModel(private val graph: Graph, private val saved: SavedStateHand
 
     private fun check() {
         val state = current.value
-        val secret = password.text.toString()
+        val secret = password.text.withoutLineBreaks()
         set(state.copy(step = SetupStep.CHECKING, showServerErrors = false, error = null))
         work = viewModelScope.launch {
             val incoming = state.incoming.toConfig()

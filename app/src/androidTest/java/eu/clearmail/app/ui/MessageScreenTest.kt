@@ -291,4 +291,12 @@ class MessageScreenTest {
         }
         assertEquals("content of 2", app.context.contentResolver.openInputStream(uri)!!.use { String(it.readBytes()) })
     }
+
+    @Test
+    fun anEmbeddedImageThatWasNotLoadedIsOffered() {
+        val photo = AttachmentInfo("2", "Photo.png", "image/png", "base64", 6 * 1024 * 1024, "photo@example.org", true)
+        launchWith(FakeMessage(1, html = "<p>Look</p><img src='cid:photo@example.org'>", attachments = listOf(photo)))
+        open()
+        await("Photo.png")
+    }
 }

@@ -53,14 +53,17 @@ class AttachmentInfo(
 
 class LoadedBody(val html: String?, val text: String?, val attachments: List<AttachmentInfo>)
 
-/** One account on its server. All functions throw [MailException] only. */
+/**
+ * One account on its server. All functions throw [MailException] only.
+ * uidValidity: what the caller knows the folder by. If the folder has been rebuilt since, its uids mean other messages: [MailProblem.MESSAGE_GONE].
+ */
 interface MailServer : AutoCloseable {
     suspend fun folders(): List<ServerFolder>
     suspend fun window(folder: String, limit: Int): FolderWindow
     suspend fun headers(folder: String, uids: List<Long>): List<MessageHeader>
-    suspend fun body(folder: String, uid: Long): LoadedBody
-    suspend fun download(folder: String, uid: Long, attachment: AttachmentInfo, target: File)
-    suspend fun setFlag(folder: String, uids: List<Long>, flag: MessageFlag, value: Boolean)
+    suspend fun body(folder: String, uid: Long, uidValidity: Long? = null): LoadedBody
+    suspend fun download(folder: String, uid: Long, attachment: AttachmentInfo, target: File, uidValidity: Long? = null)
+    suspend fun setFlag(folder: String, uids: List<Long>, flag: MessageFlag, value: Boolean, uidValidity: Long? = null)
 }
 
 fun interface MailServerFactory {
