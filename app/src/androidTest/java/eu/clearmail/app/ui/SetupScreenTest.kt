@@ -208,4 +208,15 @@ class SetupScreenTest {
         compose.waitForIdle()
         assertTrue(accounts().isEmpty())
     }
+
+    @Test
+    fun theNameBecomesThatOfTheSender() {
+        app.launch()
+        enterAddress("max@gmx.net")
+        await(R.string.password)
+        compose.onNodeWithTag("name").performScrollTo().performTextInput("Max Berg")
+        enterPassword()
+        await(R.string.inbox)
+        assertEquals(listOf("Max Berg" to "max@gmx.net"), runBlocking { app.db.identities().ofAccount(accounts().single().id) }.map { it.name to it.address })
+    }
 }

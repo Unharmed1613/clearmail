@@ -19,6 +19,7 @@ import eu.clearmail.app.mail.MessageFlag
 import eu.clearmail.app.mail.OutgoingFile
 import eu.clearmail.app.mail.OutgoingMail
 import eu.clearmail.app.mail.SendResult
+import eu.clearmail.app.mail.ServerConfig
 import eu.clearmail.app.mail.newMessageId
 import eu.clearmail.app.mail.parseAddresses
 import kotlinx.coroutines.Dispatchers
@@ -33,7 +34,7 @@ fun interface SendScheduler {
     fun schedule(delayMillis: Long)
 }
 
-enum class SubmitError { NO_RECIPIENT, INVALID_RECIPIENT, ATTACHMENT_NOT_READY }
+enum class SubmitError { /** Sent, waiting or deleted already. */ NOT_A_DRAFT, NO_RECIPIENT, INVALID_RECIPIENT, ATTACHMENT_NOT_READY }
 
 /** The sender of a message: the chosen address, or the default of the account when that one is gone. */
 suspend fun MailDb.senderOf(row: OutgoingEntity): IdentityEntity? {
@@ -78,23 +79,24 @@ class Outbox(
 
     /** Null: the message waits and can be taken back for the seconds the user has set. */
     suspend fun submit(id: Long): SubmitError? {
-        val row = dao.get(id)?.takeIf { it.state == OutgoingState.DRAFT } ?: return null
+        val row = dao.get(id)?.takeIf { it.state == OutgoingState.DRAFT } ?: return SubmitError.NOT_A_DRAFT
         val lists = listOf(row.toList, row.ccList, row.bccList).map(::parseAddresses)
         if (lists.any { it.invalid.isNotEmpty() }) return SubmitError.INVALID_RECIPIENT
         if (lists.all { it.valid.isEmpty() }) return SubmitError.NO_RECIPIENT
         if (dao.attachments(id).any { !it.ready }) return SubmitError.ATTACHMENT_NOT_READY
-        val address = db.senderOf(row)?.address ?: return null
+        val address = db.senderOf(row)?.address ?: return SubmitError.NOT_A_DRAFT
         val wait = settings.undoSeconds.first() * 1000L
-        withContext(NonCancellable) {
+        return withContext(NonCancellable) {
             val submitted = db.withTransaction {
-                if (dao.get(id)?.state != OutgoingState.DRAFT) return@withTransaction false
+                val now = dao.get(id)?.takeIf { it.state == OutgoingState.DRAFT } ?: return@withTransaction false
                 dao.makeStale(id)
-                val now = clock()
-                dao.submit(id, newMessageId(address), now, now + wait) == 1
+                val time = clock()
+                // An upload whose answer was lost has left this id on the server, see [removeLostDraft].
+                dao.submit(id, now.messageIdHeader ?: newMessageId(address), time, time + wait) == 1
             }
             if (submitted) scheduler.schedule(wait)
+            if (submitted) null else SubmitError.NOT_A_DRAFT
         }
-        return null
     }
 
     /** True: a draft again. False: too late. */
@@ -144,13 +146,7 @@ class Outbox(
         if (dao.claim(id, clock()) == 0) return null
         val row = dao.get(id) ?: return null
         val account = db.accounts().get(row.accountId) ?: return null
-        val password = credentials.get(row.accountId)
-        val mail = db.toMail(row, files, checkNotNull(row.messageIdHeader), row.sentAt ?: clock()) ?: return null
-        val result = if (password == null) {
-            SendResult.NotSent(SendProblem.SIGN_IN, false, null)
-        } else {
-            sender.send(account.outgoing, password, mail)
-        }
+        val result = attempt(row, account.outgoing)
         when (result) {
             SendResult.Sent -> dao.finish(id, OutgoingState.FILING, null, null)
             SendResult.Unclear -> dao.finish(id, OutgoingState.UNCLEAR, null, null)
@@ -165,6 +161,35 @@ class Outbox(
         return null
     }
 
+    /** Always has a result, or the message would stay on its way for ever. */
+    private suspend fun attempt(row: OutgoingEntity, config: ServerConfig): SendResult {
+        val password: String?
+        val mail: OutgoingMail?
+        try {
+            password = credentials.get(row.accountId)
+            mail = db.toMail(row, files, checkNotNull(row.messageIdHeader), row.sentAt ?: clock())
+        } catch (_: Exception) {
+            return SendResult.NotSent(SendProblem.SERVER, true, null) // nothing has left the phone
+        }
+        if (password == null) return SendResult.NotSent(SendProblem.SIGN_IN, false, null)
+        if (mail == null) return SendResult.NotSent(SendProblem.SERVER, false, null)
+        return try {
+            sender.send(config, password, mail)
+        } catch (_: Exception) {
+            SendResult.Unclear
+        }
+    }
+
+    /** The draft can be on the server twice if the answer to an upload was lost. */
+    private suspend fun removeLostDraft(server: MailServer, accountId: Long, messageId: String) {
+        val folder = db.folders().ofAccount(accountId).find { it.kind == FolderKind.DRAFTS } ?: return
+        try {
+            server.find(folder.serverId, messageId)?.let { server.delete(folder.serverId, listOf(it), null) }
+        } catch (e: MailException) {
+            if (!e.concernsMessages()) throw e
+        }
+    }
+
     private suspend fun file(server: MailServer, accountId: Long) {
         val sent = sentFolder(server, accountId)
         for (row in dao.inState(accountId, OutgoingState.UNCLEAR) + dao.inState(accountId, OutgoingState.FILING)) {
@@ -173,13 +198,17 @@ class Outbox(
                 val there = sent != null && server.find(sent, messageId) != null
                 if (row.state == OutgoingState.UNCLEAR) {
                     // The server keeps copies itself and has one: the message did get through.
-                    if (there) finish(row)
+                    if (there) {
+                        removeLostDraft(server, accountId, messageId)
+                        finish(row)
+                    }
                     continue
                 }
                 if (sent != null && !there) {
                     val mail = db.toMail(row, files, messageId, row.sentAt ?: clock()) ?: continue
                     if (mail.files.all { it.file.canRead() }) server.append(sent, mail, draft = false)
                 }
+                removeLostDraft(server, accountId, messageId)
                 finish(row)
             } catch (e: MailException) {
                 if (!e.concernsMessages()) throw e

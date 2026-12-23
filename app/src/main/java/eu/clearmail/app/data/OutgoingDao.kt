@@ -113,6 +113,13 @@ interface OutgoingDao {
     @Query("SELECT * FROM outgoing WHERE state = 'DRAFT' AND draftFolderId = :folderId AND draftUid = :uid")
     suspend fun draftOf(folderId: Long, uid: Long): OutgoingEntity?
 
+    @Query("SELECT state FROM outgoing WHERE id = :id")
+    fun observeState(id: Long): Flow<OutgoingState?>
+
+    /** The id of an upload whose answer has not come yet. DRAFT only. */
+    @Query("UPDATE outgoing SET messageIdHeader = :messageId WHERE id = :id AND state = 'DRAFT'")
+    suspend fun setUploading(id: Long, messageId: String?): Int
+
     /** Notes where the version of [changedAt] lies. What was written since then still has to be uploaded. DRAFT only. */
     @Query(
         """UPDATE outgoing SET draftFolderId = :folderId, draftUid = :uid, draftValidity = :validity, uploaded = (changedAt = :changedAt)

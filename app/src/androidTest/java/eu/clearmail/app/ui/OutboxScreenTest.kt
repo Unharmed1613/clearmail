@@ -3,6 +3,7 @@ package eu.clearmail.app.ui
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -41,6 +42,7 @@ class OutboxScreenTest {
 
     private fun await(text: String) = compose.waitUntilAtLeastOneExists(hasText(text, substring = true), 10_000)
     private fun await(id: Int) = await(app.text(id))
+    private fun awaitList() = compose.waitUntilAtLeastOneExists(hasContentDescription(app.text(R.string.write)), 10_000)
     private fun tap(text: String) = compose.onNodeWithText(text).performClick()
     private fun openDrawer() = compose.onNodeWithTag("menu").performClick()
     private suspend fun row(account: Long, state: OutgoingState, problem: SendProblem? = null, subject: String = "$state $problem") = dao.insert(
@@ -81,8 +83,8 @@ class OutboxScreenTest {
         app.addAccount(A)
         runBlocking { app.settings.setUndoSeconds(30) }
         app.launch()
-        await(R.string.write)
-        tap(app.text(R.string.write))
+        awaitList()
+        compose.onNodeWithContentDescription(app.text(R.string.write)).performClick()
         compose.waitUntilAtLeastOneExists(hasTestTag("text"), 10_000)
         compose.onNodeWithTag("recipients ${app.text(R.string.to_label)}").performTextInput("anna@example.org,")
         compose.onNodeWithTag("subject").performTextInput("Hello")
@@ -113,7 +115,7 @@ class OutboxScreenTest {
             app.engine.refreshFolder(app.db.folders().ofAccount(account).single { it.kind == FolderKind.DRAFTS }.id)
         }
         app.launch()
-        await(R.string.write)
+        awaitList()
         openDrawer()
         tap(app.text(R.string.folder_drafts))
         await("My draft")
@@ -134,7 +136,7 @@ class OutboxScreenTest {
             row(account, OutgoingState.DRAFT, subject = "Homeless")
         }
         app.launch()
-        await(R.string.write)
+        awaitList()
         openDrawer()
         await(R.string.outbox)
         tap(app.text(R.string.outbox))

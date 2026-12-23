@@ -28,12 +28,14 @@ fun replyRecipients(message: MessageEntity, all: Boolean, own: Set<String>): Rep
     val cc = parseAddresses(message.ccList).valid
     val from = message.fromAddress?.let(::normalAddress)?.let { MailAddress(it, message.fromName?.onOneLine()?.ifEmpty { null }) }
 
-    // Whoever answers their own message goes on writing to the same people.
-    if (from != null && from.address.key() in mine) {
+    val answerTo = parseAddresses(message.replyTo).valid
+    // Whoever answers their own message goes on writing to the same people. A form on a website also writes in the name of
+    // its owner, but names the customer as the one to answer.
+    if (answerTo.others().isEmpty() && from != null && from.address.key() in mine) {
         val first = to.others().ifEmpty { to }.once()
         return ReplyRecipients(first, if (all) cc.others().without(first) else emptyList())
     }
-    val first = parseAddresses(message.replyTo).valid.ifEmpty { listOfNotNull(from) }.once()
+    val first = answerTo.ifEmpty { listOfNotNull(from) }.once()
     return ReplyRecipients(first, if (all) (to + cc).others().without(first) else emptyList())
 }
 

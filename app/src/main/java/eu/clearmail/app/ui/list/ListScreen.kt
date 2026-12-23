@@ -123,7 +123,8 @@ fun ListScreen(graph: Graph, snackbar: SnackbarHostState, actions: ListActions) 
             floatingActionButton = {
                 ExtendedFloatingActionButton(
                     text = { Text(stringResource(R.string.write)) },
-                    icon = { Icon(painterResource(R.drawable.ic_edit), contentDescription = null) },
+                    // The button hides its text from screen readers.
+                    icon = { Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.write)) },
                     onClick = model::write,
                 )
             },

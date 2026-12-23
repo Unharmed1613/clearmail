@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -102,6 +103,9 @@ class ComposeViewModel(private val graph: Graph, val id: Long) : ViewModel() {
     val contactsDeclined: StateFlow<Boolean> =
         graph.settings.contactsDeclined.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
+    /** Files are on their way that may not even have a name yet. */
+    val attaching: StateFlow<Boolean> = graph.draftMaker.attaching.map { id in it }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
     private val known = Suggestions(graph.db.suggestions(), graph.contacts)
     private var searching: Job? = null
     private val saving = Mutex()
@@ -128,6 +132,15 @@ class ComposeViewModel(private val graph: Graph, val id: Long) : ViewModel() {
             }
             graph.drafts.opened(id)
             show(row)
+            launch {
+                // Another window may have sent or discarded it.
+                dao.observeState(id).collect {
+                    if (it != OutgoingState.DRAFT && !sending && !finished) {
+                        finished = true
+                        gone = true
+                    }
+                }
+            }
             launch { snapshotFlow { content() }.drop(1).debounce(SAVE_AFTER).collect { save() } }
             loadFiles()
         }
@@ -232,8 +245,9 @@ class ComposeViewModel(private val graph: Graph, val id: Long) : ViewModel() {
         if (!finished) graph.scope.launch { save() }
     }
 
-    /** Returns whether there is something to come back to. */
-    fun close(): Boolean {
+    /** Returns whether there is something to come back to. Null: it is being sent, and the window closes with that. */
+    fun close(): Boolean? {
+        if (sending) return null
         val changed = ready && (written || content() != stored)
         finish(discard = false)
         return changed
@@ -254,10 +268,10 @@ class ComposeViewModel(private val graph: Graph, val id: Long) : ViewModel() {
     override fun onCleared() = finish(discard = false)
 
     fun attach(uris: List<Uri>, resolver: ContentResolver, ownAuthority: String) {
-        graph.scope.launch {
-            written = true
-            filesFailed += graph.draftMaker.attachFiles(id, uris, resolver, ownAuthority)
-        }
+        error = null
+        written = true
+        val work = graph.draftMaker.attachingTo(id, graph.scope) { graph.draftMaker.attachFiles(id, uris, resolver, ownAuthority) }
+        viewModelScope.launch { filesFailed += work.await() }
     }
 
     fun filesFailedShown() {
@@ -288,7 +302,7 @@ class ComposeViewModel(private val graph: Graph, val id: Long) : ViewModel() {
         error = when {
             lines.any { it.input.isNotBlank() } -> ComposeError.INVALID_RECIPIENT
             lines.all { it.people.isEmpty() } -> ComposeError.NO_RECIPIENT
-            files.value.any { it.state == FileState.LOADING } -> ComposeError.ATTACHMENT_LOADING
+            id in graph.draftMaker.attaching.value || files.value.any { it.state == FileState.LOADING } -> ComposeError.ATTACHMENT_LOADING
             files.value.any { it.state == FileState.FAILED } -> ComposeError.ATTACHMENT_MISSING
             else -> null
         }
@@ -308,13 +322,20 @@ class ComposeViewModel(private val graph: Graph, val id: Long) : ViewModel() {
                 SubmitError.NO_RECIPIENT -> ComposeError.NO_RECIPIENT
                 SubmitError.INVALID_RECIPIENT -> ComposeError.INVALID_RECIPIENT
                 SubmitError.ATTACHMENT_NOT_READY -> ComposeError.ATTACHMENT_LOADING
-                null -> null
+                SubmitError.NOT_A_DRAFT, null -> null
+            }
+            when (problem) {
+                null -> {
+                    finished = true
+                    sent = true
+                }
+                SubmitError.NOT_A_DRAFT -> {
+                    finished = true
+                    gone = true
+                }
+                else -> Unit
             }
             sending = false
-            if (problem == null) {
-                finished = true
-                sent = true
-            }
         }
     }
 }

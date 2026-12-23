@@ -142,4 +142,42 @@ class DraftsTest {
         assertTrue(onServer(A).isEmpty())
         assertEquals(1, onServer(B).size)
     }
+
+    @Test
+    fun anUploadWithoutAnAnswerLeavesNoSecondVersion() = mail.test {
+        val a = mail.account(A)
+        fun lose(on: Boolean) { mail.servers.of(A).losesAnswers = on }
+        val kept = mail.draft(a, text = "kept")
+        lose(true)
+        drafts.closed(kept, changed = true)
+        lose(false)
+        mail.engine.refreshInboxes()
+        assertEquals(listOf("kept"), onServer())
+        assertNull(mail.dao.get(kept)!!.messageIdHeader)
+        drafts.discard(kept)
+
+        val discarded = mail.draft(a)
+        val sent = mail.draft(a)
+        lose(true)
+        for (id in listOf(discarded, sent)) drafts.closed(id, changed = true)
+        lose(false)
+        drafts.opened(sent)
+        drafts.discard(discarded)
+        mail.outbox.submit(sent)
+        mail.now += 10_000
+        mail.outbox.sendDue()
+        assertTrue(onServer().isEmpty())
+        assertEquals(1, mail.onServer(A, "Sent").size)
+    }
+
+    @Test
+    fun aDraftInTwoWindowsStaysOpenUntilBothAreClosed() = mail.test {
+        val a = mail.account(A)
+        val id = mail.draft(a)
+        repeat(2) { drafts.opened(id) }
+        drafts.closed(id, changed = true)
+        assertTrue(onServer().isEmpty())
+        drafts.closed(id, changed = true)
+        assertEquals(1, onServer().size)
+    }
 }

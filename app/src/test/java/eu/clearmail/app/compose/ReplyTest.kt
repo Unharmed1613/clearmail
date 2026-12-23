@@ -106,4 +106,12 @@ class ReplyTest {
         assertTrue(long.length in 800..900)
         assertTrue(long.startsWith("<0@example.org> <") && long.endsWith(" <200@example.org> <2@example.org>"))
     }
+
+    @Test
+    fun aFormOnTheOwnWebsiteIsAnsweredToTheCustomer() {
+        val form = message(from = MAX, to = MAX, replyTo = "Eva <eva@example.org>")
+        assertEquals(listOf("eva@example.org"), replyRecipients(form, false, setOf(MAX)).to.map { it.address })
+        val own = message(from = MAX, to = ANNA, replyTo = MAX)
+        assertEquals(listOf(ANNA), replyRecipients(own, false, setOf(MAX)).to.map { it.address })
+    }
 }

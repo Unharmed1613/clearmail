@@ -29,7 +29,8 @@ import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 
@@ -79,8 +80,8 @@ class TestApp {
 
     fun close() {
         scenario?.close()
-        graph.scope.cancel()
-        scope.cancel()
+        // What is still running must not find the database closed.
+        runBlocking { for (it in setOf(graph.scope, scope)) it.coroutineContext.job.cancelAndJoin() }
         db.close()
         root.deleteRecursively()
         File(context.filesDir, "mail/${root.name}").deleteRecursively()

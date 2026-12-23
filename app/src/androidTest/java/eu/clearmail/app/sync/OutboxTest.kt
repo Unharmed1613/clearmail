@@ -297,4 +297,27 @@ class OutboxTest {
         assertNotNull(mail.dao.get(id))
         assertTrue(mail.scheduled.isEmpty())
     }
+
+    @Test
+    fun aFailureOnThePhoneLeavesNothingUnderWay() = mail.test {
+        val a = mail.account(A)
+        val id = mail.submitted(a)
+        mail.credentials.broken = true
+        assertTrue(outbox.sendDue())
+        assertEquals(OutgoingState.WAITING, mail.state(id))
+        mail.credentials.broken = false
+        sender.answer = { error("unexpected") }
+        outbox.sendDue()
+        assertEquals(OutgoingState.UNCLEAR, mail.state(id)) // who knows how far it got
+    }
+
+    @Test
+    fun onlyADraftCanBeSubmitted() = mail.test {
+        val a = mail.account(A)
+        val id = mail.submitted(a)
+        assertEquals(SubmitError.NOT_A_DRAFT, outbox.submit(id))
+        assertEquals(SubmitError.NOT_A_DRAFT, outbox.submit(12345))
+        assertFalse(mail.maker.attach(id, "a", "text/plain") { "x".byteInputStream() })
+        assertFalse(mail.maker.attach(12345, "a", "text/plain") { "x".byteInputStream() })
+    }
 }

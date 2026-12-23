@@ -48,6 +48,9 @@ class FakeMailbox {
     var uidValidity = 7L
     var createsFolders = true
     var tellsUids = true
+
+    /** Stores what is appended, but the connection breaks before the answer. */
+    var losesAnswers = false
     val opened = AtomicInteger()
     val closed = AtomicInteger()
 
@@ -136,6 +139,7 @@ private class FakeMailServer(private val mailbox: FakeMailbox) : MailServer {
             to = mail.to.toText(), cc = mail.cc.toText(), bcc = mail.bcc.toText(), draft = draft,
             content = files.mapValues { it.value.file.readBytes() },
         )
+        if (mailbox.losesAnswers) throw MailException(MailProblem.NO_CONNECTION)
         return uid.takeIf { mailbox.tellsUids }
     }
 
@@ -179,10 +183,11 @@ private class FakeMailServer(private val mailbox: FakeMailbox) : MailServer {
 
 class FakeCredentials : CredentialStore {
     val passwords = ConcurrentHashMap<Long, String>()
+    var broken = false
     override suspend fun put(accountId: Long, password: String) {
         passwords[accountId] = password
     }
-    override suspend fun get(accountId: Long) = passwords[accountId]
+    override suspend fun get(accountId: Long) = if (broken) throw java.io.IOException() else passwords[accountId]
     override suspend fun remove(accountId: Long) {
         passwords.remove(accountId)
     }

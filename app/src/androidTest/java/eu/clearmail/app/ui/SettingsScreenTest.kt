@@ -172,4 +172,57 @@ class SettingsScreenTest {
             compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text, substring = true))
         }
     }
+
+    @Test
+    fun sendersAreAddedOrderedAndRemoved() {
+        val a = app.addAccount(A)
+        fun addresses() = runBlocking { app.db.identities().ofAccount(a) }.sortedBy { it.position }.map { it.address }
+        app.launch()
+        openAccount(A)
+        click(R.string.senders)
+        await(app.text(R.string.add_sender))
+        click(R.string.add_sender)
+        compose.onNodeWithTag("sender address").performTextReplacement("no address")
+        click(R.string.save)
+        await(app.text(R.string.address_invalid))
+        compose.onNodeWithTag("name").performTextInput("Shop")
+        compose.onNodeWithTag("sender address").performTextReplacement("shop@example.org")
+        click(R.string.save)
+        await("Shop")
+        assertEquals(listOf(A, "shop@example.org"), addresses())
+
+        click(R.string.add_sender)
+        compose.onNodeWithTag("sender address").performTextReplacement("SHOP@example.org")
+        click(R.string.save)
+        await(app.text(R.string.sender_exists))
+        click(R.string.add_sender)
+
+        compose.onNodeWithText("Shop").performClick()
+        click(R.string.use_as_default)
+        compose.waitUntil(5_000) { addresses().first() == "shop@example.org" }
+        compose.onNodeWithText("Shop").performClick()
+        click(R.string.remove)
+        compose.waitUntil(5_000) { addresses() == listOf(A) }
+    }
+
+    @Test
+    fun theSignatureIsSaved() {
+        val a = app.addAccount(A)
+        app.launch()
+        openAccount(A)
+        click(R.string.signature)
+        compose.onNodeWithTag("signature").performTextInput("Greetings\nMax")
+        click(R.string.save)
+        compose.waitUntil(5_000) { account(a)!!.signature == "Greetings\nMax" }
+    }
+
+    @Test
+    fun theTimeForUndoIsChosen() {
+        app.addAccount(A)
+        app.launch()
+        openSettings()
+        click(R.string.undo_sending)
+        compose.onNode(hasText("30", substring = true) and hasAnyAncestor(isPopup())).performClick()
+        compose.waitUntil(5_000) { runBlocking { app.settings.undoSeconds.first() } == 30 }
+    }
 }

@@ -1,5 +1,6 @@
 package eu.clearmail.app.mail
 
+import com.fsck.k9.mail.MissingCapabilityException
 import com.fsck.k9.mail.ssl.TrustedSocketFactory
 import com.fsck.k9.mail.transport.smtp.NegativeSmtpReplyException
 import com.fsck.k9.mail.transport.smtp.SmtpResponseParserException
@@ -40,6 +41,7 @@ class SmtpMailSender(private val sockets: TrustedSocketFactory) : MailSender {
                 else -> SendResult.NotSent(SendProblem.SERVER, true, text)
             }
         }
+        if (error is MissingCapabilityException) return SendResult.NotSent(SendProblem.SERVER, false, null)
         // The mail core marks two cases as permanent: too large for the server, and a break after the last byte.
         if (error is MessagingException && error.isPermanentFailure) {
             return if (error.cause == null) SendResult.NotSent(SendProblem.TOO_LARGE, false, null) else SendResult.Unclear

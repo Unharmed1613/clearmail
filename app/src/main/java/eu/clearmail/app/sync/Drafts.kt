@@ -21,7 +21,8 @@ import kotlinx.coroutines.withContext
 /** Keeps the drafts of the phone and those on the server the same. What was changed here always wins. */
 class Drafts(private val db: MailDb, private val files: OutgoingFiles, private val engine: SyncEngine) {
     private val dao = db.outgoing()
-    private val open = ConcurrentHashMap.newKeySet<Long>()
+    /** How many windows show a draft. */
+    private val open = ConcurrentHashMap<Long, Int>()
 
     init {
         engine.whileConnected = ::upload
@@ -29,12 +30,13 @@ class Drafts(private val db: MailDb, private val files: OutgoingFiles, private v
 
     /** While a draft is open it stays as it is and is not uploaded. */
     fun opened(id: Long) {
-        open += id
+        open.merge(id, 1, Int::plus)
     }
 
     /** Takes the draft to the server. One that was never touched is deleted instead. */
     suspend fun closed(id: Long, changed: Boolean) {
-        open -= id
+        open.computeIfPresent(id) { _, count -> (count - 1).takeIf { it > 0 } }
+        if (open.containsKey(id)) return
         val row = dao.get(id)?.takeIf { it.state == OutgoingState.DRAFT } ?: return
         if (row.changedAt == 0L && !changed) return remove(row)
         if (!row.uploaded) engine.onServer(row.accountId) { upload(it, row.accountId) }
@@ -42,10 +44,15 @@ class Drafts(private val db: MailDb, private val files: OutgoingFiles, private v
 
     /** Here and on the server. */
     suspend fun discard(id: Long) {
-        open -= id
+        open.remove(id)
         val row = dao.get(id)?.takeIf { it.state == OutgoingState.DRAFT } ?: return
         remove(row)
-        if (row.draftUid != null) engine.onServer(row.accountId) { upload(it, row.accountId) }
+        if (row.draftUid == null && row.messageIdHeader == null) return
+        engine.onServer(row.accountId) { server ->
+            val folder = db.folders().ofAccount(row.accountId).find { it.kind == FolderKind.DRAFTS }
+            if (folder != null) findLost(server, folder, folder.uidValidity, row)
+            upload(server, row.accountId)
+        }
     }
 
     private suspend fun remove(row: OutgoingEntity) = withContext(NonCancellable) {
@@ -60,7 +67,7 @@ class Drafts(private val db: MailDb, private val files: OutgoingFiles, private v
     suspend fun upload(server: MailServer, accountId: Long) {
         deleteStale(server, accountId)
         val folder = db.folders().ofAccount(accountId).find { it.kind == FolderKind.DRAFTS } ?: return
-        val drafts = dao.inState(accountId, OutgoingState.DRAFT).filter { it.id !in open && it.changedAt != 0L }
+        val drafts = dao.inState(accountId, OutgoingState.DRAFT).filter { !open.containsKey(it.id) && it.changedAt != 0L }
         if (drafts.isEmpty()) return
         val window = server.window(folder.serverId, folder.messageLimit)
         for (draft in drafts) {
@@ -87,7 +94,7 @@ class Drafts(private val db: MailDb, private val files: OutgoingFiles, private v
     /** Someone may have opened or changed it in this very moment. */
     private suspend fun removeUnchanged(draft: OutgoingEntity) {
         val now = dao.get(draft.id) ?: return
-        if (now != draft || draft.id in open) return
+        if (now != draft || open.containsKey(draft.id)) return
         dao.forgetUpload(draft.id)
         dao.delete(draft.id)
         withContext(Dispatchers.IO) { files.delete(draft.id) }
@@ -95,9 +102,12 @@ class Drafts(private val db: MailDb, private val files: OutgoingFiles, private v
 
     private suspend fun upload(server: MailServer, folder: FolderEntity, validity: Long?, draft: OutgoingEntity) {
         if (dao.attachments(draft.id).any { !it.ready }) return // it would be uploaded without them
+        findLost(server, folder, validity, draft)
         val messageId = newMessageId(db.senderOf(draft)?.address ?: return)
         val mail = db.toMail(draft, files, messageId, draft.changedAt) ?: return
         if (mail.files.any { !it.file.canRead() }) return
+        // Noted before: if the answer gets lost, the next attempt finds what this one has left.
+        if (dao.setUploading(draft.id, messageId) == 0) return
         val told = server.append(folder.serverId, mail, draft = true)
         withContext(NonCancellable) {
             val uid = told ?: server.find(folder.serverId, messageId)
@@ -106,12 +116,20 @@ class Drafts(private val db: MailDb, private val files: OutgoingFiles, private v
                 if (now?.state == OutgoingState.DRAFT) {
                     dao.makeStale(draft.id)
                     dao.setUploaded(draft.id, folder.id, uid, validity, draft.changedAt)
+                    dao.setUploading(draft.id, null)
                 } else if (uid != null) {
                     // Sent or discarded meanwhile.
                     dao.insertStale(StaleDraft(folderId = folder.id, uid = uid, uidValidity = validity))
                 }
             }
         }
+    }
+
+    /** An earlier upload may have arrived although its answer did not. */
+    private suspend fun findLost(server: MailServer, folder: FolderEntity, validity: Long?, draft: OutgoingEntity) {
+        val uid = server.find(folder.serverId, draft.messageIdHeader ?: return) ?: return
+        dao.insertStale(StaleDraft(folderId = folder.id, uid = uid, uidValidity = validity))
+        dao.setUploading(draft.id, null)
     }
 
     private suspend fun deleteStale(server: MailServer, accountId: Long) {

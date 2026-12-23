@@ -103,7 +103,7 @@ class MessageScreenTest {
 
     /** Waits until the message can be read. [whole]: until nothing more is added below. */
     private fun awaitShown(scenario: ActivityScenario<MainActivity>, whole: Boolean = true): WebView {
-        compose.waitUntil(if (whole) 15_000 else 45_000) {
+        compose.waitUntil(45_000) { // a cold WebView takes long on a busy device
             var shown = false
             val view = webView(scenario)
             scenario.onActivity { shown = view != null && (!whole || view.progress == 100) && view.contentHeight > 0 && view.height > 0 }

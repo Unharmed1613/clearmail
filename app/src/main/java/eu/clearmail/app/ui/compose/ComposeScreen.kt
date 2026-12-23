@@ -81,7 +81,10 @@ fun ComposeScreen(graph: Graph, id: Long, snackbar: SnackbarHostState, onClosed:
     val model = viewModel { ComposeViewModel(graph, id) }
     val context = LocalContext.current
     val files by model.files.collectAsStateWithLifecycle()
-    fun close() = onClosed(model.close())
+    val attaching by model.attaching.collectAsStateWithLifecycle()
+    fun close() {
+        model.close()?.let(onClosed)
+    }
 
     BackHandler { close() }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { model.saveNow() }
@@ -141,7 +144,7 @@ fun ComposeScreen(graph: Graph, id: Long, snackbar: SnackbarHostState, onClosed:
                 SubjectLine(model.subject)
                 // As high as the window at most and then scrolling in itself: long quotes would be higher than Compose can handle.
                 TextArea(model.text, Modifier.focusRequester(body).heightIn(min = 160.dp, max = maxOf(height, 160.dp)))
-                AttachmentList(files, model::loadFiles, model::removeFile)
+                AttachmentList(files, attaching, model::loadFiles, model::removeFile)
                 var focused by rememberSaveable { mutableStateOf(false) }
                 LaunchedEffect(Unit) {
                     if (!focused) (if (model.recipients(RecipientKind.TO).people.isEmpty()) first else body).requestFocus()

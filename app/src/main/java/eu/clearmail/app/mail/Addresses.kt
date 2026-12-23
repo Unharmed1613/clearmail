@@ -51,13 +51,18 @@ private fun entries(text: String): List<Entry> {
     }
     while (i < text.length) {
         val c = text[i]
+        if (address != null && !c.isWhitespace() && c != ',' && c != ';') {
+            // Something follows without a separator. It must not swallow the address before it.
+            finish(';')
+            start = i
+        }
         val end = when (c) {
             '"' -> if (quotesClose) closingQuote(text, i).also { quotesClose = it >= 0 } else -1
             '<' -> text.indexOfAny(charArrayOf('<', '>'), i + 1).takeIf { it >= 0 && text[it] == '>' } ?: -1
             else -> -1
         }
         when {
-            c == ',' || c == ';' -> finish(c)
+            c == ',' || c == ';' || c == '\n' || c == '\r' -> finish(c)
             end < 0 -> name.append(c)
             c == '"' -> {
                 name.append(text.substring(i + 1, end).replace(escaped, "$1"))
@@ -90,7 +95,7 @@ private fun closingQuote(text: String, open: Int): Int {
 }
 
 /**
- * Reads a list with "," or ";" between the entries. Some lists carry names such as `Berg, Anna <anna@example.org>` without
+ * Reads a list with ",", ";" or a line break between the entries. Some lists carry names such as `Berg, Anna <anna@example.org>` without
  * quotes: a part that is no address belongs to the name after it.
  */
 fun parseAddresses(text: String): ParsedAddresses {

@@ -63,7 +63,7 @@ data class OutgoingEntity(
     val text: String = "",
     val inReplyTo: String? = null,
     val referencesHeader: String? = null,
-    /** Given once when the user sends, and the same for every attempt. */
+    /** Given once when the user sends, and the same for every attempt. In a draft: that of an upload without an answer. */
     val messageIdHeader: String? = null,
     val sentAt: Long? = null,
     /** Not before this time. */

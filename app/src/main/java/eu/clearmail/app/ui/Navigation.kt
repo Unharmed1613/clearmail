@@ -19,9 +19,6 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import eu.clearmail.app.Graph
 import eu.clearmail.app.R
-import eu.clearmail.app.compose.attachFiles
-import eu.clearmail.app.compose.sharedContent
-import eu.clearmail.app.compose.sharedFileCount
 import eu.clearmail.app.ui.compose.ComposeScreen
 import eu.clearmail.app.ui.list.ListActions
 import eu.clearmail.app.ui.list.ListScreen
@@ -33,7 +30,6 @@ import eu.clearmail.app.ui.settings.InfoScreen
 import eu.clearmail.app.ui.settings.LicensesScreen
 import eu.clearmail.app.ui.settings.SettingsScreen
 import eu.clearmail.app.ui.setup.SetupScreen
-import kotlinx.coroutines.async
 
 private const val SETUP = "setup"
 private const val LIST = "list"
@@ -59,25 +55,10 @@ fun ClearMailScreens(graph: Graph, shared: Intent? = null, onSharedTaken: () -> 
     val nav = rememberNavController()
     val context = LocalContext.current
     val notices = viewModel { NoticeViewModel(graph, context.applicationContext.resources::getString) }
-    var forSharing by rememberSaveable { mutableStateOf(false) }
     fun write(id: Long) = nav.navigate("$COMPOSE/$id")
     LaunchedEffect(notices) { notices.reopened.collect(::write) }
     LaunchedEffect(shared) {
-        val intent = shared ?: return@LaunchedEffect
-        val authority = "${context.packageName}.files"
-        val content = sharedContent(intent, authority)
-        if (content != null && graph.db.accounts().all().isEmpty()) {
-            forSharing = true
-        } else if (content != null) {
-            // Not in the scope of the screen: a draft must not end half done when the phone is turned.
-            val (id, failed) = graph.scope.async {
-                val id = graph.draftMaker.new(null, content.to, content.cc, content.bcc, content.subject, content.text)
-                val failed = graph.draftMaker.attachFiles(id, content.files, context.applicationContext.contentResolver, authority)
-                id to failed + sharedFileCount(intent) - content.files.size
-            }.await()
-            if (failed > 0) notices.show(R.string.file_not_attached)
-            write(id)
-        }
+        if (shared != null) notices.share(shared, context.applicationContext.contentResolver, "${context.packageName}.files")
         onSharedTaken()
     }
     val accounts by remember { graph.db.accounts().count() }.collectAsStateWithLifecycle(null)
@@ -90,8 +71,11 @@ fun ClearMailScreens(graph: Graph, shared: Intent? = null, onSharedTaken: () -> 
             SetupScreen(
                 graph,
                 onBack = if (nav.previousBackStackEntry == null) null else ({ nav.popBackStack() }),
-                forSharing = forSharing,
-                onDone = { nav.startOver(LIST) },
+                forSharing = notices.accountNeeded,
+                onDone = {
+                    notices.accountAdded()
+                    nav.startOver(LIST)
+                },
             )
         }
         composable(LIST) {

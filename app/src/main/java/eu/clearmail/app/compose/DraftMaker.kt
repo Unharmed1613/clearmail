@@ -28,8 +28,13 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Date
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -51,6 +56,7 @@ fun changeSignature(text: String, old: String, new: String): String? {
 }
 
 /** Creates drafts. A new one has changedAt = 0 until the user touches it. */
+@OptIn(DelicateCoroutinesApi::class) // for ATOMIC: what was counted must be counted down
 class DraftMaker(
     private val db: MailDb,
     private val files: OutgoingFiles,
@@ -171,10 +177,29 @@ class DraftMaker(
         problem
     }
 
-    /** Copies a file of another app at once, because the permission to read it ends. False: it could not be read. */
+    private val adding = MutableStateFlow<Map<Long, Int>>(emptyMap())
+
+    /** The drafts that are getting files right now, also those whose name is not known yet. */
+    val attaching: StateFlow<Map<Long, Int>> = adding
+
+    /** From this moment on the draft waits for its files. [block] adds them. */
+    fun <T> attachingTo(id: Long, scope: CoroutineScope, block: suspend () -> T): Deferred<T> {
+        adding.update { it + (id to (it[id] ?: 0) + 1) }
+        return scope.async(start = CoroutineStart.ATOMIC) {
+            try {
+                block()
+            } finally {
+                adding.update { now -> ((now[id] ?: 1) - 1).let { if (it > 0) now + (id to it) else now - id } }
+            }
+        }
+    }
+
+    /** Copies a file of another app at once, because the permission to read it ends. False: it could not be read, or the draft is gone. */
     suspend fun attach(id: Long, name: String, mimeType: String, open: () -> InputStream?): Boolean {
         val attachment = OutgoingAttachmentEntity(outgoingId = id, name = safeFileName(name), mimeType = mimeType, size = 0)
-        val stored = attachment.copy(id = dao.insertAttachment(attachment))
+        val stored = db.withTransaction {
+            if (dao.get(id)?.state == OutgoingState.DRAFT) attachment.copy(id = dao.insertAttachment(attachment)) else null
+        } ?: return false
         busy.update { it + stored.id }
         val worked = try {
             store(stored, open)

@@ -1,5 +1,6 @@
 package eu.clearmail.app.ui
 
+import android.content.ContentValues
 import android.content.Intent
 import android.net.Uri
 import android.provider.MediaStore
@@ -88,5 +89,31 @@ class ShareTest {
         )!!
         assertEquals(1, media.files.size)
         assertFalse('\n' in media.subject)
+    }
+
+    @Test
+    fun picturesAreAttachedAndASecondShareLeavesTheFirstDraftAlone() {
+        app.addAccount(A)
+        val resolver = app.context.contentResolver
+        val pictures = (1..2).map { i ->
+            val values = ContentValues().apply { put(MediaStore.MediaColumns.DISPLAY_NAME, "clearmail-test-$i.png"); put(MediaStore.MediaColumns.MIME_TYPE, "image/png") }
+            resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)!!.also { uri -> resolver.openOutputStream(uri)!!.use { it.write(ByteArray(100 * i)) } }
+        }
+        try {
+            app.launch(intent(Intent.ACTION_SEND_MULTIPLE).setType("image/*").putExtra(Intent.EXTRA_TEXT, "First")
+                .putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(pictures)))
+            compose.waitUntilAtLeastOneExists(hasTestTag("text"), 10_000)
+            app.recreate()
+            val first = drafts().single()
+            compose.waitUntil(10_000) { app.graph.draftMaker.attaching.value.isEmpty() }
+            assertEquals(listOf(100L, 200L), runBlocking { dao.attachments(first.id) }.map { it.size }.sorted())
+
+            app.scenario!!.onActivity { it.startActivity(intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Second").addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)) }
+            await("Second")
+            assertEquals(listOf("First", "Second"), drafts().map { it.text }.sorted())
+            assertEquals(2, runBlocking { dao.attachments(first.id) }.size)
+        } finally {
+            for (uri in pictures) resolver.delete(uri, null, null)
+        }
     }
 }

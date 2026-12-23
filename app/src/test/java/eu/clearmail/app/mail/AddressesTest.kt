@@ -71,4 +71,14 @@ class AddressesTest {
         assertEquals(list, parseAddresses(list.toText()).valid)
         assertEquals("Anna Berg <a@example.org>", listOf(MailAddress("a@example.org", "Anna\r\n Berg".replace("\n ", "\n"))).toText())
     }
+
+    @Test
+    fun withoutASeparatorNobodyIsLost() {
+        val ben = MailAddress("ben@example.org", "Ben")
+        val anna = MailAddress("anna@example.org", "Anna")
+        check("Anna <anna@example.org> Ben <ben@example.org>", listOf(anna, ben))
+        check("Anna <anna@example.org>\nBen <ben@example.org>\r\n", listOf(anna, ben))
+        check("Anna <anna@example.org> ben@example.org", listOf(anna, MailAddress("ben@example.org")))
+        check("anna@example.org\nben@example.org", listOf(MailAddress("anna@example.org"), MailAddress("ben@example.org")))
+    }
 }

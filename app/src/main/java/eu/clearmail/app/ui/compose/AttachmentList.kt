@@ -32,7 +32,7 @@ import eu.clearmail.app.ui.theme.clearColors
 private const val LARGE = 20_000_000L
 
 @Composable
-fun AttachmentList(files: List<ComposeFile>, onRetry: () -> Unit, onRemove: (ComposeFile) -> Unit) =
+fun AttachmentList(files: List<ComposeFile>, attaching: Boolean, onRetry: () -> Unit, onRemove: (ComposeFile) -> Unit) =
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         if (files.sumOf { it.attachment.size } > LARGE) {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
@@ -41,6 +41,12 @@ fun AttachmentList(files: List<ComposeFile>, onRetry: () -> Unit, onRemove: (Com
             }
         }
         for (file in files) FileRow(file, onRetry) { onRemove(file) }
+        if (attaching && files.none { it.state == FileState.LOADING }) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                Text(stringResource(R.string.attachment_loading), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
     }
 
 @Composable

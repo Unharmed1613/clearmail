@@ -114,7 +114,7 @@ class ListScreenTest {
         await("Subject 250")
         compose.onNodeWithTag("messages").performScrollToNode(hasText(app.text(R.string.load_older)))
         compose.onNodeWithText(app.text(R.string.load_older)).performClick()
-        compose.waitUntil(15_000) { runBlocking { app.db.folders().ofAccount(1).first().complete } }
+        compose.waitUntil(15_000) { runBlocking { app.db.folders().ofAccount(1).first { it.kind == FolderKind.INBOX }.complete } }
         awaitGone(app.text(R.string.load_older))
         compose.onNodeWithTag("messages").performScrollToNode(hasText("Subject 1"))
     }
@@ -194,7 +194,7 @@ class ListScreenTest {
         val a = app.addAccount(A)
         fetch()
         runBlocking {
-            val inbox = app.db.folders().ofAccount(a).first()
+            val inbox = app.db.folders().ofAccount(a).first { it.kind == FolderKind.INBOX }
             app.db.messages().insert((1L..2_000L).map { messageRow(inbox.id, it) })
         }
         app.launch()

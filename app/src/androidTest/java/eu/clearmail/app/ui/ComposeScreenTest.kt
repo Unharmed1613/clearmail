@@ -4,6 +4,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -45,6 +46,7 @@ class ComposeScreenTest {
 
     private fun await(text: String) = compose.waitUntilAtLeastOneExists(hasText(text, substring = true), 10_000)
     private fun await(id: Int) = await(app.text(id))
+    private fun awaitList() = compose.waitUntilAtLeastOneExists(hasContentDescription(app.text(R.string.write)), 10_000)
     private fun awaitTag(tag: String) = compose.waitUntilAtLeastOneExists(hasTestTag(tag), 10_000)
     private fun tap(id: Int) = compose.onNodeWithText(app.text(id)).performClick()
     private fun tapIcon(id: Int) = compose.onNodeWithContentDescription(app.text(id)).performClick()
@@ -55,8 +57,8 @@ class ComposeScreenTest {
     /** Opens the window for writing from the list. */
     private fun write() {
         app.launch()
-        await(R.string.write)
-        tap(R.string.write)
+        awaitList()
+        compose.onNodeWithContentDescription(app.text(R.string.write)).performClick()
         awaitTag("text")
     }
 
@@ -137,7 +139,7 @@ class ComposeScreenTest {
         app.addAccount(A)
         write()
         tapIcon(R.string.back)
-        await(R.string.write)
+        awaitList()
         compose.waitUntil(10_000) { rows().isEmpty() }
     }
 
@@ -246,5 +248,34 @@ class ComposeScreenTest {
         openMessage(FakeMessage(1, "Just read"))
         assertTrue(rows().isEmpty())
         assertTrue(runBlocking { dao.waiting().first() }.isEmpty() && app.sender.attempts.isEmpty())
+    }
+
+    @Test
+    fun aDraftSentElsewhereCloses() {
+        app.addAccount(A)
+        write()
+        to().performTextInput("anna@example.org,")
+        compose.waitUntil(10_000) { rows().single().toList == "anna@example.org" }
+        runBlocking { app.settings.setUndoSeconds(30); app.graph.outbox.submit(rows().single().id) }
+        awaitList()
+        assertEquals(OutgoingState.WAITING, rows().single().state)
+    }
+
+    @Test
+    fun filesOnTheirWayHoldUpTheMessage() {
+        app.addAccount(A)
+        write()
+        to().performTextInput("anna@example.org,")
+        compose.onNodeWithTag("subject").performTextInput("Hello")
+        val goOn = kotlinx.coroutines.CompletableDeferred<Unit>()
+        app.graph.draftMaker.attachingTo(rows().single().id, app.graph.scope) { goOn.await() }
+        await(R.string.attachment_loading)
+        tapIcon(R.string.send)
+        compose.waitForIdle()
+        assertEquals(OutgoingState.DRAFT, rows().single().state)
+        goOn.complete(Unit)
+        compose.waitUntil(10_000) { app.graph.draftMaker.attaching.value.isEmpty() }
+        tapIcon(R.string.send)
+        await(R.string.undo)
     }
 }
