@@ -13,7 +13,9 @@ import eu.clearmail.app.mail.MailServerFactory
 import eu.clearmail.app.mail.MessageFlag
 import eu.clearmail.app.mail.MessageHeader
 import eu.clearmail.app.mail.ServerConfig
+import eu.clearmail.app.mail.OutgoingMail
 import eu.clearmail.app.mail.ServerFolder
+import eu.clearmail.app.mail.toText
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
@@ -29,6 +31,14 @@ class FakeMessage(
     val fromName: String? = "Anna Berg",
     val fromAddress: String? = "anna@example.org",
     val receivedAt: Long = uid,
+    val messageId: String = "<$uid@example.org>",
+    val to: String = "max@example.org",
+    val cc: String = "",
+    val bcc: String = "",
+    val replyTo: String = "",
+    /** What was in the files of [attachments], by section. */
+    val content: Map<String, ByteArray> = emptyMap(),
+    val draft: Boolean = false,
 )
 
 /** What one account looks like on its server. */
@@ -36,6 +46,8 @@ class FakeMailbox {
     val folders = ConcurrentHashMap<String, MutableList<FakeMessage>>(mapOf("INBOX" to mutableListOf()))
     val kinds = ConcurrentHashMap(mapOf("INBOX" to FolderKind.INBOX))
     var uidValidity = 7L
+    var createsFolders = true
+    var tellsUids = true
     val opened = AtomicInteger()
     val closed = AtomicInteger()
 
@@ -93,7 +105,7 @@ private class FakeMailServer(private val mailbox: FakeMailbox) : MailServer {
         request("headers $folder $uids")
         return messages(folder).filter { it.uid in uids }.map {
             MessageHeader(
-                it.uid, "<${it.uid}@example.org>", null, null, it.subject, it.fromName, it.fromAddress, "max@example.org", "", "",
+                it.uid, it.messageId, null, null, it.subject, it.fromName, it.fromAddress, it.to, it.cc, it.bcc, it.replyTo,
                 it.receivedAt, it.receivedAt, it.size, it.flags,
             )
         }
@@ -109,8 +121,42 @@ private class FakeMailServer(private val mailbox: FakeMailbox) : MailServer {
         target.writeText("half")
         request("download $folder $uid ${attachment.section}")
         check(uidValidity)
-        message(folder, uid)
-        target.writeText("content of ${attachment.section}")
+        val content = message(folder, uid).content[attachment.section]
+        if (content != null) target.writeBytes(content) else target.writeText("content of ${attachment.section}")
+    }
+
+    override suspend fun append(folder: String, mail: OutgoingMail, draft: Boolean): Long? {
+        request("append $folder ${mail.subject}")
+        val uid = 1 + (mailbox.folders.values.flatten().maxOfOrNull { it.uid } ?: 0)
+        val files = mail.files.withIndex().associate { (i, file) -> "${i + 2}" to file }
+        messages(folder) += FakeMessage(
+            uid, mail.subject, text = mail.text, flags = Flags(seen = true, flagged = false, answered = false),
+            attachments = files.map { (section, it) -> AttachmentInfo(section, it.name, it.mimeType, "base64", it.file.length(), null, false) },
+            fromName = mail.from.name, fromAddress = mail.from.address, receivedAt = mail.date, messageId = mail.messageId,
+            to = mail.to.toText(), cc = mail.cc.toText(), bcc = mail.bcc.toText(), draft = draft,
+            content = files.mapValues { it.value.file.readBytes() },
+        )
+        return uid.takeIf { mailbox.tellsUids }
+    }
+
+    override suspend fun find(folder: String, messageId: String): Long? {
+        request("find $folder")
+        return messages(folder).find { it.messageId == messageId }?.uid
+    }
+
+    override suspend fun delete(folder: String, uids: List<Long>, uidValidity: Long?) {
+        request("delete $folder $uids")
+        check(uidValidity)
+        messages(folder).removeAll { it.uid in uids }
+    }
+
+    override suspend fun createFolder(kind: FolderKind): Boolean {
+        request("createFolder $kind")
+        if (!mailbox.createsFolders) return false
+        val name = if (kind == FolderKind.SENT) "Sent" else "Drafts"
+        mailbox.folders[name] = java.util.concurrent.CopyOnWriteArrayList()
+        mailbox.kinds[name] = kind
+        return true
     }
 
     override suspend fun setFlag(folder: String, uids: List<Long>, flag: MessageFlag, value: Boolean, uidValidity: Long?) {
@@ -121,6 +167,7 @@ private class FakeMailServer(private val mailbox: FakeMailbox) : MailServer {
             message.flags = when (flag) {
                 MessageFlag.SEEN -> message.flags.copy(seen = value)
                 MessageFlag.FLAGGED -> message.flags.copy(flagged = value)
+                MessageFlag.ANSWERED -> message.flags.copy(answered = value)
             }
         }
     }

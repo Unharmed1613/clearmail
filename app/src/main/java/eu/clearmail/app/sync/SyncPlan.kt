@@ -28,6 +28,7 @@ fun planSync(
             val merged = theirs.copy(
                 seen = if (MessageFlag.SEEN in changed) ours.seen else theirs.seen,
                 flagged = if (MessageFlag.FLAGGED in changed) ours.flagged else theirs.flagged,
+                answered = if (MessageFlag.ANSWERED in changed) ours.answered else theirs.answered,
             )
             if (merged != ours) put(uid, merged)
         }

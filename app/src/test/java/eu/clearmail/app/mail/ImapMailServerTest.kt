@@ -71,6 +71,73 @@ class ImapMailServerTest {
     }
 
     @Test
+    fun usualNamesCountWhenTheServerNamesNoKind() {
+        fun kinds(vararg folders: Pair<String, FolderKind>) =
+            guessKinds(folders.map { (name, kind) -> ServerFolder(name, name, kind) }).associate { it.name to it.kind }
+        val none = FolderKind.OTHER
+        for (name in listOf("Sent", "SENT ITEMS", "Sent Messages", "Gesendet", "Gesendete Objekte", "INBOX.Gesendete Elemente", "INBOX/Sent")) {
+            assertEquals(name, FolderKind.SENT, kinds(name to none, "Other" to none).getValue(name))
+        }
+        for (name in listOf("Drafts", "ENTWÜRFE", "INBOX.Drafts")) assertEquals(name, FolderKind.DRAFTS, kinds(name to none).getValue(name))
+        assertEquals(none, kinds("Sent" to none, "Outgoing" to FolderKind.SENT).getValue("Sent"))
+        assertEquals(1, kinds("Sent" to none, "Gesendet" to none, "INBOX.Sent" to none).values.count { it == FolderKind.SENT })
+        assertEquals(FolderKind.TRASH, kinds("Sent" to FolderKind.TRASH).getValue("Sent"))
+        assertEquals(none, kinds("Sent 2019" to none).getValue("Sent 2019"))
+    }
+
+    @Test
+    fun missingFoldersAreCreated() = runBlocking {
+        assertTrue(server.createFolder(FolderKind.SENT))
+        assertTrue(server.createFolder(FolderKind.DRAFTS))
+        val kinds = server.folders().map { it.kind }
+        assertTrue(kinds.containsAll(listOf(FolderKind.SENT, FolderKind.DRAFTS)))
+    }
+
+    @Test
+    fun aMessagePutIntoAFolder() = runBlocking {
+        server.createFolder(FolderKind.DRAFTS)
+        val file = File.createTempFile("clearmail", null).apply { writeBytes(ByteArray(5_000) { it.toByte() }); deleteOnExit() }
+        val mail = outgoing(
+            "Grüße\n.\nEnde", bcc = listOf(MailAddress("bcc@example.org", "Klein, Eva")),
+            files = listOf(OutgoingFile(file, "Übersicht.pdf", "application/pdf")),
+        )
+        val uid = server.append("Drafts", mail, draft = true)!!
+        assertEquals(uid, server.find("Drafts", mail.messageId))
+        assertNull(server.find("Drafts", "<other@example.org>"))
+
+        val header = server.headers("Drafts", listOf(uid)).single()
+        assertEquals(listOf(mail.subject, "Anna <anna@example.org>", "\"Klein, Eva\" <bcc@example.org>"), listOf(header.subject, header.to, header.bcc))
+        assertEquals(mail.messageId, header.messageId)
+        assertEquals(AT, header.sentAt)
+        assertTrue(header.flags.seen)
+        val body = server.body("Drafts", uid)
+        assertEquals("Grüße\n.\nEnde", body.text!!.replace("\r\n", "\n").trimEnd())
+        val attachment = body.attachments.single()
+        assertEquals("Übersicht.pdf", attachment.name)
+        val target = File.createTempFile("clearmail", null).apply { deleteOnExit() }
+        server.download("Drafts", uid, attachment, target)
+        assertArrayEquals(file.readBytes(), target.readBytes())
+    }
+
+    @Test
+    fun deletingLeavesOtherMarkedMessagesAlone() = runBlocking {
+        repeat(3) { greenMail.deliver(user, "plain.eml") }
+        val (first, second, third) = server.window(INBOX, 200).flags.keys.sorted()
+        val inbox = greenMail.managers.imapHostManager.getInbox(user)
+        inbox.setFlags(jakarta.mail.Flags(jakarta.mail.Flags.Flag.DELETED), true, second, null, true)
+        server.delete(INBOX, listOf(first))
+        assertEquals(setOf(third), server.window(INBOX, 200).flags.keys)
+        assertEquals(listOf(second, third), inbox.messageUids.toList())
+    }
+
+    @Test
+    fun answeredIsAFlag() = runBlocking {
+        greenMail.deliver(user, "plain.eml")
+        server.setFlag(INBOX, listOf(onlyUid()), MessageFlag.ANSWERED, true)
+        assertTrue(server.window(INBOX, 200).flags.values.single().answered)
+    }
+
+    @Test
     fun theWindowHoldsTheNewestMessages() = runBlocking {
         val empty = server.window(INBOX, 200)
         assertEquals(emptyMap<Long, Flags>(), empty.flags)

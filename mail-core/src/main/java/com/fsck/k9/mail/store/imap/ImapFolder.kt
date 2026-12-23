@@ -1,4 +1,5 @@
 package com.fsck.k9.mail.store.imap
+// Changed for clearmail: expungeOnlyUids
 
 import com.fsck.k9.mail.BodyFactory
 import com.fsck.k9.mail.FetchProfile
@@ -93,6 +94,10 @@ interface ImapFolder {
 
     @Throws(MessagingException::class)
     fun expungeUids(uids: List<String>)
+
+    /** Like [expungeUids], but without UIDPLUS it does nothing instead of removing every message marked as deleted. */
+    @Throws(MessagingException::class)
+    fun expungeOnlyUids(uids: List<String>): Unit = throw UnsupportedOperationException()
 
     /**
      * Creates this folder on the IMAP server.

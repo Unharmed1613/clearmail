@@ -12,7 +12,9 @@ import com.fsck.k9.mail.ssl.TrustManagerFactory
 import eu.clearmail.app.data.BodyFiles
 import eu.clearmail.app.data.CredentialStore
 import eu.clearmail.app.data.KeystoreCredentialStore
+import eu.clearmail.app.data.MIGRATION_1_2
 import eu.clearmail.app.data.MailDb
+import eu.clearmail.app.data.OutgoingFiles
 import eu.clearmail.app.data.Settings
 import eu.clearmail.app.mail.ImapMailServerFactory
 import eu.clearmail.app.mail.TlsSocketFactory
@@ -36,6 +38,7 @@ import okhttp3.OkHttpClient
 class Graph(
     val db: MailDb,
     val files: BodyFiles,
+    val outgoingFiles: OutgoingFiles,
     val credentials: CredentialStore,
     val settings: Settings,
     val engine: SyncEngine,
@@ -53,16 +56,18 @@ fun createGraph(context: Context): Graph {
     // The folder stays empty: clearmail offers no exceptions for certificates that are not valid.
     val certificates = File(app.noBackupFilesDir, "certificates").apply { mkdirs() }
     val sockets = TlsSocketFactory(TrustManagerFactory.createInstance(LocalKeyStore { certificates }))
-    val db = Room.databaseBuilder(app, MailDb::class.java, "clearmail.db").build()
+    val db = Room.databaseBuilder(app, MailDb::class.java, "clearmail.db").addMigrations(MIGRATION_1_2).build()
     val files = BodyFiles(File(app.filesDir, "mail"))
+    val outgoingFiles = OutgoingFiles(File(app.filesDir, "outgoing"))
     val credentials = KeystoreCredentialStore(PreferenceDataStoreFactory.create { app.preferencesDataStoreFile("credentials") })
     val servers = ImapMailServerFactory(sockets, File(app.cacheDir, "parts"), BuildConfig.VERSION_NAME)
     return Graph(
         db = db,
         files = files,
+        outgoingFiles = outgoingFiles,
         credentials = credentials,
         settings = Settings(PreferenceDataStoreFactory.create { app.preferencesDataStoreFile("settings") }),
-        engine = SyncEngine(db, files, credentials, servers),
+        engine = SyncEngine(db, files, outgoingFiles, credentials, servers),
         lookup = Autoconfig(OkHttpClient())::lookup,
         check = AccountChecker(sockets, BuildConfig.VERSION_NAME),
         online = online(app.getSystemService(ConnectivityManager::class.java)),

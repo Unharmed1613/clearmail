@@ -57,6 +57,12 @@ class SyncPlanTest {
     }
 
     @Test
+    fun answeredHereAndNotSentYet() {
+        val plan = plan(window(10, 11, 12), local + (11L to UNREAD.copy(answered = true)), mapOf(11L to setOf(MessageFlag.ANSWERED)))
+        assertEquals(nothing, plan)
+    }
+
+    @Test
     fun aNewValidityStartsOver() =
         assertEquals(SyncPlan(true, emptySet(), listOf(2, 1), emptyMap()), plan(window(1, 2, validity = 8)))
 

@@ -10,6 +10,8 @@ import eu.clearmail.app.data.FolderEntity
 import eu.clearmail.app.data.FolderKind
 import eu.clearmail.app.data.MailDb
 import eu.clearmail.app.data.MessageEntity
+import eu.clearmail.app.data.IdentityEntity
+import eu.clearmail.app.data.OutgoingFiles
 import eu.clearmail.app.data.PendingChange
 import eu.clearmail.app.data.PendingRow
 import eu.clearmail.app.mail.Account
@@ -23,6 +25,7 @@ import eu.clearmail.app.mail.MailServerFactory
 import eu.clearmail.app.mail.MessageFlag
 import eu.clearmail.app.mail.MessageHeader
 import eu.clearmail.app.mail.ServerConfig
+import eu.clearmail.app.mail.onOneLine
 import eu.clearmail.app.mail.toMailException
 import java.io.File
 import java.io.IOException
@@ -58,10 +61,14 @@ private const val INLINE_IMAGES_SIZE = 5 * 1024 * 1024L
 class SyncEngine(
     private val db: MailDb,
     private val files: BodyFiles,
+    private val outgoingFiles: OutgoingFiles,
     private val credentials: CredentialStore,
     private val servers: MailServerFactory,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
+    /** Runs in every fetch, with the connection of the fetch. Its problems with single messages do not stop the fetch. */
+    var whileConnected: suspend (server: MailServer, accountId: Long) -> Unit = { _, _ -> }
+
     private val locks = ConcurrentHashMap<Long, Mutex>()
     private val jobs = ConcurrentHashMap<Long, Job>()
     private val finishedFetches = ConcurrentHashMap<Long, Int>()
@@ -123,6 +130,7 @@ class SyncEngine(
             when (flag) {
                 MessageFlag.SEEN -> db.messages().setSeen(id, value)
                 MessageFlag.FLAGGED -> db.messages().setFlagged(id, value)
+                MessageFlag.ANSWERED -> db.messages().setAnswered(id, value)
             }
             db.pending().put(PendingChange(messageId = id, flag = flag, value = value))
         }
@@ -143,15 +151,31 @@ class SyncEngine(
         }
     }
 
+    /** Runs [block] with a connection of its own while no fetch of the account runs. Null: it went through. */
+    suspend fun onServer(accountId: Long, block: suspend (MailServer) -> Unit): MailProblem? {
+        var problem: MailProblem? = MailProblem.NO_CONNECTION // stays if the work is cancelled
+        exclusively(accountId) {
+            if (db.accounts().get(accountId)?.problem == MailProblem.SIGN_IN) {
+                problem = MailProblem.SIGN_IN
+                return@exclusively
+            }
+            problem = attempt { connect(accountId, block) }
+            if (problem == MailProblem.SIGN_IN) db.accounts().setProblem(accountId, problem)
+        }
+        return problem
+    }
+
     /** Fails with a constraint exception when the address already exists. */
-    suspend fun addAccount(account: Account, password: String): Long {
+    suspend fun addAccount(account: Account, password: String, senderName: String = ""): Long {
         val id = db.withTransaction {
-            db.accounts().insert(
+            val added = db.accounts().insert(
                 AccountEntity(
                     email = account.email, incoming = account.incoming, outgoing = account.outgoing,
                     position = (db.accounts().all().maxOfOrNull { it.position } ?: -1) + 1,
                 ),
             )
+            db.identities().insert(IdentityEntity(accountId = added, name = senderName.onOneLine(), address = account.email))
+            added
         }
         try {
             credentials.put(id, password)
@@ -182,7 +206,9 @@ class SyncEngine(
 
     /** From this phone only; the server keeps everything. */
     suspend fun removeAccount(accountId: Long) = withoutFetch(accountId) {
+        val outgoing = db.outgoing().idsOfAccount(accountId)
         deletingFiles { db.messages().idsOfAccount(accountId).also { db.accounts().delete(accountId) } }
+        withContext(Dispatchers.IO) { outgoing.forEach(outgoingFiles::delete) }
         credentials.remove(accountId)
     }
 
@@ -191,6 +217,9 @@ class SyncEngine(
         val stored = files.messageIds() // before the rows are read, so that a message stored meanwhile is not taken for a stray one
         val known = db.messages().allIds().toSet()
         files.delete(stored.filter { it !in known })
+        val storedOutgoing = outgoingFiles.outgoingIds()
+        val knownOutgoing = db.outgoing().allIds().toSet()
+        storedOutgoing.filter { it !in knownOutgoing }.forEach(outgoingFiles::delete)
     }
 
     /** [remove] deletes messages and returns their ids. Once they are gone, their files go too, even if the caller is cancelled. */
@@ -247,6 +276,11 @@ class SyncEngine(
                 connect(accountId) { server ->
                     sendPending(server, accountId)
                     syncFolderList(server, accountId)
+                    try {
+                        whileConnected(server, accountId)
+                    } catch (e: MailException) {
+                        if (!e.concernsMessages() && e.problem != MailProblem.NO_SPACE) throw e
+                    }
                     block(server)
                 }
             }
@@ -291,7 +325,9 @@ class SyncEngine(
     private suspend fun syncFolderList(server: MailServer, accountId: Long) {
         val age = folderListAt[accountId]?.let { clock() - it }
         if (age != null && age in 0..FOLDER_LIST_AGE && db.folders().ofAccount(accountId).isNotEmpty()) return
-        val onServer = server.folders()
+        var onServer = server.folders()
+        val missing = listOf(FolderKind.SENT, FolderKind.DRAFTS).filter { kind -> onServer.none { it.kind == kind } }
+        if (missing.count { createFolder(server, it) } > 0) onServer = server.folders()
         deletingFiles {
             if (db.accounts().get(accountId) == null) return@deletingFiles emptyList()
             val stored = db.folders().ofAccount(accountId).associateBy { it.serverId }
@@ -311,6 +347,13 @@ class SyncEngine(
             }
         }
         folderListAt[accountId] = clock()
+    }
+
+    private suspend fun createFolder(server: MailServer, kind: FolderKind) = try {
+        server.createFolder(kind)
+    } catch (e: MailException) {
+        if (!e.concernsMessages()) throw e
+        false
     }
 
     private suspend fun syncFolder(server: MailServer, folderId: Long) {
@@ -334,7 +377,8 @@ class SyncEngine(
             delete.map { it.id }
         }
 
-        for (block in plan.fetch.chunked(HEADER_BLOCK)) {
+        val stale = db.outgoing().staleUids(folderId).toSet()
+        for (block in plan.fetch.filter { it !in stale }.chunked(HEADER_BLOCK)) {
             db.messages().insert(server.headers(folder.serverId, block).map { it.toEntity(folderId) })
         }
         db.folders().setFetched(folderId, window.complete, clock())
@@ -422,7 +466,7 @@ class SyncEngine(
 
 private fun MessageHeader.toEntity(folderId: Long) = MessageEntity(
     folderId = folderId, uid = uid, messageIdHeader = messageId, inReplyTo = inReplyTo, referencesHeader = references,
-    subject = subject, fromName = fromName, fromAddress = fromAddress, toList = to, ccList = cc, replyTo = replyTo,
+    subject = subject, fromName = fromName, fromAddress = fromAddress, toList = to, ccList = cc, bccList = bcc, replyTo = replyTo,
     sentAt = sentAt, receivedAt = receivedAt, size = size, seen = flags.seen, flagged = flags.flagged, answered = flags.answered,
 )
 

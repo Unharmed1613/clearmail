@@ -51,6 +51,9 @@ android {
     // Same package id as debug, so the same app name.
     sourceSets.getByName("minified").res.directories.add("src/debug/res")
 
+    // Migration tests start from the schemas of earlier versions.
+    sourceSets.getByName("androidTest").assets.directories.add("schemas")
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -92,6 +95,7 @@ dependencies {
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
     implementation(libs.datastore.preferences)
+    implementation(libs.work.runtime)
     implementation(libs.coroutines.android)
     implementation(libs.okhttp)
     implementation(libs.jsoup)
@@ -108,5 +112,7 @@ dependencies {
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.coroutines.test)
     androidTestImplementation(libs.mockwebserver)
+    androidTestImplementation(libs.room.testing)
+    androidTestImplementation(libs.work.testing)
     debugImplementation(libs.compose.ui.test.manifest)
 }

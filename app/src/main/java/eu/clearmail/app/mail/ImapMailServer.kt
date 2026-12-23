@@ -86,7 +86,7 @@ private class ImapMailServer(config: ServerConfig, password: String, sockets: Tr
     private val store = ImapStore.create(config.toServerSettings("imap", password), storeConfig, rememberingSockets, null)
 
     override suspend fun folders(): List<ServerFolder> = io {
-        store.getFolders().map { ServerFolder(it.serverId, it.name, it.type.toKind()) }
+        guessKinds(store.getFolders().map { ServerFolder(it.serverId, it.name, it.type.toKind()) })
     }
 
     override suspend fun window(folder: String, limit: Int): FolderWindow = inFolder(folder) {
@@ -164,12 +164,42 @@ private class ImapMailServer(config: ServerConfig, password: String, sockets: Tr
         }
     }
 
+    override suspend fun append(folder: String, mail: OutgoingMail, draft: Boolean): Long? = inFolder(folder, mode = OpenMode.READ_WRITE) {
+        val message = buildMessage(mail)
+        message.uid = "new" // the mail core lists the new uid under it
+        message.setFlag(Flag.SEEN, true)
+        if (draft) message.setFlag(Flag.DRAFT, true)
+        appendMessages(listOf(message))?.values?.firstOrNull()?.toLongOrNull()
+    }
+
+    override suspend fun find(folder: String, messageId: String): Long? =
+        inFolder(folder) { getUidFromMessageId(messageId)?.toLongOrNull() }
+
+    override suspend fun delete(folder: String, uids: List<Long>, uidValidity: Long?) {
+        if (uids.isEmpty()) return
+        inFolder(folder, uidValidity, OpenMode.READ_WRITE) {
+            setFlags(uids.map { getMessage(it.toString()) }, setOf(Flag.DELETED), true)
+            expungeOnlyUids(uids.map(Long::toString))
+        }
+    }
+
+    override suspend fun createFolder(kind: FolderKind): Boolean = io {
+        val (name, type) = when (kind) {
+            FolderKind.SENT -> "Sent" to FolderType.SENT
+            FolderKind.DRAFTS -> "Drafts" to FolderType.DRAFTS
+            else -> throw IllegalArgumentException("$kind")
+        }
+        // Some servers allow new folders only below the inbox.
+        listOf(name, "INBOX.$name").any { store.getFolder(it).create(type) }
+    }
+
     override suspend fun setFlag(folder: String, uids: List<Long>, flag: MessageFlag, value: Boolean, uidValidity: Long?) {
         if (uids.isEmpty()) return
         inFolder(folder, uidValidity, OpenMode.READ_WRITE) {
             val serverFlag = when (flag) {
                 MessageFlag.SEEN -> Flag.SEEN
                 MessageFlag.FLAGGED -> Flag.FLAGGED
+                MessageFlag.ANSWERED -> Flag.ANSWERED
             }
             setFlags(uids.map { getMessage(it.toString()) }, setOf(serverFlag), value)
         }
@@ -242,6 +272,21 @@ private class ImapMailServer(config: ServerConfig, password: String, sockets: Tr
     }
 }
 
+private val usualNames = mapOf(
+    FolderKind.SENT to listOf("sent", "sent items", "sent messages", "gesendet", "gesendete objekte", "gesendete elemente"),
+    FolderKind.DRAFTS to listOf("drafts", "entwürfe"),
+)
+
+/** Many servers do not say which folder is for sent messages and which for drafts. Then the name decides, once for each kind. */
+internal fun guessKinds(folders: List<ServerFolder>): List<ServerFolder> {
+    val guessed = usualNames.filterKeys { kind -> folders.none { it.kind == kind } }.mapNotNull { (kind, names) ->
+        names.firstNotNullOfOrNull { name -> folders.find { it.kind == FolderKind.OTHER && it.plainName() == name } }?.let { it.serverId to kind }
+    }.toMap()
+    return folders.map { it.copy(kind = guessed[it.serverId] ?: it.kind) }
+}
+
+private fun ServerFolder.plainName() = name.lowercase().removePrefix("inbox.").removePrefix("inbox/")
+
 private fun FolderType.toKind() = when (this) {
     FolderType.INBOX -> FolderKind.INBOX
     FolderType.DRAFTS -> FolderKind.DRAFTS
@@ -292,6 +337,7 @@ private fun ImapMessage.toHeader(): MessageHeader {
         fromAddress = sender?.address.orNullIfBlank()?.take(LONGEST_TEXT),
         to = readable { getRecipients(Message.RecipientType.TO).toText() }.orEmpty().take(LONGEST_LIST),
         cc = readable { getRecipients(Message.RecipientType.CC).toText() }.orEmpty().take(LONGEST_LIST),
+        bcc = readable { getRecipients(Message.RecipientType.BCC).toText() }.orEmpty().take(LONGEST_LIST),
         replyTo = readable { replyTo.toText() }.orEmpty().take(LONGEST_LIST),
         sentAt = sentAt,
         receivedAt = readable { internalDate?.time } ?: sentAt ?: 0,

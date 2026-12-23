@@ -1,6 +1,7 @@
 package com.fsck.k9.mail.store.imap
 // Changed for clearmail: parseBodyStructure keeps the body id as Content-ID, needed for embedded images;
-// a refused FETCH fails instead of looking like an empty message; headers that cannot be parsed do not fail the others
+// a refused FETCH fails instead of looking like an empty message; headers that cannot be parsed do not fail the others;
+// expungeOnlyUids
 
 import com.fsck.k9.mail.Body
 import com.fsck.k9.mail.BodyFactory
@@ -1184,6 +1185,11 @@ internal class RealImapFolder(
     override fun expungeUids(uids: List<String>) {
         checkOpenWithWriteAccess()
         expungeUids(uids, fullExpungeFallback = true)
+    }
+
+    override fun expungeOnlyUids(uids: List<String>) {
+        checkOpenWithWriteAccess()
+        expungeUids(uids, fullExpungeFallback = false)
     }
 
     private fun expungeUidsAfterDelete(uids: List<String>) {

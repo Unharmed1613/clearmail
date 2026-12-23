@@ -27,6 +27,7 @@ Every changed file says so in a line `// Changed for clearmail: …` below its p
 - `Log`: rewritten without the external logging library. It writes nothing unless a sink is set.
 - `Message`: the field `accountId` is gone, the only use of the account module.
 - `RealImapFolder`: the body id of a structure is kept as `Content-ID`, so that embedded images can be matched. A FETCH the server refuses fails instead of looking like an empty message, and headers that cannot be parsed no longer fail the messages beside them.
+- `ImapFolder` and `RealImapFolder`: `expungeOnlyUids` never falls back to a full EXPUNGE. Its test is the one marked in `RealImapFolderTest`.
 - Tests that set a test logger no longer do.
 
 No test was left out. `src/test/kotlin/eu/clearmail` is our own.

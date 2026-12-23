@@ -75,7 +75,7 @@ interface FolderDao {
 }
 
 private const val ROW = """SELECT m.id, f.accountId, m.folderId, m.fromName, m.fromAddress, m.subject, m.preview, m.receivedAt,
-    m.seen, m.flagged, m.hasAttachments FROM messages m JOIN folders f ON f.id = m.folderId"""
+    m.seen, m.flagged, m.hasAttachments, m.toList FROM messages m JOIN folders f ON f.id = m.folderId"""
 
 @Dao
 interface MessageDao {
@@ -86,7 +86,13 @@ interface MessageDao {
     @Query("$ROW WHERE f.kind = 'INBOX' ORDER BY m.receivedAt DESC, m.uid DESC")
     fun sharedInbox(): Flow<List<MessageRow>>
 
-    @Query("$ROW WHERE m.folderId = :folderId ORDER BY m.receivedAt DESC, m.uid DESC")
+    /** Without the drafts that are on the phone as well, and those about to be deleted on the server. */
+    @Query(
+        """$ROW WHERE m.folderId = :folderId
+           AND NOT EXISTS (SELECT 1 FROM stale_drafts s WHERE s.folderId = m.folderId AND s.uid = m.uid)
+           AND NOT EXISTS (SELECT 1 FROM outgoing o WHERE o.draftFolderId = m.folderId AND o.draftUid = m.uid)
+           ORDER BY m.receivedAt DESC, m.uid DESC""",
+    )
     fun inFolder(folderId: Long): Flow<List<MessageRow>>
 
     /** A message that is there already is left alone; its id is then -1. */
@@ -116,6 +122,12 @@ interface MessageDao {
 
     @Query("UPDATE messages SET flagged = :value WHERE id = :id")
     suspend fun setFlagged(id: Long, value: Boolean)
+
+    @Query("UPDATE messages SET answered = :value WHERE id = :id")
+    suspend fun setAnswered(id: Long, value: Boolean)
+
+    @Query("SELECT id FROM messages WHERE folderId = :folderId AND uid = :uid")
+    suspend fun idOf(folderId: Long, uid: Long): Long?
 
     @Query("UPDATE messages SET bodyLoaded = 1, preview = :preview, hasAttachments = :hasAttachments WHERE id = :id")
     suspend fun setBodyLoaded(id: Long, preview: String, hasAttachments: Boolean)

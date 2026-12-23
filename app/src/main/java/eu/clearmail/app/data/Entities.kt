@@ -23,6 +23,7 @@ data class AccountEntity(
     val position: Int = 0,
     /** Why the last fetch failed; null when it did not. */
     val problem: MailProblem? = null,
+    @ColumnInfo(defaultValue = "") val signature: String = "",
 ) {
     override fun toString() = "AccountEntity($id)"
 }
@@ -74,6 +75,7 @@ data class MessageEntity(
     val answered: Boolean,
     val hasAttachments: Boolean = false,
     val bodyLoaded: Boolean = false,
+    @ColumnInfo(defaultValue = "") val bccList: String = "",
 ) {
     override fun toString() = "MessageEntity($id)"
 }
@@ -124,6 +126,7 @@ data class MessageRow(
     val seen: Boolean,
     val flagged: Boolean,
     val hasAttachments: Boolean,
+    val toList: String,
 ) {
     override fun toString() = "MessageRow($id)"
 }

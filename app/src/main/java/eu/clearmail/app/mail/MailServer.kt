@@ -10,7 +10,7 @@ enum class MailProblem { NO_CONNECTION, SIGN_IN, CERTIFICATE, SERVER, MESSAGE_GO
 class MailException(val problem: MailProblem, val serverText: String? = null, cause: Throwable? = null) :
     Exception(problem.name, cause)
 
-enum class MessageFlag { SEEN, FLAGGED }
+enum class MessageFlag { SEEN, FLAGGED, ANSWERED }
 
 data class ServerFolder(val serverId: String, val name: String, val kind: FolderKind)
 
@@ -32,6 +32,7 @@ class MessageHeader(
     val fromAddress: String?,
     val to: String,
     val cc: String,
+    val bcc: String,
     val replyTo: String,
     val sentAt: Long?,
     /** When the message reached the server. The list is sorted by it. */
@@ -63,6 +64,18 @@ interface MailServer : AutoCloseable {
     suspend fun headers(folder: String, uids: List<Long>): List<MessageHeader>
     suspend fun body(folder: String, uid: Long, uidValidity: Long? = null): LoadedBody
     suspend fun download(folder: String, uid: Long, attachment: AttachmentInfo, target: File, uidValidity: Long? = null)
+    /** Adds [mail] as a read message, with its hidden recipients. The uid, if the server tells it. */
+    suspend fun append(folder: String, mail: OutgoingMail, draft: Boolean): Long?
+
+    /** The uid of the message with this Message-ID. */
+    suspend fun find(folder: String, messageId: String): Long?
+
+    /** For good, and never touches other messages that are marked as deleted. */
+    suspend fun delete(folder: String, uids: List<Long>, uidValidity: Long? = null)
+
+    /** Only for [FolderKind.SENT] and [FolderKind.DRAFTS]. False: the server does not want to. */
+    suspend fun createFolder(kind: FolderKind): Boolean
+
     suspend fun setFlag(folder: String, uids: List<Long>, flag: MessageFlag, value: Boolean, uidValidity: Long? = null)
 }
 

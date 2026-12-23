@@ -1454,6 +1454,19 @@ class RealImapFolderTest {
         assertCommandWithIdsIssued("UID EXPUNGE 1")
     }
 
+    // Added for clearmail
+    @Test
+    fun `expungeOnlyUids() without UIDPLUS should not expunge anything`() {
+        val folder = createFolder("Folder")
+        prepareImapFolderForOpen(OpenMode.READ_WRITE)
+        folder.open(OpenMode.READ_WRITE)
+        whenever(imapConnection.isUidPlusCapable).thenReturn(false)
+
+        folder.expungeOnlyUids(listOf("1"))
+
+        verify(imapConnection, never()).executeSimpleCommand("EXPUNGE")
+    }
+
     @Test
     fun expungeUids_withoutUidPlus_shouldIssueExpungeCommand() {
         val folder = createFolder("Folder")

@@ -8,6 +8,7 @@ import eu.clearmail.app.App
 import eu.clearmail.app.Graph
 import eu.clearmail.app.MainActivity
 import eu.clearmail.app.data.BodyFiles
+import eu.clearmail.app.data.OutgoingFiles
 import eu.clearmail.app.data.Settings
 import eu.clearmail.app.data.testDb
 import eu.clearmail.app.mail.Account
@@ -37,14 +38,15 @@ class TestApp {
 
     val db = testDb()
     val files = BodyFiles(File(context.filesDir, "mail/${root.name}"))
+    val outgoingFiles = OutgoingFiles(File(root, "outgoing"))
     val credentials = FakeCredentials()
     val servers = FakeServers()
     val online = MutableStateFlow(true)
     val settings = Settings(PreferenceDataStoreFactory.create(scope = scope) { File(root, "settings.preferences_pb") })
     var lookup: suspend (String) -> Lookup = { builtInProvider(it) ?: Lookup.Unknown }
     var check = AccountCheck { _, _, _ -> CheckResult(null, false, null) }
-    val engine = SyncEngine(db, files, credentials, servers)
-    val graph = Graph(db, files, credentials, settings, engine, { lookup(it) }, { i, o, p -> check.check(i, o, p) }, online)
+    val engine = SyncEngine(db, files, outgoingFiles, credentials, servers)
+    val graph = Graph(db, files, outgoingFiles, credentials, settings, engine, { lookup(it) }, { i, o, p -> check.check(i, o, p) }, online)
 
     private var scenario: ActivityScenario<MainActivity>? = null
 

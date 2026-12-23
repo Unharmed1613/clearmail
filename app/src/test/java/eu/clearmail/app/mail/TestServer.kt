@@ -136,3 +136,50 @@ class PlainServer(private val greeting: String, private val hangUp: Boolean = fa
 
     override fun close() = socket.close()
 }
+
+/**
+ * An SMTP server that answers each command with what [answer] says and hangs up on null. The end of a message arrives as ".".
+ * Without a word from [answer] everything works.
+ */
+class SmtpScript(private val size: Int = 0, private val answer: (String) -> String?) : AutoCloseable {
+    private val socket = TestServer.tls.sslContext().serverSocketFactory.createServerSocket(0)
+    val config get() = ServerConfig("localhost", socket.localPort, Security.TLS, USER)
+    val commands = CopyOnWriteArrayList<String>()
+
+    init {
+        thread(isDaemon = true) {
+            while (!socket.isClosed) {
+                val client = try { socket.accept() } catch (_: java.io.IOException) { break }
+                thread(isDaemon = true) { runCatching { client.use(::serve) } }
+            }
+        }
+    }
+
+    private fun serve(client: java.net.Socket) {
+        val lines = client.getInputStream().bufferedReader(Charsets.ISO_8859_1)
+        fun reply(text: String) = client.getOutputStream().apply { write("$text\r\n".toByteArray()); flush() }
+        reply("220 test")
+        while (true) {
+            val line = lines.readLine() ?: return
+            commands += line
+            val word = line.substringBefore(' ')
+            reply(if (word == "EHLO") "250-localhost\r\n250-SIZE $size\r\n250 AUTH PLAIN" else answer(line) ?: return)
+            if (word == "DATA") {
+                while (lines.readLine().also { if (it == null) return } != ".") Unit
+                commands += "."
+                reply(answer(".") ?: return)
+            }
+        }
+    }
+
+    override fun close() = socket.close()
+
+    companion object {
+        /** What a server says when all is well. */
+        fun fine(line: String) = when (line.substringBefore(' ')) {
+            "AUTH" -> "235 ok"
+            "DATA" -> "354 go on"
+            else -> "250 ok"
+        }
+    }
+}

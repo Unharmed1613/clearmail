@@ -5,6 +5,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import eu.clearmail.app.data.BodyFiles
 import eu.clearmail.app.data.FolderKind
+import eu.clearmail.app.data.OutgoingFiles
 import eu.clearmail.app.data.testDb
 import eu.clearmail.app.mail.Account
 import eu.clearmail.app.mail.AttachmentInfo
@@ -41,10 +42,11 @@ class SyncEngineTest {
     private val db = testDb()
     private val root = File(InstrumentationRegistry.getInstrumentation().targetContext.cacheDir, "sync-test-${System.nanoTime()}")
     private val files = BodyFiles(root)
+    private val outgoingFiles = OutgoingFiles(File(root, "outgoing"))
     private val credentials = FakeCredentials()
     private val servers = FakeServers()
     private var now = 1_000_000L
-    private val engine = SyncEngine(db, files, credentials, servers) { now }
+    private val engine = SyncEngine(db, files, outgoingFiles, credentials, servers) { now }
 
     @After
     fun tearDown() {
@@ -96,6 +98,47 @@ class SyncEngineTest {
         servers.of(A).failWith(null)
         engine.refreshInboxes()
         assertNull(problem(a))
+    }
+
+    @Test
+    fun workBesidesTheFetchDoesNotStopIt() = test {
+        val a = add(A)
+        for ((uid, problem) in listOf(MailProblem.SERVER, MailProblem.NO_SPACE, MailProblem.MESSAGE_GONE).withIndex()) {
+            servers.of(A).inbox += FakeMessage(uid + 1L)
+            engine.whileConnected = { _, _ -> throw MailException(problem) }
+            engine.refreshInboxes()
+            assertNull(problem(a))
+            assertEquals(uid + 1, shared().size)
+        }
+        engine.whileConnected = { _, _ -> throw MailException(MailProblem.NO_CONNECTION) }
+        engine.refreshInboxes()
+        assertEquals(MailProblem.NO_CONNECTION, problem(a))
+    }
+
+    @Test
+    fun foldersForSentAndDraftsAreCreatedOnce() = test {
+        val a = add(A)
+        engine.refreshInboxes()
+        engine.refreshInboxes()
+        assertEquals(setOf(FolderKind.INBOX, FolderKind.SENT, FolderKind.DRAFTS), db.folders().ofAccount(a).map { it.kind }.toSet())
+        assertEquals(2, servers.of(A).log.count { it.startsWith("createFolder") })
+
+        val b = add(B)
+        servers.of(B).createsFolders = false
+        servers.of(B).inbox += FakeMessage(1)
+        engine.refreshInboxes()
+        assertNull(problem(b))
+        assertEquals(1, shared().size)
+    }
+
+    @Test
+    fun aRejectedPasswordIsNotTriedForOtherWork() = test {
+        val a = add(A)
+        servers.of(A).failWith(MailProblem.SIGN_IN)
+        assertEquals(MailProblem.SIGN_IN, engine.onServer(a) { it.folders() })
+        assertEquals(MailProblem.SIGN_IN, problem(a))
+        assertEquals(MailProblem.SIGN_IN, engine.onServer(a) { it.folders() })
+        assertEquals(1, servers.of(A).opened.get())
     }
 
     @Test
