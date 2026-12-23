@@ -103,7 +103,8 @@ private class MailView(context: Context, dark: Boolean) : WebView(themed(context
         CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
     }
 
-    /** Older versions tell every server which app asks. Newer ones no longer do, so the call is deprecated. */
+    /** Older versions tell every server which app asks. Newer ones no longer do, so the call is deprecated and its flag no longer public. */
+    @SuppressLint("RestrictedApi")
     @Suppress("DEPRECATION")
     private fun hideAppName() {
         if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {

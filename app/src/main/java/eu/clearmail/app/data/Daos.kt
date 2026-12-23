@@ -30,6 +30,9 @@ interface AccountDao {
     @Query("SELECT COUNT(*) FROM accounts WHERE email = :email")
     suspend fun count(email: String): Int
 
+    @Query("SELECT COUNT(*) FROM accounts")
+    fun count(): Flow<Int>
+
     @Query("UPDATE accounts SET problem = :problem WHERE id = :id")
     suspend fun setProblem(id: Long, problem: MailProblem?)
 

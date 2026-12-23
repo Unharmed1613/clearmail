@@ -10,6 +10,7 @@ import androidx.room.Room
 import com.fsck.k9.mail.ssl.LocalKeyStore
 import com.fsck.k9.mail.ssl.TrustManagerFactory
 import eu.clearmail.app.data.BodyFiles
+import eu.clearmail.app.data.CredentialStore
 import eu.clearmail.app.data.KeystoreCredentialStore
 import eu.clearmail.app.data.MailDb
 import eu.clearmail.app.data.Settings
@@ -34,6 +35,7 @@ import okhttp3.OkHttpClient
 class Graph(
     val db: MailDb,
     val files: BodyFiles,
+    val credentials: CredentialStore,
     val settings: Settings,
     val engine: SyncEngine,
     val lookup: suspend (email: String) -> Lookup,
@@ -57,6 +59,7 @@ fun createGraph(context: Context): Graph {
     return Graph(
         db = db,
         files = files,
+        credentials = credentials,
         settings = Settings(PreferenceDataStoreFactory.create { app.preferencesDataStoreFile("settings") }),
         engine = SyncEngine(db, files, credentials, servers),
         lookup = Autoconfig(OkHttpClient())::lookup,

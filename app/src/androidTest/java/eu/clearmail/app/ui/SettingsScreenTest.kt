@@ -1,0 +1,175 @@
+package eu.clearmail.app.ui
+
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isPopup
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import eu.clearmail.app.BuildConfig
+import eu.clearmail.app.R
+import eu.clearmail.app.mail.MailProblem
+import eu.clearmail.app.setup.AccountCheck
+import eu.clearmail.app.setup.CheckResult
+import eu.clearmail.app.sync.FakeMessage
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+private const val A = "a@example.org"
+private const val B = "b@example.org"
+
+@OptIn(ExperimentalTestApi::class)
+@RunWith(AndroidJUnit4::class)
+class SettingsScreenTest {
+    @get:Rule val compose = createEmptyComposeRule()
+    private val app = TestApp()
+
+    @After fun tearDown() = app.close()
+
+    private fun await(text: String) = compose.waitUntilAtLeastOneExists(hasText(text, substring = true), 10_000)
+    private fun click(id: Int) = compose.onNodeWithText(app.text(id)).performScrollTo().performClick()
+    private fun account(id: Long) = runBlocking { app.db.accounts().get(id) }
+
+    private fun openSettings() {
+        await(app.text(R.string.inbox))
+        compose.onNodeWithContentDescription(app.text(R.string.more)).performClick()
+        compose.onNode(hasText(app.text(R.string.settings)) and hasAnyAncestor(isPopup())).performClick()
+        await(app.text(R.string.separate_inboxes))
+    }
+
+    private fun openAccount(email: String) {
+        openSettings()
+        compose.onNodeWithText(email).performClick()
+        await(app.text(R.string.remove_account))
+    }
+
+    @Test
+    fun removingAnAccountLeavesNothingOfItAndKeepsTheOther() {
+        val a = app.addAccount(A)
+        val b = app.addAccount(B)
+        app.servers.of(A).inbox += FakeMessage(1, "Of a")
+        app.servers.of(B).inbox += FakeMessage(1, "Of b")
+        runBlocking { app.engine.refreshInboxes() }
+        val message = runBlocking { app.db.messages().idsOfAccount(a) }.single()
+        assertTrue(app.files.read(message) != null)
+        app.launch()
+        openAccount(A)
+        click(R.string.remove_account)
+        await(app.text(R.string.remove_account_question, A))
+        compose.onNodeWithText(app.text(R.string.remove)).performClick()
+        compose.waitUntil(5_000) { account(a) == null && app.credentials.passwords[a] == null }
+        assertTrue(runBlocking { app.db.messages().idsOfAccount(a) }.isEmpty())
+        assertNull(app.files.read(message))
+        assertEquals("secret", app.credentials.passwords[b])
+        await(app.text(R.string.separate_inboxes))
+        compose.onNodeWithText(B).assertIsDisplayed()
+    }
+
+    @Test
+    fun withoutAnAccountTheSetupOpens() {
+        app.addAccount(A)
+        app.launch()
+        openAccount(A)
+        click(R.string.remove_account)
+        compose.onNodeWithText(app.text(R.string.remove)).performClick()
+        await(app.text(R.string.setup_intro))
+    }
+
+    @Test
+    fun aWrongNewPasswordKeepsTheOldOne() {
+        val a = app.addAccount(A)
+        app.check = AccountCheck { _, _, _ -> CheckResult(MailProblem.SIGN_IN, false, null) }
+        app.launch()
+        openAccount(A)
+        click(R.string.change_password)
+        compose.onNodeWithTag("password").performTextInput("wrong")
+        click(R.string.save)
+        await(app.text(R.string.problem_sign_in))
+        assertEquals("secret", app.credentials.passwords[a])
+    }
+
+    @Test
+    fun theRightPasswordEndsTheProblemAndFetches() {
+        val a = app.addAccount(A)
+        app.servers.of(A).inbox += FakeMessage(1, "Finally here")
+        app.servers.of(A).failWith(MailProblem.SIGN_IN)
+        app.check = AccountCheck { _, _, password -> CheckResult(MailProblem.SIGN_IN.takeIf { password != "right" }, false, null) }
+        app.launch()
+        await(app.text(R.string.change_password))
+        compose.onNodeWithText(app.text(R.string.change_password)).performClick()
+        await(app.text(R.string.remove_account))
+        app.servers.of(A).failWith(null)
+        compose.onNodeWithTag("password").performTextInput("right") // already open, because that is why one comes here
+        click(R.string.save)
+        compose.waitUntil(10_000) { app.credentials.passwords[a] == "right" }
+        compose.onNodeWithContentDescription(app.text(R.string.back)).performClick()
+        await("Finally here")
+        assertEquals("right", app.credentials.passwords[a])
+        assertNull(account(a)!!.problem)
+    }
+
+    @Test
+    fun newServersAreCheckedWithTheStoredPassword() {
+        val a = app.addAccount(A)
+        var checked = ""
+        app.check = AccountCheck { incoming, _, password ->
+            checked = "${incoming.host} $password"
+            CheckResult(null, false, null)
+        }
+        app.launch()
+        openAccount(A)
+        click(R.string.change_servers)
+        compose.onNodeWithTag("incoming-host").assertTextContains("mail.example.org")
+        compose.onNodeWithTag("incoming-host").performTextReplacement("new.example.org")
+        click(R.string.save)
+        compose.waitUntil(5_000) { account(a)!!.incoming.host == "new.example.org" }
+        assertEquals("new.example.org secret", checked)
+    }
+
+    @Test
+    fun theSwitchForSeparateInboxesStays() {
+        app.addAccount(A)
+        app.launch().use {
+            openSettings()
+            compose.onNodeWithText(app.text(R.string.separate_inboxes)).assertIsOff().performClick()
+            compose.waitUntil(5_000) { runBlocking { app.settings.separateInboxes.first() } }
+        }
+        app.launch()
+        openSettings()
+        compose.onNodeWithText(app.text(R.string.separate_inboxes)).assertIsOn()
+    }
+
+    @Test
+    fun theInfoScreenNamesVersionSourceAndLicenses() {
+        app.addAccount(A)
+        app.launch()
+        openSettings()
+        click(R.string.about)
+        await(BuildConfig.VERSION_NAME)
+        await(app.text(R.string.source_visible))
+        click(R.string.licenses)
+        for (text in listOf("K-9 Mail Developers", "Apache License", "jsoup", "Changed for clearmail")) {
+            compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text, substring = true))
+        }
+    }
+}

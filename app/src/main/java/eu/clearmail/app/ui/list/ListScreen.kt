@@ -41,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -161,15 +162,20 @@ private fun Problems(state: ListState, onChangePassword: (Long) -> Unit, onRetry
     }
 }
 
+/** The action stands beside the text, or below when both do not fit in a line. */
 @Composable
 private fun ProblemLine(text: String, action: String?, onClick: () -> Unit) = Row(
     Modifier.fillMaxWidth().background(clearColors.soft).heightIn(min = 48.dp).padding(start = 16.dp, end = 4.dp)
         .semantics { liveRegion = LiveRegionMode.Polite },
     verticalAlignment = Alignment.CenterVertically,
 ) {
+    val large = LocalDensity.current.fontScale > 1.3f
     Icon(painterResource(R.drawable.ic_warning), contentDescription = null, tint = clearColors.error)
-    Text(text, Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 8.dp), style = MaterialTheme.typography.bodyMedium)
-    if (action != null) TextButton(onClick) { Text(action) }
+    Column(Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 8.dp)) {
+        Text(text, style = MaterialTheme.typography.bodyMedium)
+        if (action != null && large) TextButton(onClick, Modifier.align(Alignment.End)) { Text(action) }
+    }
+    if (action != null && !large) TextButton(onClick) { Text(action) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

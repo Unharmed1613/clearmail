@@ -156,28 +156,38 @@ class SyncEngine(
         return id
     }
 
-    suspend fun changePassword(accountId: Long, password: String) {
+    suspend fun changePassword(accountId: Long, password: String) = withoutFetch(accountId) {
         credentials.put(accountId, password)
         db.accounts().setProblem(accountId, null)
     }
 
-    suspend fun changeServers(accountId: Long, incoming: ServerConfig, outgoing: ServerConfig) {
-        db.withTransaction {
-            val account = db.accounts().get(accountId) ?: return@withTransaction
+    /** With another host or user name it is another mailbox, so nothing of the old one may stay. */
+    suspend fun changeServers(accountId: Long, incoming: ServerConfig, outgoing: ServerConfig) = withoutFetch(accountId) {
+        val removed = db.withTransaction {
+            val account = db.accounts().get(accountId) ?: return@withTransaction emptyList()
             db.accounts().update(account.copy(incoming = incoming, outgoing = outgoing, problem = null))
+            if (account.incoming.host == incoming.host && account.incoming.username == incoming.username) return@withTransaction emptyList()
+            db.messages().idsOfAccount(accountId).also {
+                for (folder in db.folders().ofAccount(accountId)) db.folders().delete(folder.id)
+            }
         }
+        withContext(Dispatchers.IO) { files.delete(removed) }
+        folderListAt.remove(accountId)
     }
 
     /** From this phone only; the server keeps everything. */
-    suspend fun removeAccount(accountId: Long) {
-        jobs[accountId]?.cancel()
-        lock(accountId).withLock {
-            val messages = db.withTransaction {
-                db.messages().idsOfAccount(accountId).also { db.accounts().delete(accountId) }
-            }
-            withContext(Dispatchers.IO) { files.delete(messages) }
-            credentials.remove(accountId)
+    suspend fun removeAccount(accountId: Long) = withoutFetch(accountId) {
+        val messages = db.withTransaction {
+            db.messages().idsOfAccount(accountId).also { db.accounts().delete(accountId) }
         }
+        withContext(Dispatchers.IO) { files.delete(messages) }
+        credentials.remove(accountId)
+    }
+
+    /** Ends a running fetch first, because it still works with what is about to change. */
+    private suspend fun withoutFetch(accountId: Long, block: suspend () -> Unit) {
+        jobs[accountId]?.cancel()
+        lock(accountId).withLock { block() }
     }
 
     private fun lock(accountId: Long) = locks.getOrPut(accountId) { Mutex() }

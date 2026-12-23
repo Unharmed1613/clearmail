@@ -35,7 +35,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import eu.clearmail.app.R
@@ -97,7 +96,7 @@ fun AttachmentRow(attachment: AttachmentEntity, loading: Boolean, onUse: (Attach
     ) {
         Icon(painterResource(R.drawable.ic_attachment), contentDescription = null, tint = clearColors.mark)
         Column(Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 8.dp)) {
-            Text(name, maxLines = 2, overflow = TextOverflow.MiddleEllipsis, style = MaterialTheme.typography.bodyMedium)
+            Text(name, style = MaterialTheme.typography.bodyMedium)
             Text(
                 Formatter.formatShortFileSize(LocalContext.current, attachment.size),
                 color = clearColors.body, style = MaterialTheme.typography.bodySmall,

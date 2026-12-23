@@ -181,6 +181,16 @@ class MessageScreenTest {
     }
 
     @Test
+    fun aWideMailFitsTheScreen() {
+        val html = "<table width=1500 style='background:#fff'><tr><td>Left</td><td align=right>Right</td></tr></table>"
+        val view = awaitShown(launchWith(FakeMessage(1, html = html)).also { open() })
+        compose.runOnIdle {
+            assertFalse("runs out of the screen", view.canScrollHorizontally(1))
+            assertTrue("no height", view.height > 0)
+        }
+    }
+
+    @Test
     fun openingMarksAsReadHereAndOnTheServer() {
         launchWith(FakeMessage(1))
         app.servers.of(A).before = { if (it.startsWith("setFlag")) throw eu.clearmail.app.mail.MailException(MailProblem.NO_CONNECTION) }

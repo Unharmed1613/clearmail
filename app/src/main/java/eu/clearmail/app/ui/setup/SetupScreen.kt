@@ -14,25 +14,19 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -49,10 +43,7 @@ import eu.clearmail.app.Graph
 import eu.clearmail.app.R
 import eu.clearmail.app.setup.SetupHint
 import eu.clearmail.app.ui.ScreenFrame
-import eu.clearmail.app.ui.problemDetail
 import eu.clearmail.app.ui.theme.clearColors
-
-private const val SERVER_TEXT_LENGTH = 200
 
 /** [onBack] null: nothing is behind this screen. */
 @Composable
@@ -102,7 +93,6 @@ private fun AddressStep(state: SetupState, model: SetupViewModel) {
 
 @Composable
 private fun PasswordStep(state: SetupState, model: SetupViewModel) {
-    var shown by remember { mutableStateOf(false) }
     Column {
         Text(state.email, style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.servers_found, state.incoming.host, state.outgoing.host), color = clearColors.body)
@@ -112,20 +102,7 @@ private fun PasswordStep(state: SetupState, model: SetupViewModel) {
         SetupHint.ENABLE_IMAP -> Text(stringResource(R.string.enable_imap))
         null -> Unit
     }
-    OutlinedSecureTextField(
-        state = model.password,
-        modifier = Modifier.fillMaxWidth().testTag("password").semantics { contentType = ContentType.Password },
-        label = { Text(stringResource(R.string.password)) },
-        trailingIcon = {
-            TextButton({ shown = !shown }, Modifier.padding(end = 4.dp)) {
-                Text(stringResource(if (shown) R.string.hide else R.string.show))
-            }
-        },
-        isError = state.error != null,
-        textObfuscationMode = if (shown) TextObfuscationMode.Visible else TextObfuscationMode.RevealLastTyped,
-        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-        onKeyboardAction = { model.next() },
-    )
+    PasswordField(model.password, stringResource(R.string.password), state.error != null, model::next)
     ErrorText(state.error)
     MainButton(stringResource(R.string.sign_in), model::next, enabled = model.password.text.isNotEmpty())
     TextButton(model::enterServers, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.enter_servers)) }
@@ -144,19 +121,12 @@ private fun ServersStep(state: SetupState, model: SetupViewModel) {
 @Composable
 private fun ErrorText(error: SetupError?) {
     if (error == null) return
-    val res = LocalResources.current
     Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         when (error) {
             SetupError.NotAnAddress -> Text(stringResource(R.string.address_invalid), color = clearColors.error)
             SetupError.AlreadyThere -> Text(stringResource(R.string.account_exists), color = clearColors.error)
             SetupError.NeedsOAuth -> Text(stringResource(R.string.needs_oauth), color = clearColors.error)
-            is SetupError.Failed -> {
-                if (error.outgoing) Text(stringResource(R.string.outgoing_failed), color = clearColors.error)
-                Text(problemDetail(res, error.problem), color = clearColors.error)
-                if (!error.serverText.isNullOrBlank()) {
-                    Text(error.serverText.take(SERVER_TEXT_LENGTH), color = clearColors.body, style = MaterialTheme.typography.bodyMedium)
-                }
-            }
+            is SetupError.Failed -> ServerProblem(error.problem, error.outgoing, error.serverText)
         }
     }
 }

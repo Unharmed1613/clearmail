@@ -223,6 +223,41 @@ class SyncEngineTest {
     }
 
     @Test
+    fun anotherMailboxStartsAfresh() = test {
+        val a = add(A)
+        servers.of(A).inbox += FakeMessage(1, "Old mailbox")
+        engine.refreshInboxes()
+        servers.of(B).inbox += FakeMessage(1, "New mailbox")
+        val old = db.accounts().get(a)!!
+
+        engine.changeServers(a, old.incoming.copy(port = 143, security = Security.STARTTLS), old.outgoing)
+        assertEquals(listOf("Old mailbox"), shared().map { it.subject })
+
+        engine.changeServers(a, old.incoming.copy(username = B), old.outgoing)
+        assertEquals(0, shared().size)
+        assertEquals(0, filesOnDisk())
+        engine.refreshInboxes()
+        assertEquals(listOf("New mailbox"), shared().map { it.subject })
+    }
+
+    @Test
+    fun aFetchWithTheOldPasswordDoesNotSpoilTheNewOne() = test {
+        val a = add(A)
+        val reached = CompletableDeferred<Unit>()
+        servers.of(A).before = {
+            reached.complete(Unit)
+            kotlinx.coroutines.delay(300)
+            throw MailException(MailProblem.SIGN_IN)
+        }
+        val fetch = kotlinx.coroutines.CoroutineScope(Dispatchers.Default).launch { engine.refreshInboxes() }
+        reached.await()
+        engine.changePassword(a, "new")
+        fetch.join()
+        assertNull(problem(a))
+        assertEquals("new", credentials.passwords[a])
+    }
+
+    @Test
     fun aBodyThatArrivesAfterItsAccountIsGoneIsNotKept() = test {
         val a = add(A)
         servers.of(A).inbox += FakeMessage(1, size = 1_000_000)

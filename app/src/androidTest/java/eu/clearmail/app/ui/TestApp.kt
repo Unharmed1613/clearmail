@@ -44,7 +44,7 @@ class TestApp {
     var lookup: suspend (String) -> Lookup = { builtInProvider(it) ?: Lookup.Unknown }
     var check = AccountCheck { _, _, _ -> CheckResult(null, false, null) }
     val engine = SyncEngine(db, files, credentials, servers)
-    val graph = Graph(db, files, settings, engine, { lookup(it) }, { i, o, p -> check.check(i, o, p) }, online)
+    val graph = Graph(db, files, credentials, settings, engine, { lookup(it) }, { i, o, p -> check.check(i, o, p) }, online)
 
     private var scenario: ActivityScenario<MainActivity>? = null
 

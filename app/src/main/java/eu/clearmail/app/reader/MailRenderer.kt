@@ -17,7 +17,8 @@ data class RenderedMail(val html: String, val links: List<MailLink>, val hasRemo
     override fun toString() = "RenderedMail(${links.size} links)"
 }
 
-private const val STYLE = """<meta name="viewport" content="width=device-width, initial-scale=1"><style>
+/** No initial scale, because the view then shrinks a wide mail to the screen. */
+private const val STYLE = """<meta name="viewport" content="width=device-width"><style>
 body{font-family:sans-serif;font-size:16px;line-height:1.5;margin:16px;overflow-wrap:break-word}
 img{max-width:100%;height:auto}
 .clearmail-text{white-space:pre-wrap}

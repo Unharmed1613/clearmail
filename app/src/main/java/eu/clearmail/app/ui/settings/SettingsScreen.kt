@@ -1,0 +1,81 @@
+package eu.clearmail.app.ui.settings
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import eu.clearmail.app.Graph
+import eu.clearmail.app.R
+import eu.clearmail.app.ui.ScreenFrame
+import eu.clearmail.app.ui.theme.clearColors
+
+@Composable
+fun SettingsScreen(graph: Graph, onBack: () -> Unit, onAccount: (Long) -> Unit, onAddAccount: () -> Unit, onAbout: () -> Unit) {
+    val model = viewModel { SettingsViewModel(graph) }
+    val current by model.state.collectAsStateWithLifecycle()
+    ScreenFrame(stringResource(R.string.settings), onBack) { padding ->
+        val state = current ?: return@ScreenFrame
+        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+            SectionTitle(stringResource(R.string.accounts))
+            for (account in state.accounts) SettingsRow(account.email) { onAccount(account.id) }
+            SettingsRow(stringResource(R.string.add_account), color = clearColors.mark, onClick = onAddAccount)
+            SectionTitle(stringResource(R.string.inbox))
+            Row(
+                Modifier.fillMaxWidth().background(clearColors.raised)
+                    .toggleable(state.separateInboxes, role = Role.Switch, onValueChange = model::setSeparateInboxes)
+                    .heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f).padding(end = 16.dp)) {
+                    Text(stringResource(R.string.separate_inboxes))
+                    Text(
+                        stringResource(R.string.separate_inboxes_detail),
+                        color = clearColors.body, style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                Switch(state.separateInboxes, onCheckedChange = null)
+            }
+            SectionTitle(stringResource(R.string.app_name))
+            SettingsRow(stringResource(R.string.about), onClick = onAbout)
+        }
+    }
+}
+
+@Composable
+fun SectionTitle(text: String) = Text(
+    text, Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp).semantics { heading() },
+    color = clearColors.body, style = MaterialTheme.typography.titleSmall,
+)
+
+@Composable
+fun SettingsRow(text: String, detail: String? = null, color: Color = clearColors.heading, onClick: () -> Unit) = Column(
+    Modifier.fillMaxWidth().background(clearColors.raised).clickable(role = Role.Button, onClick = onClick)
+        .heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+    verticalArrangement = Arrangement.Center,
+) {
+    Text(text, color = color)
+    if (detail != null) Text(detail, color = clearColors.body, style = MaterialTheme.typography.bodyMedium)
+}

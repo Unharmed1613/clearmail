@@ -1,0 +1,111 @@
+package eu.clearmail.app.ui.settings
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import eu.clearmail.app.Graph
+import eu.clearmail.app.R
+import eu.clearmail.app.ui.ScreenFrame
+import eu.clearmail.app.ui.setup.PasswordField
+import eu.clearmail.app.ui.setup.ServerForm
+import eu.clearmail.app.ui.setup.ServerProblem
+import eu.clearmail.app.ui.theme.clearColors
+
+@Composable
+fun AccountScreen(graph: Graph, accountId: Long, onBack: () -> Unit) {
+    val model = viewModel { AccountViewModel(graph, accountId) }
+    val current by model.state.collectAsStateWithLifecycle()
+    val state = current
+    var asking by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(state?.removed) { if (state?.removed == true) onBack() }
+
+    ScreenFrame(state?.account?.email.orEmpty(), onBack) { padding ->
+        if (state == null) return@ScreenFrame
+        Column(Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(vertical = 16.dp)) {
+            SettingsRow(stringResource(R.string.change_password)) { model.open(AccountPart.PASSWORD) }
+            if (state.open == AccountPart.PASSWORD) {
+                Fields {
+                    PasswordField(model.password, stringResource(R.string.new_password), state.error != null, model::savePassword)
+                    SaveButton(state, model::savePassword, enabled = model.password.text.isNotEmpty())
+                }
+            }
+            SettingsRow(
+                stringResource(R.string.change_servers),
+                stringResource(R.string.servers_found, state.account.incoming.host, state.account.outgoing.host),
+            ) { model.open(AccountPart.SERVERS) }
+            if (state.open == AccountPart.SERVERS) {
+                Fields {
+                    ServerForm(state.incoming, state.showServerErrors, model::setServer)
+                    ServerForm(state.outgoing, state.showServerErrors, model::setServer)
+                    SaveButton(state, model::saveServers)
+                }
+            }
+            SettingsRow(stringResource(R.string.remove_account), color = clearColors.error) { asking = true }
+        }
+        if (asking) {
+            AlertDialog(
+                onDismissRequest = { asking = false },
+                text = { Text(stringResource(R.string.remove_account_question, state.account.email)) },
+                confirmButton = {
+                    TextButton({ asking = false; model.remove() }) { Text(stringResource(R.string.remove), color = clearColors.error) }
+                },
+                dismissButton = { TextButton({ asking = false }) { Text(stringResource(R.string.cancel)) } },
+            )
+        }
+    }
+}
+
+@Composable
+private fun Fields(content: @Composable () -> Unit) = Column(
+    Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+    verticalArrangement = Arrangement.spacedBy(12.dp),
+) { content() }
+
+@Composable
+private fun SaveButton(state: AccountState, onClick: () -> Unit, enabled: Boolean = true) {
+    Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        when (val error = state.error) {
+            null -> Unit
+            AccountError.PasswordMissing -> Text(stringResource(R.string.password_missing), color = clearColors.error)
+            is AccountError.Failed -> ServerProblem(error.problem, error.outgoing, error.serverText)
+        }
+        if (state.checking) {
+            Row(Modifier.heightIn(min = 48.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+                CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                Text(stringResource(R.string.checking), style = MaterialTheme.typography.bodyLarge)
+            }
+        } else {
+            Button(onClick, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = enabled) { Text(stringResource(R.string.save)) }
+        }
+    }
+}
