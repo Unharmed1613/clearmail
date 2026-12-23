@@ -52,6 +52,10 @@ _Avoid_: poll, sync, push
 Keeping a connection open so that the server announces new **Messages** at once. The user turns it on per **Account**, and it covers the inbox only.
 _Avoid_: notification (that is what the user sees), fetch
 
+**Pending change**:
+Something the user did to a **Message** on the phone, such as marking it as read, that the server does not know yet. It is sent as soon as there is a connection.
+_Avoid_: outbox (that holds messages), dirty flag
+
 **Remote content**:
 Images and other parts of a **Message** that would be loaded from the internet. clearmail loads them only on request.
 _Avoid_: attachment, inline image

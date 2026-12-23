@@ -118,7 +118,6 @@
     <string name="version">Version %1$s</string>
     <string name="your_data">Your data</string>
     <string name="your_data_text">clearmail connects only to the mail servers you enter, to your domain when you set up an account, and to image addresses when you load images. Messages are stored on the phone and are not backed up to Google. On a new phone you set up your accounts again.</string>
-    <string name="source_code">Source code</string>
     <string name="source_visible">Source code open to view, not open source</string>
     <string name="licenses">Licenses</string>
 </resources>

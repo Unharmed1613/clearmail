@@ -2,18 +2,28 @@
 
 A plain email client for Android with several accounts. It talks only to the servers you enter. No ads, no tracking, no clearapps account, no server of our own in between.
 
-**Status:** planning. There is no app code yet, and nothing to install.
+**Status:** in development, nothing to install yet. The app can already read mail:
 
-Planned for version 1.0:
+- Several IMAP accounts with a password or app password, over TLS or STARTTLS only
+- One shared inbox or one per account, and all folders
+- Messages stay readable offline; read and starred marks reach the server once there is a connection
+- HTML mail without JavaScript, remote images only when you ask for them, light mail shown in dark colors
+- Links show their real target, warn about deception and lose their tracking parameters
+- Attachments can be opened, saved and shared
+- English and German
 
-- IMAP accounts with a password or app password, one shared inbox or one per account
-- Conversations, all folders, search on the phone and on the server
+Still planned for version 1.0:
+
+- Archiving, deleting, conversations, and search on the phone and on the server
 - Regular fetching, or push over IMAP IDLE for the accounts you choose
-- HTML mail without JavaScript, remote images only when you ask for them
-- Links show their real target and lose their tracking parameters
 - Aliases, a signature per account, drafts, outbox and undo send
 - Optional writing help from an AI provider of your choice, with your own API key
-- English and German
+
+## Building
+
+The project needs JDK 17 or newer and the Android SDK. Please read the license below first.
+
+    ./gradlew test lintDebug assembleDebug
 
 Terms are defined in [GLOSSARY.md](GLOSSARY.md), decisions are recorded in [docs/adr](docs/adr).
 
