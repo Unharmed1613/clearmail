@@ -107,6 +107,17 @@ class ImapMailServerTest {
     }
 
     @Test
+    fun namesWithACommaCanBeReadBack() = runBlocking {
+        greenMail.deliver(user, "comma.eml")
+        val header = server.headers(INBOX, listOf(onlyUid())).single()
+        assertEquals("Berg, Anna", header.fromName)
+        assertEquals(
+            listOf("max@example.org" to "Mustermann, Max", "ben@example.org" to null),
+            parseAddresses(header.to).valid.map { it.address to it.name },
+        )
+    }
+
+    @Test
     fun aMessageWithoutSubjectSenderAndDate() = runBlocking {
         greenMail.deliver(user, "nothing.eml", at = 1_700_000_000_000)
         val header = server.headers(INBOX, listOf(onlyUid())).single()

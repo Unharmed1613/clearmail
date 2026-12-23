@@ -276,9 +276,7 @@ private const val LONGEST_LIST = 64 * 1024
 
 private fun String?.orNullIfBlank() = this?.trim()?.ifEmpty { null }
 
-private fun Array<Address>?.toText() = orEmpty().joinToString(", ") {
-    if (it.personal.isNullOrBlank()) it.address else "${it.personal} <${it.address}>"
-}
+private fun Array<Address>?.toText() = orEmpty().map { MailAddress(it.address, it.personal) }.toText()
 
 private fun ImapMessage.toHeader(): MessageHeader {
     val sender = readable { from?.firstOrNull() }
