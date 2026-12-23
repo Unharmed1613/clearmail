@@ -19,6 +19,7 @@ import android.webkit.WebViewClient
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
@@ -63,7 +64,8 @@ fun MailWebView(
                 View(context).also { it.post(onFailed) }
             }
         },
-        modifier = modifier,
+        // While it has no height yet it would paint its background over the whole screen.
+        modifier = modifier.clipToBounds(),
         onRelease = { (it as? WebView)?.destroy() },
     )
 }

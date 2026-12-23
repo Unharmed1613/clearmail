@@ -53,6 +53,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -137,7 +139,8 @@ private fun RowScope.AnswerButton(icon: Int, text: Int, onClick: () -> Unit) = C
     verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
 ) {
     Icon(painterResource(icon), contentDescription = null, tint = clearColors.mark)
-    Text(stringResource(text), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
+    // In large type a word can be wider than the button.
+    Text(stringResource(text), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium.copy(hyphens = Hyphens.Auto, lineBreak = LineBreak.Paragraph))
 }
 
 @Composable
