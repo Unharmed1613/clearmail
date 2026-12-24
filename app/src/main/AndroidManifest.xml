@@ -7,6 +7,9 @@
     <!-- Asked for only when the user wants contacts among the suggestions. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
 
+    <!-- Asked for once an account is set up. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <application
         android:name=".App"
         android:allowBackup="false"
@@ -42,6 +45,8 @@
                 <data android:scheme="mailto" />
             </intent-filter>
         </activity>
+
+        <receiver android:name=".notify.NoticeReceiver" android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

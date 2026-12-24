@@ -46,8 +46,11 @@ class Moves(private val db: MailDb, private val files: BodyFiles) {
     /** So many messages the server refused to move; they are back where they were. */
     val returned: Flow<Int> = refused.receiveAsFlow()
 
-    /** Returns the messages that could not be moved, because their account has no such folder. */
-    suspend fun move(messageIds: Set<Long>, kind: MoveKind): Set<Long> {
+    /**
+     * Returns the messages that could not be moved, because their account has no such folder.
+     * [offerUndo] false: done in a notification. The app must not offer to undo it when it opens much later.
+     */
+    suspend fun move(messageIds: Set<Long>, kind: MoveKind, offerUndo: Boolean = true): Set<Long> {
         val from = mutableMapOf<Long, Long>()
         val left = mutableSetOf<Long>()
         db.withTransaction {
@@ -74,7 +77,7 @@ class Moves(private val db: MailDb, private val files: BodyFiles) {
                 db.moves().forget(back)
             }
         }
-        if (from.isNotEmpty() && kind != MoveKind.FOREVER) undoable.value = Moved(ids.incrementAndGet(), kind, from, left.size)
+        if (offerUndo && from.isNotEmpty() && kind != MoveKind.FOREVER) undoable.value = Moved(ids.incrementAndGet(), kind, from, left.size)
         return left
     }
 

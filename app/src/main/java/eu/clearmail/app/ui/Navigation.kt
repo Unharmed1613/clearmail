@@ -22,6 +22,10 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import eu.clearmail.app.Graph
 import eu.clearmail.app.R
+import eu.clearmail.app.notify.OPEN_ACCOUNT
+import eu.clearmail.app.notify.OPEN_INBOX
+import eu.clearmail.app.notify.OPEN_MESSAGE
+import eu.clearmail.app.notify.noticeId
 import eu.clearmail.app.ui.compose.ComposeScreen
 import eu.clearmail.app.ui.conversation.ConversationScreen
 import eu.clearmail.app.ui.list.ListActions
@@ -65,7 +69,7 @@ fun ClearMailScreens(graph: Graph, shared: Intent? = null, onSharedTaken: () -> 
     fun write(id: Long) = nav.navigate("$COMPOSE/$id")
     LaunchedEffect(notices) { notices.reopened.collect(::write) }
     LaunchedEffect(shared) {
-        if (shared != null) notices.share(shared, context.applicationContext.contentResolver, "${context.packageName}.files")
+        if (shared != null && !nav.openFromNotice(graph, notices, shared)) notices.share(shared, context.applicationContext.contentResolver, "${context.packageName}.files")
         onSharedTaken()
     }
     val accounts by remember { graph.db.accounts().count() }.collectAsStateWithLifecycle(null)
@@ -152,6 +156,34 @@ fun ClearMailScreens(graph: Graph, shared: Intent? = null, onSharedTaken: () -> 
         composable(INFO) { InfoScreen(onBack = { nav.popBackStack(SETTINGS, inclusive = false) }, onLicenses = { nav.navigate(LICENSES) }) }
         composable(LICENSES) { LicensesScreen(onBack = { nav.popBackStack(INFO, inclusive = false) }) }
     }
+}
+
+/** What a tap on a notification asks for. The ids can be old, and any app can send such an intent. False: it is something else. */
+private suspend fun NavHostController.openFromNotice(graph: Graph, notices: NoticeViewModel, intent: Intent): Boolean {
+    val id = intent.noticeId() ?: 0
+    // An open draft stays where it is, below what opens now.
+    fun toList() {
+        val draft = "$COMPOSE/{$ID}"
+        if (currentDestination?.route != draft && !popBackStack(draft, inclusive = false)) popBackStack(LIST, inclusive = false)
+    }
+    when (intent.action) {
+        OPEN_MESSAGE -> {
+            val folder = graph.db.moves().places(listOf(id)).firstOrNull()?.shownFolderId
+            toList()
+            when {
+                graph.db.accounts().all().isEmpty() -> Unit
+                folder == null -> notices.show(R.string.message_not_there)
+                else -> navigate("$CONVERSATION/$id?$FOLDER=$folder")
+            }
+        }
+        OPEN_INBOX -> toList()
+        OPEN_ACCOUNT -> {
+            toList()
+            if (graph.db.accounts().get(id) != null) navigate("$ACCOUNT/$id")
+        }
+        else -> return false
+    }
+    return true
 }
 
 /** So long a message with a button stays: longer for those who have told Android that they need more time or use a screen reader. */

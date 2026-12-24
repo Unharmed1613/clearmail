@@ -151,6 +151,16 @@ class SyncEngine(
         fetched(accountId)
     }
 
+    /** Only the inbox. Never joins a fetch that is already running, because that one may have asked too early to see the change. */
+    suspend fun refreshAfterChange(accountId: Long) {
+        exclusively(accountId) {
+            fetch(accountId) { server ->
+                db.folders().ofAccount(accountId).firstOrNull { it.kind == FolderKind.INBOX }?.let { syncFolder(server, it.id) }
+            }
+        }
+        fetched(accountId)
+    }
+
     suspend fun refreshFolder(folderId: Long) {
         val accountId = db.folders().get(folderId)?.accountId ?: return
         exclusively(accountId) { fetch(accountId) { server -> syncFolder(server, folderId) } }
@@ -209,6 +219,13 @@ class SyncEngine(
                 if (problem == MailProblem.SIGN_IN) db.accounts().noteResult(account.id, problem, clock())
             }
         }
+    }
+
+    /** Runs [block] with a connection of its own, also next to a fetch. Null: it went through. */
+    suspend fun withConnection(accountId: Long, block: suspend (MailServer) -> Unit): MailProblem? {
+        val problem = attempt { connect(accountId, block) }
+        if (problem == MailProblem.SIGN_IN) db.accounts().noteResult(accountId, problem, clock())
+        return problem
     }
 
     /** Runs [block] with a connection of its own while no fetch of the account runs. Null: it went through. */

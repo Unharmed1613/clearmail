@@ -29,10 +29,18 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        (application as App).graph.inFront.value = true
+    }
+
     /** What waits a few seconds for more is sent before Android may end the app. */
     override fun onStop() {
         super.onStop()
-        if (!isChangingConfigurations) (application as App).graph.engine.sendNow()
+        if (isChangingConfigurations) return
+        val graph = (application as App).graph
+        graph.inFront.value = false
+        graph.engine.sendNow()
     }
 
     override fun onNewIntent(intent: Intent) {

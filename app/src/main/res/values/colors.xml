@@ -2,5 +2,7 @@
 <resources>
     <!-- Window colour before Compose draws: "page" in ui/theme/Theme.kt. -->
     <color name="page">#EAF2F8</color>
+    <!-- "mark" in Theme.kt; Android makes it lighter on dark ground by itself. -->
+    <color name="notification">#2D628C</color>
     <bool name="light_bars">true</bool>
 </resources>

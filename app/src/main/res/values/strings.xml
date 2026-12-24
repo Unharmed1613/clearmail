@@ -281,4 +281,19 @@
         <item quantity="one">%d second</item>
         <item quantity="other">%d seconds</item>
     </plurals>
+
+    <!-- Notifications -->
+    <string name="new_mail">New messages</string>
+    <plurals name="new_mails">
+        <item quantity="one">%d new message</item>
+        <item quantity="other">%d new messages</item>
+    </plurals>
+    <string name="channel_problems">Problems with fetching</string>
+    <string name="problem_notice">%1$s: no new messages arrive</string>
+    <string name="mark_read_short">Mark read</string>
+    <string name="test_notice">Test notification</string>
+    <string name="test_notice_text">This is how clearmail announces new messages.</string>
+    <string name="push">Announce at once</string>
+    <string name="push_waiting">clearmail is waiting for new messages</string>
+    <string name="message_not_there">This message is not there any more.</string>
 </resources>

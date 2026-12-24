@@ -377,4 +377,11 @@ class MovesTest {
         engine.sendNow()
         kotlinx.coroutines.withTimeout(2_000) { while (onServer("Archive").isEmpty()) delay(50) }
     }
+
+    @Test
+    fun whatWasMovedInANotificationOffersNoUndo() = test {
+        moves.move(ids(), MoveKind.ARCHIVE, offerUndo = false)
+        assertEquals(0, shown(FolderKind.INBOX).size)
+        assertNull(moves.last.value)
+    }
 }

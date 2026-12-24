@@ -280,4 +280,19 @@
         <item quantity="one">%d Sekunde</item>
         <item quantity="other">%d Sekunden</item>
     </plurals>
+
+    <!-- Notifications -->
+    <string name="new_mail">Neue Mails</string>
+    <plurals name="new_mails">
+        <item quantity="one">%d neue Mail</item>
+        <item quantity="other">%d neue Mails</item>
+    </plurals>
+    <string name="channel_problems">Probleme beim Abruf</string>
+    <string name="problem_notice">%1$s: Neue Mails kommen nicht an</string>
+    <string name="mark_read_short">Als gelesen</string>
+    <string name="test_notice">Testmeldung</string>
+    <string name="test_notice_text">So meldet clearmail neue Mails.</string>
+    <string name="push">Sofort melden</string>
+    <string name="push_waiting">clearmail wartet auf neue Mails</string>
+    <string name="message_not_there">Diese Mail gibt es nicht mehr.</string>
 </resources>

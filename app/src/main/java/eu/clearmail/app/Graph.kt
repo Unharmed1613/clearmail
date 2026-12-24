@@ -25,6 +25,9 @@ import eu.clearmail.app.mail.ImapMailServerFactory
 import eu.clearmail.app.mail.MailSender
 import eu.clearmail.app.mail.SmtpMailSender
 import eu.clearmail.app.mail.TlsSocketFactory
+import eu.clearmail.app.notify.AndroidNoticeBoard
+import eu.clearmail.app.notify.Announcer
+import eu.clearmail.app.notify.NoticeBoard
 import eu.clearmail.app.setup.AccountCheck
 import eu.clearmail.app.setup.AccountChecker
 import eu.clearmail.app.setup.Autoconfig
@@ -40,8 +43,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 
@@ -58,9 +63,15 @@ class Graph(
     val sender: MailSender,
     val contacts: ContactSearch,
     context: Context,
-    /** False: the phone has no network at all. */
-    val online: Flow<Boolean>,
+    /** The network the phone uses. Null: none at all. */
+    val network: Flow<Long?>,
+    val board: NoticeBoard,
 ) {
+    val online: Flow<Boolean> = network.map { it != null }.distinctUntilChanged()
+
+    /** The user is looking at the app. */
+    val inFront = MutableStateFlow(false)
+    val announcer = Announcer(db, board, inFront)
 
     /** For work that goes on when its screen closes. */
     val scope: CoroutineScope = engine.scope
@@ -80,6 +91,8 @@ class Graph(
     suspend fun fetchInBackground() {
         engine.refreshInBackground()
         settings.setBackgroundFetchAt(System.currentTimeMillis())
+        // Before the work ends, because then Android may stop the app at any time.
+        announcer.update()
     }
 
     private fun sendAfter(wait: Long) {
@@ -112,7 +125,8 @@ fun createGraph(context: Context): Graph {
         contacts = PhoneContacts(app),
         context = app,
         check = AccountChecker(sockets, BuildConfig.VERSION_NAME),
-        online = online(app.getSystemService(ConnectivityManager::class.java)),
+        network = network(app.getSystemService(ConnectivityManager::class.java)),
+        board = AndroidNoticeBoard(app),
     ).also { it.startBackground(app) }
 }
 
@@ -121,19 +135,20 @@ private fun Graph.startBackground(app: Context) {
     scope.launch { outbox.sendDue() }
     scope.launch { engine.tidyUp() }
     scope.launch { keepFetching(app, db) }
+    scope.launch { announcer.run() }
 }
 
-private fun online(manager: ConnectivityManager): Flow<Boolean> = callbackFlow {
+private fun network(manager: ConnectivityManager): Flow<Long?> = callbackFlow {
     val callback = object : ConnectivityManager.NetworkCallback() {
         override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
-            trySend(capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET))
+            trySend(network.networkHandle.takeIf { capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) })
         }
 
         override fun onLost(network: Network) {
-            trySend(false)
+            trySend(null)
         }
     }
-    trySend(manager.activeNetwork != null)
+    trySend(manager.activeNetwork?.networkHandle)
     manager.registerDefaultNetworkCallback(callback)
     awaitClose { manager.unregisterNetworkCallback(callback) }
 }.distinctUntilChanged()

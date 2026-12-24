@@ -8,6 +8,8 @@ private const val CLOCK_TOLERANCE = 24 * 60 * 60 * 1000L
 
 /** The second rejection in a row is taken seriously: some servers reject a right password now and then. */
 private const val REJECTIONS = 2
+/** Other problems mostly pass by themselves: a train, a hotel, a server that restarts. */
+private const val SILENT_FOR = 24 * 60 * 60 * 1000L
 private const val REJECTED_PAUSE = 6 * 60 * 60 * 1000L
 
 /**
@@ -24,3 +26,10 @@ fun announcementKey(header: MessageHeader, uidValidity: Long?): String =
 /** Whether to fetch without the user having asked. Providers lock accounts after too many wrong passwords. */
 fun dueInBackground(problem: MailProblem?, failures: Int, triedAt: Long?, now: Long): Boolean =
     problem != MailProblem.SIGN_IN || failures < REJECTIONS || triedAt == null || now - triedAt !in 0 until REJECTED_PAUSE
+
+/** Whether the user must know, even if the app is closed. [inboxFetchedAt]: when the last fetch went well. */
+fun shouldTell(problem: MailProblem?, failures: Int, inboxFetchedAt: Long?, now: Long): Boolean = when (problem) {
+    null -> false
+    MailProblem.SIGN_IN -> failures >= REJECTIONS
+    else -> inboxFetchedAt != null && now - inboxFetchedAt > SILENT_FOR
+}

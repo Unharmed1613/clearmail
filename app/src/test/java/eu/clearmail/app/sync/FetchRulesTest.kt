@@ -62,4 +62,18 @@ class FetchRulesTest {
 
     @Test
     fun aClockThatWasSetBackDoesNotStopTheTrying() = assertTrue(due(MailProblem.SIGN_IN, 9, NOW + HOUR))
+
+    @Test
+    fun theUserLearnsOfARejectedPasswordAfterTheSecondTime() {
+        assertFalse(shouldTell(MailProblem.SIGN_IN, 1, NOW, NOW))
+        assertTrue(shouldTell(MailProblem.SIGN_IN, 2, NOW, NOW))
+    }
+
+    @Test
+    fun otherProblemsAreToldAfterADayWithoutAFetch() {
+        assertFalse(shouldTell(MailProblem.NO_CONNECTION, 90, NOW - 24 * HOUR, NOW))
+        assertTrue(shouldTell(MailProblem.NO_CONNECTION, 1, NOW - 24 * HOUR - 1, NOW))
+        assertFalse(shouldTell(MailProblem.SERVER, 90, null, NOW))
+        assertFalse(shouldTell(null, 0, 0, NOW))
+    }
 }

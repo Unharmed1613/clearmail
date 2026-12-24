@@ -42,6 +42,15 @@ interface AccountDao {
     )
     suspend fun noteResult(id: Long, problem: MailProblem?, at: Long)
 
+    @Query("UPDATE accounts SET problemTold = 1 WHERE id = :id")
+    suspend fun setProblemTold(id: Long)
+
+    @Query("UPDATE accounts SET push = :on, pushRefused = 0 WHERE id = :id")
+    suspend fun setPush(id: Long, on: Boolean)
+
+    @Query("UPDATE accounts SET pushRefused = 1 WHERE id = :id")
+    suspend fun setPushRefused(id: Long)
+
     @Query("UPDATE accounts SET signature = :signature WHERE id = :id")
     suspend fun setSignature(id: Long, signature: String)
 

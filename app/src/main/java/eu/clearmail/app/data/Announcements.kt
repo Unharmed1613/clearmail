@@ -72,6 +72,9 @@ interface AnnouncementDao {
     @Query("UPDATE announcements SET state = 'DONE' WHERE messageId IN (:messageIds)")
     suspend fun setDone(messageIds: List<Long>)
 
+    @Query("UPDATE announcements SET state = 'DONE' WHERE accountId = :accountId AND state != 'DONE'")
+    suspend fun accountDone(accountId: Long)
+
     @Query("UPDATE announcements SET state = 'DONE' WHERE state != 'DONE'")
     suspend fun allDone()
 

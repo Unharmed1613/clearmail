@@ -17,6 +17,7 @@ import eu.clearmail.app.data.testDb
 import eu.clearmail.app.mail.Account
 import eu.clearmail.app.mail.Security
 import eu.clearmail.app.mail.ServerConfig
+import eu.clearmail.app.notify.FakeNoticeBoard
 import eu.clearmail.app.setup.AccountCheck
 import eu.clearmail.app.setup.CheckResult
 import eu.clearmail.app.setup.Lookup
@@ -33,6 +34,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 
 /** The real screens on an empty database and invented servers. What the installed app has stored is not touched. */
@@ -53,8 +55,9 @@ class TestApp {
     var check = AccountCheck { _, _, _ -> CheckResult(null, false, null) }
     var contacts = ContactSearch { emptyList() }
     val sender = FakeMailSender()
+    val board = FakeNoticeBoard()
     val engine = SyncEngine(db, files, outgoingFiles, credentials, servers)
-    val graph = Graph(db, files, outgoingFiles, credentials, settings, engine, { lookup(it) }, { i, o, p -> check.check(i, o, p) }, sender, { contacts.find(it) }, context, online)
+    val graph = Graph(db, files, outgoingFiles, credentials, settings, engine, { lookup(it) }, { i, o, p -> check.check(i, o, p) }, sender, { contacts.find(it) }, context, online.map { if (it) 1L else null }, board)
 
     init {
         // Work of the tests must not end up in the real queue of the installed app.
