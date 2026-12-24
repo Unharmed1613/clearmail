@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import eu.clearmail.app.ui.ClearMailScreens
+import kotlinx.coroutines.launch
 import eu.clearmail.app.ui.theme.ClearMailTheme
 
 class MainActivity : ComponentActivity() {
@@ -31,7 +32,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        (application as App).graph.inFront.value = true
+        val graph = (application as App).graph
+        graph.inFront.value = true
+        // Android may have ended it, and now it certainly allows it again.
+        graph.scope.launch { graph.startPush() }
     }
 
     /** What waits a few seconds for more is sent before Android may end the app. */

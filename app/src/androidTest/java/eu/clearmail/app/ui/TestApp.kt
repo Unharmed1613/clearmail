@@ -18,6 +18,8 @@ import eu.clearmail.app.mail.Account
 import eu.clearmail.app.mail.Security
 import eu.clearmail.app.mail.ServerConfig
 import eu.clearmail.app.notify.FakeNoticeBoard
+import eu.clearmail.app.push.FakeLimits
+import eu.clearmail.app.push.FakePushHost
 import eu.clearmail.app.setup.AccountCheck
 import eu.clearmail.app.setup.CheckResult
 import eu.clearmail.app.setup.Lookup
@@ -27,6 +29,7 @@ import eu.clearmail.app.sync.FakeMailSender
 import eu.clearmail.app.sync.FakeServers
 import eu.clearmail.app.sync.SyncEngine
 import java.io.File
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -56,8 +59,13 @@ class TestApp {
     var contacts = ContactSearch { emptyList() }
     val sender = FakeMailSender()
     val board = FakeNoticeBoard()
+    val pushHost = FakePushHost()
+    val limits = FakeLimits()
+
+    /** So often the app wanted push to run. A test that needs it runs it. */
+    val pushStarts = AtomicInteger()
     val engine = SyncEngine(db, files, outgoingFiles, credentials, servers)
-    val graph = Graph(db, files, outgoingFiles, credentials, settings, engine, { lookup(it) }, { i, o, p -> check.check(i, o, p) }, sender, { contacts.find(it) }, context, online.map { if (it) 1L else null }, board)
+    val graph = Graph(db, files, outgoingFiles, credentials, settings, engine, { lookup(it) }, { i, o, p -> check.check(i, o, p) }, sender, { contacts.find(it) }, context, online.map { if (it) 1L else null }, board, pushHost, limits, { pushStarts.incrementAndGet(); true })
 
     init {
         // Work of the tests must not end up in the real queue of the installed app.

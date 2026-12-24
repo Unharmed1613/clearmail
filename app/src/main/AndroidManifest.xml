@@ -7,6 +7,8 @@
     <!-- Asked for only when the user wants contacts among the suggestions. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
 
+    <!-- Only for push, which the user turns on for an account. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <!-- Asked for once an account is set up. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
@@ -47,6 +49,19 @@
         </activity>
 
         <receiver android:name=".notify.NoticeReceiver" android:exported="false" />
+
+        <!-- Google reads the text of the property when it reviews the app. -->
+        <service android:name=".push.PushService" android:exported="false" android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps an IMAP IDLE connection to the mail server the user has entered, so that new mail is announced at once. Off by default, turned on by the user for each account. There is no server of ours that could send push messages." />
+        </service>
+        <receiver android:name=".push.PushStarter" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <provider
             android:name="androidx.core.content.FileProvider"

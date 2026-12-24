@@ -25,9 +25,15 @@ import eu.clearmail.app.mail.ImapMailServerFactory
 import eu.clearmail.app.mail.MailSender
 import eu.clearmail.app.mail.SmtpMailSender
 import eu.clearmail.app.mail.TlsSocketFactory
+import eu.clearmail.app.mail.PushHost
 import eu.clearmail.app.notify.AndroidNoticeBoard
 import eu.clearmail.app.notify.Announcer
 import eu.clearmail.app.notify.NoticeBoard
+import eu.clearmail.app.push.AndroidLimits
+import eu.clearmail.app.push.PhoneLimits
+import eu.clearmail.app.push.PhonePushHost
+import eu.clearmail.app.push.Push
+import eu.clearmail.app.push.startPush
 import eu.clearmail.app.setup.AccountCheck
 import eu.clearmail.app.setup.AccountChecker
 import eu.clearmail.app.setup.Autoconfig
@@ -66,6 +72,10 @@ class Graph(
     /** The network the phone uses. Null: none at all. */
     val network: Flow<Long?>,
     val board: NoticeBoard,
+    pushHost: PushHost,
+    val limits: PhoneLimits,
+    /** Begins to wait for new messages if an account wants that. False: Android does not allow it now. */
+    val startPush: suspend () -> Boolean,
 ) {
     val online: Flow<Boolean> = network.map { it != null }.distinctUntilChanged()
 
@@ -75,6 +85,7 @@ class Graph(
 
     /** For work that goes on when its screen closes. */
     val scope: CoroutineScope = engine.scope
+    val push = Push(db, engine, network, pushHost)
     val moves = engine.moves
     val serverSearch = ServerSearch(db, engine)
 
@@ -93,6 +104,8 @@ class Graph(
         settings.setBackgroundFetchAt(System.currentTimeMillis())
         // Before the work ends, because then Android may stop the app at any time.
         announcer.update()
+        startPush()
+        push.retryNow()
     }
 
     private fun sendAfter(wait: Long) {
@@ -127,6 +140,9 @@ fun createGraph(context: Context): Graph {
         check = AccountChecker(sockets, BuildConfig.VERSION_NAME),
         network = network(app.getSystemService(ConnectivityManager::class.java)),
         board = AndroidNoticeBoard(app),
+        pushHost = PhonePushHost(app),
+        limits = AndroidLimits(app),
+        startPush = { startPush(app) },
     ).also { it.startBackground(app) }
 }
 
@@ -136,6 +152,11 @@ private fun Graph.startBackground(app: Context) {
     scope.launch { engine.tidyUp() }
     scope.launch { keepFetching(app, db) }
     scope.launch { announcer.run() }
+    // Also when push is turned on. It ends by itself when no account uses it any more.
+    scope.launch {
+        db.accounts().observeAll().map { accounts -> accounts.filter { it.push && !it.pushRefused }.map { it.id } }.distinctUntilChanged()
+            .collect { if (it.isNotEmpty()) startPush() }
+    }
 }
 
 private fun network(manager: ConnectivityManager): Flow<Long?> = callbackFlow {
