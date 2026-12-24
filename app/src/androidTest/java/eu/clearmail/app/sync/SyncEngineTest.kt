@@ -565,4 +565,29 @@ class SyncEngineTest {
         engine.sendChanges()
         assertTrue(servers.of(A).inbox.single().flags.seen)
     }
+
+    @Test
+    fun theUsersOwnRepliesBelongToTheConversation() = test {
+        val a = add(A)
+        val box = servers.of(A)
+        box.folders["Sent"] = mutableListOf(FakeMessage(9, messageId = "<reply@x>", inReplyTo = "<first@x>"))
+        box.kinds["Sent"] = FolderKind.SENT
+        box.inbox += listOf(FakeMessage(1, messageId = "<first@x>"), FakeMessage(2, messageId = "<other@x>"))
+
+        engine.refreshInbox(a)
+
+        val conversations = db.messages().allIds().map { db.messages().get(it)!! }.groupBy({ it.conversationId }, { it.uid })
+        assertEquals(setOf(setOf(1L, 9L), setOf(2L)), conversations.values.map { it.toSet() }.toSet())
+        assertTrue(box.log.none { it.startsWith("body Sent") })
+    }
+
+    @Test
+    fun aProblemWithTheSentFolderDoesNotStopTheFetch() = test {
+        val a = add(A)
+        servers.of(A).inbox += FakeMessage(1)
+        servers.of(A).before = { if (it.startsWith("window Sent")) throw MailException(MailProblem.SERVER) }
+        engine.refreshInbox(a)
+        assertNull(problem(a))
+        assertEquals(1, shared().size)
+    }
 }

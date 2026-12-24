@@ -5,8 +5,9 @@ import androidx.room.RoomDatabase
 
 @Database(
     entities = [AccountEntity::class, FolderEntity::class, MessageEntity::class, AttachmentEntity::class, PendingChange::class,
-        IdentityEntity::class, OutgoingEntity::class, OutgoingAttachmentEntity::class, StaleDraft::class, Correspondent::class],
-    version = 2,
+        IdentityEntity::class, OutgoingEntity::class, OutgoingAttachmentEntity::class, StaleDraft::class, Correspondent::class,
+        ConversationEntity::class, ConversationRef::class, PendingMove::class, MessageText::class],
+    version = 3,
 )
 abstract class MailDb : RoomDatabase() {
     abstract fun accounts(): AccountDao
@@ -17,4 +18,6 @@ abstract class MailDb : RoomDatabase() {
     abstract fun identities(): IdentityDao
     abstract fun correspondents(): CorrespondentDao
     abstract fun suggestions(): SuggestionDao
+    abstract fun conversations(): ConversationDao
+    abstract fun moves(): MoveDao
 }

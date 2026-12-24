@@ -51,7 +51,7 @@ data class FolderEntity(
 @Entity(
     tableName = "messages",
     foreignKeys = [ForeignKey(FolderEntity::class, ["id"], ["folderId"], onDelete = ForeignKey.CASCADE)],
-    indices = [Index("folderId", "uid", unique = true), Index("receivedAt")],
+    indices = [Index("folderId", "uid", unique = true), Index("receivedAt"), Index("conversationId")],
 )
 data class MessageEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -76,6 +76,10 @@ data class MessageEntity(
     val hasAttachments: Boolean = false,
     val bodyLoaded: Boolean = false,
     @ColumnInfo(defaultValue = "") val bccList: String = "",
+    /** Null: not linked yet. */
+    val conversationId: Long? = null,
+    /** When a search on the server brought it. It lies outside the part of the folder that is kept in step; null for all others. */
+    val foundAt: Long? = null,
 ) {
     override fun toString() = "MessageEntity($id)"
 }

@@ -55,3 +55,34 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
         db.execSQL("INSERT INTO `identities` (`accountId`, `name`, `address`, `position`) SELECT `id`, '', `email`, 0 FROM `accounts`")
     }
 }
+
+/** Stage 3: conversations, moving and searching. The statements are those of app/schemas/.../3.json. */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `messages` ADD COLUMN `conversationId` INTEGER")
+        db.execSQL("ALTER TABLE `messages` ADD COLUMN `foundAt` INTEGER")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_messages_conversationId` ON `messages` (`conversationId`)")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `conversations` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `accountId` INTEGER NOT " +
+                "NULL, FOREIGN KEY(`accountId`) REFERENCES `accounts`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_conversations_accountId` ON `conversations` (`accountId`)")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `conversation_refs` (`accountId` INTEGER NOT NULL, `ref` TEXT NOT NULL, `conversationId` " +
+                "INTEGER NOT NULL, PRIMARY KEY(`accountId`, `ref`), FOREIGN KEY(`conversationId`) REFERENCES `conversations`(`id`) " +
+                "ON UPDATE NO ACTION ON DELETE CASCADE )",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_conversation_refs_conversationId` ON `conversation_refs` (`conversationId`)")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `pending_moves` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `messageId` INTEGER NOT " +
+                "NULL, `targetFolderId` INTEGER, FOREIGN KEY(`messageId`) REFERENCES `messages`(`id`) ON UPDATE NO ACTION ON DELETE " +
+                "CASCADE , FOREIGN KEY(`targetFolderId`) REFERENCES `folders`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        )
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_pending_moves_messageId` ON `pending_moves` (`messageId`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_pending_moves_targetFolderId` ON `pending_moves` (`targetFolderId`)")
+        db.execSQL(
+            "CREATE VIRTUAL TABLE IF NOT EXISTS `message_text` USING FTS4(`subject` TEXT NOT NULL, `people` TEXT NOT NULL, `body` " +
+                "TEXT NOT NULL, tokenize=unicode61)",
+        )
+    }
+}

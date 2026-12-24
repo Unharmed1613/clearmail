@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import eu.clearmail.app.data.AccountEntity
 import eu.clearmail.app.data.AttachmentEntity
 import eu.clearmail.app.data.BodyFiles
+import eu.clearmail.app.data.ConversationLinks
 import eu.clearmail.app.data.CredentialStore
 import eu.clearmail.app.data.FIRST_WINDOW
 import eu.clearmail.app.data.FolderEntity
@@ -80,6 +81,7 @@ class SyncEngine(
     private val finishedFetches = ConcurrentHashMap<Long, Int>()
     private val folderListAt = ConcurrentHashMap<Long, Long>()
     private val storing = Mutex()
+    private val links = ConversationLinks(db)
 
     private val runningAccounts = MutableStateFlow<Set<Long>>(emptySet())
 
@@ -96,8 +98,14 @@ class SyncEngine(
         exclusively(accountId) {
             if (finishedFetches[accountId] != before) return@exclusively
             fetch(accountId) { server ->
-                val inbox = db.folders().ofAccount(accountId).firstOrNull { it.kind == FolderKind.INBOX }
-                if (inbox != null) syncFolder(server, inbox.id)
+                val folders = db.folders().ofAccount(accountId)
+                folders.firstOrNull { it.kind == FolderKind.INBOX }?.let { syncFolder(server, it.id) }
+                // The user's own replies are part of the conversations in the inbox.
+                try {
+                    folders.firstOrNull { it.kind == FolderKind.SENT }?.let { syncFolder(server, it.id) }
+                } catch (e: MailException) {
+                    if (!e.concernsMessages()) throw e
+                }
             }
             finishedFetches.merge(accountId, 1, Int::plus)
         }
@@ -231,6 +239,13 @@ class SyncEngine(
         deletingFiles { db.messages().idsOfAccount(accountId).also { db.accounts().delete(accountId) } }
         withContext(Dispatchers.IO) { outgoing.forEach(outgoingFiles::delete) }
         credentials.remove(accountId)
+    }
+
+    /** At the start of the app. */
+    suspend fun tidyUp() {
+        removeStrayFiles()
+        links.linkStored()
+        links.removeEmpty()
     }
 
     /** Removes files whose message is gone, left when Android ended the app in between. */
@@ -398,7 +413,8 @@ class SyncEngine(
 
         val stale = db.outgoing().staleUids(folderId).toSet()
         for (block in plan.fetch.filter { it !in stale }.chunked(HEADER_BLOCK)) {
-            db.messages().insert(server.headers(folder.serverId, block).map { it.toEntity(folderId) })
+            val headers = server.headers(folder.serverId, block)
+            db.withTransaction { links.link(db.messages().insert(headers.map { it.toEntity(folderId) }).filter { it != -1L }) }
         }
         db.folders().setFetched(folderId, window.complete, clock())
 

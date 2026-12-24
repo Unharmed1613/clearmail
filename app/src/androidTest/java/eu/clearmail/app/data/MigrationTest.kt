@@ -1,8 +1,10 @@
 package eu.clearmail.app.data
 
+import androidx.room.Room
 import androidx.room.testing.MigrationTestHelper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -36,6 +38,53 @@ class MigrationTest {
                 listOf("1||a@example.org|0", "2||b@example.org|0"),
                 rows("SELECT accountId, name, address, position FROM identities ORDER BY accountId"),
             )
+        }
+    }
+
+    @Test
+    fun fromStage2() {
+        helper.createDatabase(NAME, 2).use { db ->
+            db.execSQL("INSERT INTO accounts VALUES (1, 'a@example.org', 0, NULL, 'Regards', 'imap', 993, 'TLS', 'u', 'smtp', 465, 'TLS', 'u')")
+            db.execSQL("INSERT INTO identities VALUES (1, 1, 'Max', 'a@example.org', 0)")
+            db.execSQL("INSERT INTO folders VALUES (5, 1, 'INBOX', 'INBOX', 'INBOX', 7, 200, 1, 3)")
+            for (uid in 1..250) {
+                // Every two reply to one another.
+                val reference = if (uid % 2 == 0) "'<${uid - 1}@x>'" else "NULL"
+                db.execSQL(
+                    "INSERT INTO messages (id, folderId, uid, messageIdHeader, inReplyTo, subject, toList, ccList, replyTo, receivedAt, size, seen, " +
+                        "flagged, answered, hasAttachments, bodyLoaded) VALUES ($uid, 5, $uid, '<$uid@x>', $reference, 'S', '', '', '', $uid, 1, 0, 0, 0, 0, 0)",
+                )
+            }
+            for ((id, state) in listOf(1 to "DRAFT", 2 to "WAITING")) {
+                db.execSQL(
+                    "INSERT INTO outgoing (id, accountId, state, kind, toList, ccList, bccList, subject, text, changedAt, uploaded) " +
+                        "VALUES ($id, 1, '$state', 'NEW', '', '', '', 'Kept', 'Text', 1, 0)",
+                )
+            }
+        }
+        helper.runMigrationsAndValidate(NAME, 3, true, MIGRATION_2_3).close()
+
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = Room.databaseBuilder(context, MailDb::class.java, NAME).build()
+        try {
+            runBlocking {
+                assertEquals("Regards", db.accounts().get(1)!!.signature)
+                assertEquals(setOf(1L, 2L), db.outgoing().allIds().toSet())
+                assertEquals(250, db.messages().allIds().size)
+                suspend fun conversations() = db.messages().allIds().map { db.messages().get(it)!!.conversationId }
+
+                // As when Android ends the app after the first block.
+                val links = ConversationLinks(db)
+                links.link(db.conversations().unlinkedAfter(0, 100))
+                assertEquals(150, conversations().count { it == null })
+
+                links.linkStored()
+                assertEquals(0, conversations().count { it == null })
+                assertEquals(125, conversations().toSet().size)
+            }
+        } finally {
+            db.close()
+            context.deleteDatabase(NAME)
         }
     }
 }

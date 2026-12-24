@@ -153,7 +153,7 @@ class ListScreenTest {
         await(app.text(R.string.no_messages))
         scenario.recreate()
         await(app.text(R.string.no_messages))
-        assertEquals(1, app.servers.of(A).log.count { it.startsWith("window") })
+        assertEquals(1, app.servers.of(A).log.count { it.startsWith("window INBOX") })
     }
 
     @Test

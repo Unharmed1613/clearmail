@@ -17,9 +17,10 @@ fun accountRow(email: String) = AccountEntity(
 fun folderRow(accountId: Long, kind: FolderKind = FolderKind.INBOX, serverId: String = kind.name) =
     FolderEntity(accountId = accountId, serverId = serverId, name = serverId, kind = kind)
 
-fun messageRow(folderId: Long, uid: Long, receivedAt: Long = uid, subject: String? = "Subject $uid", seen: Boolean = false) =
+fun messageRow(folderId: Long, uid: Long, receivedAt: Long = uid, subject: String? = "Subject $uid", seen: Boolean = false,
+    messageId: String? = "<$uid@example.org>", references: String? = null) =
     MessageEntity(
-        folderId = folderId, uid = uid, messageIdHeader = "<$uid@example.org>", inReplyTo = null, referencesHeader = null,
+        folderId = folderId, uid = uid, messageIdHeader = messageId, inReplyTo = null, referencesHeader = references,
         subject = subject, fromName = "Anna Berg", fromAddress = "anna@example.org", toList = "max@example.org", ccList = "",
         replyTo = "", sentAt = receivedAt, receivedAt = receivedAt, size = 1000, seen = seen, flagged = false, answered = false,
     )

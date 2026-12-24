@@ -31,7 +31,7 @@ class FakeMessage(
     val fromName: String? = "Anna Berg",
     val fromAddress: String? = "anna@example.org",
     val receivedAt: Long = uid,
-    val messageId: String = "<$uid@example.org>",
+    val messageId: String? = "<$uid@example.org>",
     val to: String = "max@example.org",
     val cc: String = "",
     val bcc: String = "",
@@ -39,6 +39,8 @@ class FakeMessage(
     /** What was in the files of [attachments], by section. */
     val content: Map<String, ByteArray> = emptyMap(),
     val draft: Boolean = false,
+    val inReplyTo: String? = null,
+    val references: String? = null,
 )
 
 /** What one account looks like on its server. */
@@ -108,7 +110,7 @@ private class FakeMailServer(private val mailbox: FakeMailbox) : MailServer {
         request("headers $folder $uids")
         return messages(folder).filter { it.uid in uids }.map {
             MessageHeader(
-                it.uid, it.messageId, null, null, it.subject, it.fromName, it.fromAddress, it.to, it.cc, it.bcc, it.replyTo,
+                it.uid, it.messageId, it.inReplyTo, it.references, it.subject, it.fromName, it.fromAddress, it.to, it.cc, it.bcc, it.replyTo,
                 it.receivedAt, it.receivedAt, it.size, it.flags,
             )
         }
