@@ -55,6 +55,7 @@ import kotlinx.coroutines.withContext
 private const val FOLDER_LIST_AGE = 24 * 60 * 60 * 1000L
 private const val HEADER_BLOCK = 50
 private const val INDEX_BLOCK = 100
+private const val KEEP_FOUND = 30 * 24 * 60 * 60 * 1000L
 private const val SEND_AFTER = 4_000L
 private const val PRELOAD_MESSAGES = 50
 private const val PRELOAD_SIZE = 256 * 1024
@@ -272,6 +273,7 @@ class SyncEngine(
 
     /** At the start of the app. */
     suspend fun tidyUp() {
+        deletingFiles { db.messages().foundBefore(clock() - KEEP_FOUND).onEach { db.messages().delete(it) } }
         removeStrayFiles()
         links.linkStored()
         links.removeEmpty()
@@ -437,7 +439,7 @@ class SyncEngine(
         false
     }
 
-    private suspend fun syncFolder(server: MailServer, folderId: Long) {
+    internal suspend fun syncFolder(server: MailServer, folderId: Long) {
         val folder = db.folders().get(folderId) ?: return
         val window = server.window(folder.serverId, folder.messageLimit)
 
@@ -454,6 +456,7 @@ class SyncEngine(
             for ((uid, flags) in plan.flags) {
                 db.messages().setFlags(local.getValue(uid).id, flags.seen, flags.flagged, flags.answered)
             }
+            db.messages().setInStep(folderId, plan.lowest)
             if (window.uidValidity != null) db.folders().setUidValidity(folderId, window.uidValidity)
             delete.map { it.id }
         }
@@ -474,6 +477,12 @@ class SyncEngine(
         links.link(ids.filter { it != -1L })
         db.search().put(messages.zip(ids).filter { (_, id) -> id != -1L }.map { (message, id) -> message.copy(id = id).toText("") })
         return ids
+    }
+
+    /** Messages a search on the server has found, which the phone does not know yet. */
+    internal suspend fun storeFound(folderId: Long, headers: List<MessageHeader>) {
+        val at = clock()
+        db.withTransaction { insert(headers.map { it.toEntity(folderId).copy(foundAt = at) }) }
     }
 
     private suspend fun preload(server: MailServer, folder: FolderEntity) {

@@ -5,7 +5,11 @@ import eu.clearmail.app.mail.FolderWindow
 import eu.clearmail.app.mail.MessageFlag
 
 /** What has to happen on the phone so that a folder matches the server. All by uid. */
-data class SyncPlan(val reset: Boolean, val delete: Set<Long>, val fetch: List<Long>, val flags: Map<Long, Flags>)
+data class SyncPlan(
+    val reset: Boolean, val delete: Set<Long>, val fetch: List<Long>, val flags: Map<Long, Flags>,
+    /** From this uid on, the phone has the folder without gaps. */
+    val lowest: Long = Long.MIN_VALUE,
+)
 
 /** [pending]: flag changes the server does not have yet; they win. [SyncPlan.fetch] is newest first. */
 fun planSync(
@@ -33,5 +37,5 @@ fun planSync(
             if (merged != ours) put(uid, merged)
         }
     }
-    return SyncPlan(false, delete, (server.keys - local.keys).sortedDescending(), flags)
+    return SyncPlan(false, delete, (server.keys - local.keys).sortedDescending(), flags, lowest)
 }

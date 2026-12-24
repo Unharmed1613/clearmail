@@ -130,6 +130,11 @@
     <string name="clear_search">Clear search</string>
     <string name="nothing_found">No messages found.</string>
 
+    <string name="search_server">Search on the server</string>
+    <string name="searching_server">Searching on the server …</string>
+    <string name="more_on_server">More hits on the server. Search more precisely.</string>
+    <string name="searched_offline">Offline. Only the phone was searched.</string>
+
     <!-- Reading a message -->
     <string name="star">Star</string>
     <string name="unstar">Remove star</string>

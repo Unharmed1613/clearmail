@@ -30,6 +30,7 @@ import eu.clearmail.app.setup.Autoconfig
 import eu.clearmail.app.setup.Lookup
 import eu.clearmail.app.sync.Drafts
 import eu.clearmail.app.sync.Outbox
+import eu.clearmail.app.sync.ServerSearch
 import eu.clearmail.app.sync.SyncEngine
 import eu.clearmail.app.sync.scheduleSending
 import java.io.File
@@ -61,6 +62,7 @@ class Graph(
     /** For work that goes on when its screen closes. */
     val scope: CoroutineScope = engine.scope
     val moves = engine.moves
+    val serverSearch = ServerSearch(db, engine)
 
     val drafts = Drafts(db, outgoingFiles, engine)
     val draftMaker = DraftMaker(db, outgoingFiles, files, engine, context)

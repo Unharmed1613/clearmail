@@ -13,15 +13,18 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import eu.clearmail.app.R
 import eu.clearmail.app.data.FolderKind
+import eu.clearmail.app.mail.MailProblem
 import eu.clearmail.app.sync.FakeMessage
 import eu.clearmail.app.sync.MoveKind
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -113,6 +116,72 @@ class SearchScreenTest {
         type("harbour")
         await(app.text(R.string.inbox))
         compose.onAllNodesWithTag("hit").assertCountEquals(1)
+    }
+
+    private fun serverHits() = app.servers.of(A).log.count { it.startsWith("search") }
+
+    private fun oldMessage() {
+        app.addAccount(A)
+        repeat(210) { app.servers.of(A).inbox += FakeMessage(it + 1L, if (it == 2) "Harbour long ago" else "Subject ${it + 1}") }
+        fetch()
+    }
+
+    @Test
+    fun theServerIsAskedOnlyWhenToldTo() {
+        oldMessage()
+        openSearch()
+        type("harbour")
+        await(app.text(R.string.nothing_found))
+        assertEquals(0, serverHits())
+        compose.onNodeWithText(app.text(R.string.search_server)).performClick()
+        await("Harbour long ago")
+        awaitGone(app.text(R.string.searching_server))
+        compose.onAllNodesWithText(app.text(R.string.nothing_found)).assertCountEquals(0)
+        compose.onNodeWithText("Harbour long ago").performClick()
+        compose.waitUntilAtLeastOneExists(hasTestTag("open message"), 10_000)
+        back()
+        await("Harbour long ago")
+        back()
+        compose.waitUntilAtLeastOneExists(hasTestTag("menu"), 10_000)
+        compose.onAllNodesWithText("Harbour long ago").assertCountEquals(0)
+    }
+
+    @Test
+    fun theSearchKeyAsksTheServerAndNewInputStopsIt() {
+        oldMessage()
+        openSearch()
+        type("harbour")
+        await(app.text(R.string.nothing_found))
+        app.servers.of(A).before = { if (it.startsWith("search")) kotlinx.coroutines.awaitCancellation() }
+        compose.onNodeWithTag("search text").performImeAction()
+        await(app.text(R.string.searching_server))
+        type("harbours")
+        awaitGone(app.text(R.string.searching_server))
+        app.servers.of(A).before = {}
+        await(app.text(R.string.search_server))
+        assertEquals(1, serverHits())
+        runBlocking { kotlinx.coroutines.withTimeout(5_000) { app.engine.refreshInboxes() } } // the account is free again
+    }
+
+    @Test
+    fun problemsAreNamedByAccount() {
+        app.addAccount(A)
+        fetch()
+        openSearch()
+        type("harbour")
+        await(app.text(R.string.search_server))
+        app.servers.of(A).failWith(MailProblem.NO_CONNECTION)
+        compose.onNodeWithText(app.text(R.string.search_server)).performClick()
+        await(app.text(R.string.problem_of_account, A, app.text(R.string.problem_no_connection)))
+        app.servers.of(A).failWith(null)
+        app.servers.of(A).inbox += FakeMessage(1, "Harbour")
+        compose.onNodeWithText(app.text(R.string.try_again)).performClick()
+        await("Harbour")
+        awaitGone(app.text(R.string.problem_no_connection))
+        app.online.value = false
+        type("harb")
+        await(app.text(R.string.searched_offline))
+        compose.onAllNodesWithText(app.text(R.string.search_server)).assertCountEquals(0)
     }
 
     @Test

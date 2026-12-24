@@ -182,6 +182,17 @@ interface MessageDao {
     @Query("DELETE FROM messages WHERE id = :id")
     suspend fun delete(id: Long)
 
+    /** What a search has found belongs to the list as soon as the part of the folder that is kept in step reaches down to it. */
+    @Query("UPDATE messages SET foundAt = NULL WHERE folderId = :folderId AND uid >= :lowest AND foundAt IS NOT NULL")
+    suspend fun setInStep(folderId: Long, lowest: Long)
+
+    /** Found by a search on the server before [time], with nothing of the user's waiting. */
+    @Query(
+        """SELECT id FROM messages m WHERE foundAt < :time AND NOT EXISTS (SELECT 1 FROM pending_changes WHERE messageId = m.id)
+           AND NOT EXISTS (SELECT 1 FROM pending_moves WHERE messageId = m.id)""",
+    )
+    suspend fun foundBefore(time: Long): List<Long>
+
     /** Where the server has put it. */
     @Query("UPDATE messages SET folderId = :folderId, uid = :uid, foundAt = NULL WHERE id = :id")
     suspend fun setPlace(id: Long, folderId: Long, uid: Long)

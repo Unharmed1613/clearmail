@@ -32,13 +32,19 @@ class SyncPlanTest {
     fun theNewestDeletedOnTheServer() = assertEquals(setOf(12L), plan(window(10, 11, complete = false)).delete)
 
     @Test
-    fun outsideTheWindowNothingIsDeleted() = assertEquals(nothing, plan(window(11, 12, complete = false)))
+    fun outsideTheWindowNothingIsDeleted() = assertEquals(nothing.copy(lowest = 11), plan(window(11, 12, complete = false)))
 
     @Test
     fun emptied() = assertEquals(setOf(10L, 11L, 12L), plan(window()).delete)
 
     @Test
-    fun emptyButNotComplete() = assertEquals(nothing, plan(window(complete = false)))
+    fun emptyButNotComplete() = assertEquals(nothing.copy(lowest = Long.MAX_VALUE), plan(window(complete = false)))
+
+    @Test
+    fun theWindowReachesFromItsLowestUidOrToTheEnd() {
+        assertEquals(12L, plan(window(12, 13, complete = false)).lowest)
+        assertEquals(Long.MIN_VALUE, plan(window(12, 13)).lowest)
+    }
 
     @Test
     fun readElsewhere() = assertEquals(nothing.copy(flags = mapOf(11L to READ)), plan(window(10, 11, 12, changed = mapOf(11L to READ))))

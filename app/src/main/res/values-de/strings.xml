@@ -129,6 +129,11 @@
     <string name="clear_search">Suche leeren</string>
     <string name="nothing_found">Keine Mails gefunden.</string>
 
+    <string name="search_server">Auf dem Server suchen</string>
+    <string name="searching_server">Suche auf dem Server …</string>
+    <string name="more_on_server">Mehr Treffer auf dem Server. Suche genauer.</string>
+    <string name="searched_offline">Offline. Gesucht wurde nur auf dem Handy.</string>
+
     <!-- Reading a message -->
     <string name="star">Markieren</string>
     <string name="unstar">Markierung entfernen</string>
