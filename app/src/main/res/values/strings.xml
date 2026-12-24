@@ -259,7 +259,7 @@
     <string name="remove">Remove</string>
     <string name="version">Version %1$s</string>
     <string name="your_data">Your data</string>
-    <string name="your_data_text">clearmail connects only to the mail servers you enter, to your domain when you set up an account, and to image addresses when you load images. It sends only what you send with “Send”, never read receipts. Your contacts are searched only if you allow it and are not stored. Messages are stored on the phone and are not backed up to Google. On a new phone you set up your accounts again.</string>
+    <string name="your_data_text">clearmail connects only to the mail servers you enter, to your domain when you set up an account, and to image addresses when you load images. It sends only what you send with “Send”, never read receipts. What you search for goes to your mail servers only when you touch “Search on the server”, and it is not kept. Your contacts are searched only if you allow it and are not stored. Messages are stored on the phone and are not backed up to Google. On a new phone you set up your accounts again.</string>
     <string name="source_visible">Source code open to view, not open source</string>
     <string name="licenses">Licenses</string>
     <string name="swipe">Swiping</string>

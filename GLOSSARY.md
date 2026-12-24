@@ -53,8 +53,16 @@ Keeping a connection open so that the server announces new **Messages** at once.
 _Avoid_: notification (that is what the user sees), fetch
 
 **Pending change**:
-Something the user did to a **Message** on the phone, such as marking it as read, that the server does not know yet. It is sent as soon as there is a connection.
+Something the user did to a **Message** on the phone, such as marking it as read, archiving or deleting it, that the server does not know yet. It is sent as soon as there is a connection.
 _Avoid_: outbox (that holds messages), dirty flag
+
+**Search**:
+Looking for **Messages** in all **Accounts**: on the phone while the user types, on the mail servers only when the user asks for it.
+_Avoid_: filter, query
+
+**Found message**:
+A **Message** that only a **Search** on the server has brought to the phone. It lies outside the part of its **Folder** the phone keeps in step, so the list of the folder does not show it.
+_Avoid_: old message, cached message
 
 **Remote content**:
 Images and other parts of a **Message** that would be loaded from the internet. clearmail loads them only on request.

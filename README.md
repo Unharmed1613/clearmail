@@ -10,6 +10,9 @@ A plain email client for Android with several accounts. It talks only to the ser
 - HTML mail without JavaScript, remote images only when you ask for them, light mail shown in dark colors
 - Links show their real target, warn about deception and lose their tracking parameters
 - Attachments can be opened, saved and shared
+- Conversations: messages that reply to one another are one row in the list and one screen to read, with your own replies
+- Swipe to archive or delete, select several messages, and undo; what a swipe does is up to you
+- Search on the phone while you type, and on your mail servers when you ask for it
 - Write, reply and forward as plain text, also offline: an outbox sends each message once, even when the app is closed
 - Undo sending, drafts on the phone and the server, several sender addresses and a signature per account
 - Suggestions from earlier mail and, only if you allow it, from the phone's contacts
@@ -18,7 +21,6 @@ A plain email client for Android with several accounts. It talks only to the ser
 
 Still planned for version 1.0:
 
-- Archiving, deleting, conversations, and search on the phone and on the server
 - Regular fetching, or push over IMAP IDLE for the accounts you choose
 - Optional writing help from an AI provider of your choice, with your own API key
 

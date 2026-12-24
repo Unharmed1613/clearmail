@@ -258,7 +258,7 @@
     <string name="remove">Entfernen</string>
     <string name="version">Version %1$s</string>
     <string name="your_data">Deine Daten</string>
-    <string name="your_data_text">clearmail verbindet sich nur mit den Mailservern, die du einträgst, bei der Einrichtung mit deiner Domain und mit Bildadressen, wenn du Bilder lädst. Gesendet wird nur, was du mit „Senden“ abschickst, nie eine Lesebestätigung. Deine Kontakte durchsucht die App nur mit deiner Erlaubnis und speichert sie nicht. Mails liegen auf dem Handy und werden nicht bei Google gesichert. Auf einem neuen Handy richtest du deine Konten neu ein.</string>
+    <string name="your_data_text">clearmail verbindet sich nur mit den Mailservern, die du einträgst, bei der Einrichtung mit deiner Domain und mit Bildadressen, wenn du Bilder lädst. Gesendet wird nur, was du mit „Senden“ abschickst, nie eine Lesebestätigung. Was du suchst, geht nur an deine Mailserver und nur, wenn du „Auf dem Server suchen“ antippst. Gespeichert wird es nicht. Deine Kontakte durchsucht die App nur mit deiner Erlaubnis und speichert sie nicht. Mails liegen auf dem Handy und werden nicht bei Google gesichert. Auf einem neuen Handy richtest du deine Konten neu ein.</string>
     <string name="source_visible">Quellcode einsehbar, nicht Open Source</string>
     <string name="licenses">Lizenzen</string>
     <string name="swipe">Wischen</string>
