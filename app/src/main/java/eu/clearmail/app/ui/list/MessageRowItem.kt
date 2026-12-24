@@ -38,12 +38,12 @@ import eu.clearmail.app.ui.theme.clearColors
 import java.text.NumberFormat
 
 /**
- * [account]: the address the message was sent to, where several accounts share a list. [own]: written by the user, so the recipients matter.
+ * [place]: the address the message was sent to, where several accounts share a list, or where a hit of the search lies. [own]: written by the user, so the recipients matter.
  * [onSelect]: by holding the row or by touching the initials. [selected] null: nothing is being selected.
  */
 @Composable
 fun MessageRowItem(
-    row: ConversationRow, time: String, account: String?, own: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier,
+    row: ConversationRow, time: String, place: String?, own: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier,
     onSelect: (() -> Unit)? = null, selected: Boolean? = null,
 ) {
     val res = LocalResources.current
@@ -90,8 +90,8 @@ fun MessageRowItem(
                 }
                 Text(time, Modifier.padding(start = 8.dp), color = clearColors.body, style = type.bodySmall, maxLines = 1)
             }
-            if (account != null) {
-                Text(account, color = clearColors.body, style = type.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (place != null) {
+                Text(place, color = clearColors.body, style = type.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(

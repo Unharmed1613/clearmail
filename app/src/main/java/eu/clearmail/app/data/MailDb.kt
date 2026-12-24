@@ -20,4 +20,5 @@ abstract class MailDb : RoomDatabase() {
     abstract fun suggestions(): SuggestionDao
     abstract fun conversations(): ConversationDao
     abstract fun moves(): MoveDao
+    abstract fun search(): SearchDao
 }

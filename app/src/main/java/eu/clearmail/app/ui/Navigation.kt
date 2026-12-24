@@ -27,6 +27,7 @@ import eu.clearmail.app.ui.conversation.ConversationScreen
 import eu.clearmail.app.ui.list.ListActions
 import eu.clearmail.app.ui.list.ListScreen
 import eu.clearmail.app.ui.outbox.OutboxScreen
+import eu.clearmail.app.ui.search.SearchScreen
 import eu.clearmail.app.ui.settings.AccountScreen
 import eu.clearmail.app.ui.settings.IdentitiesScreen
 import eu.clearmail.app.ui.settings.InfoScreen
@@ -37,6 +38,7 @@ import eu.clearmail.app.ui.setup.SetupScreen
 private const val SETUP = "setup"
 private const val LIST = "list"
 private const val CONVERSATION = "conversation"
+private const val SEARCH = "search"
 private const val SETTINGS = "settings"
 private const val ACCOUNT = "account"
 private const val INFO = "info"
@@ -91,6 +93,7 @@ fun ClearMailScreens(graph: Graph, shared: Intent? = null, onSharedTaken: () -> 
                     changePassword = { nav.navigate("$ACCOUNT/$it") },
                     addAccount = { nav.navigate(SETUP) },
                     settings = { nav.navigate(SETTINGS) },
+                    search = { nav.navigate(SEARCH) },
                     write = ::write,
                     outbox = { nav.navigate(OUTBOX) },
                     notOnPhone = { notices.show(R.string.not_on_phone) },
@@ -104,6 +107,9 @@ fun ClearMailScreens(graph: Graph, shared: Intent? = null, onSharedTaken: () -> 
                 graph, entry.arguments!!.getLong(ID), entry.arguments!!.getLong(FOLDER).takeIf { it != 0L }, notices.host,
                 onBack = { nav.popBackStack(CONVERSATION_ROUTE, inclusive = true) }, onWrite = ::write,
             )
+        }
+        composable(SEARCH) {
+            SearchScreen(graph, notices.host, onBack = { nav.popBackStack(SEARCH, inclusive = true) }, onOpen = { nav.navigate("$CONVERSATION/$it") })
         }
         composable("$COMPOSE/{$ID}", listOf(navArgument(ID) { type = NavType.LongType })) { entry ->
             val id = entry.arguments!!.getLong(ID)

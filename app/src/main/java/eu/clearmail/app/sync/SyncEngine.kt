@@ -15,6 +15,7 @@ import eu.clearmail.app.data.IdentityEntity
 import eu.clearmail.app.data.OutgoingFiles
 import eu.clearmail.app.data.PendingChange
 import eu.clearmail.app.data.PendingRow
+import eu.clearmail.app.data.toText
 import eu.clearmail.app.mail.Account
 import eu.clearmail.app.mail.AttachmentInfo
 import eu.clearmail.app.mail.Flags
@@ -53,6 +54,7 @@ import kotlinx.coroutines.withContext
 
 private const val FOLDER_LIST_AGE = 24 * 60 * 60 * 1000L
 private const val HEADER_BLOCK = 50
+private const val INDEX_BLOCK = 100
 private const val SEND_AFTER = 4_000L
 private const val PRELOAD_MESSAGES = 50
 private const val PRELOAD_SIZE = 256 * 1024
@@ -273,6 +275,23 @@ class SyncEngine(
         removeStrayFiles()
         links.linkStored()
         links.removeEmpty()
+        completeIndex()
+    }
+
+    /** Adds the messages from before there was a search and removes what has no message. */
+    private suspend fun completeIndex() {
+        db.search().strays().chunked(ID_BLOCK).forEach { db.search().delete(it) }
+        var last = 0L
+        while (true) {
+            val block = db.search().missingAfter(last, INDEX_BLOCK).ifEmpty { return }
+            val plain = withContext(Dispatchers.IO) { block.associateWith { id -> files.read(id)?.let { plainText(it.html, it.text) }.orEmpty() } }
+            db.withTransaction {
+                // Whatever was stored or deleted meanwhile is already right.
+                val missing = block.filter { !db.search().has(it) }.mapNotNull { db.messages().get(it) }
+                db.search().put(missing.map { it.toText(plain.getValue(it.id)) })
+            }
+            last = block.last()
+        }
     }
 
     /** Removes files whose message is gone, left when Android ended the app in between. */
@@ -442,11 +461,19 @@ class SyncEngine(
         val stale = db.outgoing().staleUids(folderId).toSet()
         for (block in plan.fetch.filter { it !in stale }.chunked(HEADER_BLOCK)) {
             val headers = server.headers(folder.serverId, block)
-            db.withTransaction { links.link(db.messages().insert(headers.map { it.toEntity(folderId) }).filter { it != -1L }) }
+            db.withTransaction { insert(headers.map { it.toEntity(folderId) }) }
         }
         db.folders().setFetched(folderId, window.complete, clock())
 
         if (folder.kind == FolderKind.INBOX) preload(server, folder.copy(uidValidity = window.uidValidity ?: folder.uidValidity))
+    }
+
+    /** Inside a transaction. Returns the ids; -1 for those that were there already. */
+    private suspend fun insert(messages: List<MessageEntity>): List<Long> {
+        val ids = db.messages().insert(messages)
+        links.link(ids.filter { it != -1L })
+        db.search().put(messages.zip(ids).filter { (_, id) -> id != -1L }.map { (message, id) -> message.copy(id = id).toText("") })
+        return ids
     }
 
     private suspend fun preload(server: MailServer, folder: FolderEntity) {
@@ -485,7 +512,8 @@ class SyncEngine(
                 throw toMailException(e).let { if (it.problem == MailProblem.NO_CONNECTION) MailException(MailProblem.NO_SPACE, cause = e) else it }
             }
         }
-        val preview = withContext(Dispatchers.Default) { previewOf(body.html, body.text) }
+        val plain = withContext(Dispatchers.Default) { plainText(body.html, body.text) }
+        val preview = withContext(Dispatchers.Default) { previewOf(plain) }
         val known = db.withTransaction {
             val message = db.messages().get(messageId) ?: return@withTransaction false
             if (!message.bodyLoaded || db.messages().attachments(messageId).size != attachments.size) {
@@ -493,6 +521,7 @@ class SyncEngine(
                 db.messages().insertAttachments(attachments)
             }
             db.messages().setBodyLoaded(messageId, preview, attachments.any { !it.inline })
+            db.search().put(listOf(message.toText(plain)))
             true
         }
         if (!known) {
@@ -527,9 +556,9 @@ class SyncEngine(
     }
 }
 
-/** [remove] deletes messages and returns their ids. Once they are gone, their files go too, even if the caller is cancelled. */
+/** [remove] deletes messages and returns their ids. They leave the search with them, and once they are gone, their files go too, even if the caller is cancelled. */
 internal suspend fun deletingFiles(db: MailDb, files: BodyFiles, remove: suspend () -> List<Long>) = withContext(NonCancellable) {
-    val removed = db.withTransaction { remove() }
+    val removed = db.withTransaction { remove().also { ids -> ids.chunked(ID_BLOCK).forEach { db.search().delete(it) } } }
     withContext(Dispatchers.IO) { files.delete(removed) }
 }
 

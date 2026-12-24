@@ -82,9 +82,14 @@ interface FolderDao {
 /** The folder a message is shown in: the one the user has moved it to, even if the server does not know yet. Deleted for good: none. */
 private const val SHOWN_FOLDER = "CASE WHEN p.id IS NULL THEN m.folderId ELSE p.targetFolderId END"
 
-private const val ROW = """SELECT m.id, f.accountId, f.id AS folderId, m.fromName, m.fromAddress, m.subject, m.preview, m.receivedAt,
-    m.seen, m.flagged, m.hasAttachments, m.toList, m.conversationId, m.messageIdHeader FROM messages m LEFT JOIN pending_moves p ON p.messageId = m.id
-    JOIN folders f ON f.id = $SHOWN_FOLDER"""
+/** Of a [MessageRow], from [SHOWN_MESSAGES]. */
+internal const val MESSAGE_COLUMNS = """m.id, f.accountId, f.id AS folderId, m.fromName, m.fromAddress, m.subject, m.preview, m.receivedAt,
+    m.seen, m.flagged, m.hasAttachments, m.toList, m.conversationId, m.messageIdHeader"""
+
+/** Messages m with the folder f they are shown in and the move p that waits. */
+internal const val SHOWN_MESSAGES = "messages m LEFT JOIN pending_moves p ON p.messageId = m.id JOIN folders f ON f.id = $SHOWN_FOLDER"
+
+private const val ROW = "SELECT $MESSAGE_COLUMNS FROM $SHOWN_MESSAGES"
 
 /** What a search on the server has brought stays out of the lists of its folder: between it and the others some are missing. */
 private const val LISTED = "(m.foundAt IS NULL OR p.id IS NOT NULL)"

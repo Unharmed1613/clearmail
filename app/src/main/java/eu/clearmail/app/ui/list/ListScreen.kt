@@ -89,6 +89,7 @@ class ListActions(
     val changePassword: (accountId: Long) -> Unit,
     val addAccount: () -> Unit,
     val settings: () -> Unit,
+    val search: () -> Unit,
     val write: (draftId: Long) -> Unit,
     val outbox: () -> Unit,
     /** The text of a draft could not be loaded. */
@@ -133,7 +134,7 @@ fun ListScreen(graph: Graph, snackbar: SnackbarHostState, actions: ListActions) 
         Scaffold(
             topBar = {
                 if (selected.isEmpty()) {
-                    TitleBar(state, { scope.launch { drawer.open() } }, model::refresh, actions.settings)
+                    TitleBar(state, { scope.launch { drawer.open() } }, model::refresh, actions.settings, actions.search)
                 } else {
                     SelectionBar(state, selected, { model.actOn(selected, it) }, model::selectAll, model::clearSelection)
                 }
@@ -158,7 +159,7 @@ fun ListScreen(graph: Graph, snackbar: SnackbarHostState, actions: ListActions) 
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TitleBar(state: ListState, onMenu: () -> Unit, onFetch: () -> Unit, onSettings: () -> Unit) {
+private fun TitleBar(state: ListState, onMenu: () -> Unit, onFetch: () -> Unit, onSettings: () -> Unit, onSearch: () -> Unit) {
     val res = LocalResources.current
     val folder = state.folder
     val title = when {
@@ -184,6 +185,7 @@ private fun TitleBar(state: ListState, onMenu: () -> Unit, onFetch: () -> Unit, 
             IconButton(onMenu, Modifier.testTag("menu")) { Icon(painterResource(R.drawable.ic_menu), stringResource(R.string.menu)) }
         },
         actions = {
+            IconButton(onSearch) { Icon(painterResource(R.drawable.ic_search), stringResource(R.string.search)) }
             IconButton({ open = true }) { Icon(painterResource(R.drawable.ic_more), stringResource(R.string.more)) }
             DropdownMenu(open, { open = false }) {
                 DropdownMenuItem({ Text(stringResource(R.string.fetch)) }, { open = false; onFetch() })

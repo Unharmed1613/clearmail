@@ -124,6 +124,12 @@
         <item quantity="other">%d messages have no suitable folder.</item>
     </plurals>
 
+    <!-- Searching -->
+    <string name="search">Search</string>
+    <string name="search_all">Search all accounts</string>
+    <string name="clear_search">Clear search</string>
+    <string name="nothing_found">No messages found.</string>
+
     <!-- Reading a message -->
     <string name="star">Star</string>
     <string name="unstar">Remove star</string>

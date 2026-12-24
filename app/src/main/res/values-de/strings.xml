@@ -123,6 +123,12 @@
         <item quantity="other">%d Mails haben keinen passenden Ordner.</item>
     </plurals>
 
+    <!-- Searching -->
+    <string name="search">Suchen</string>
+    <string name="search_all">Alle Konten durchsuchen</string>
+    <string name="clear_search">Suche leeren</string>
+    <string name="nothing_found">Keine Mails gefunden.</string>
+
     <!-- Reading a message -->
     <string name="star">Markieren</string>
     <string name="unstar">Markierung entfernen</string>
