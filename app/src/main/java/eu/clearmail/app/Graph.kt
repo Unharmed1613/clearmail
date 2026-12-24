@@ -34,8 +34,6 @@ import eu.clearmail.app.sync.SyncEngine
 import eu.clearmail.app.sync.scheduleSending
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -61,7 +59,8 @@ class Graph(
     val online: Flow<Boolean>,
 ) {
     /** For work that goes on when its screen closes. */
-    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    val scope: CoroutineScope = engine.scope
+    val moves = engine.moves
 
     val drafts = Drafts(db, outgoingFiles, engine)
     val draftMaker = DraftMaker(db, outgoingFiles, files, engine, context)

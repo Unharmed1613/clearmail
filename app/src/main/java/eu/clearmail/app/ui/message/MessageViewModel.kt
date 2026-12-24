@@ -169,7 +169,7 @@ class MessageViewModel(private val graph: Graph, private val messageId: Long, pr
     fun setFlag(flag: MessageFlag, value: Boolean) {
         graph.scope.launch {
             graph.engine.setFlag(setOf(messageId), flag, value)
-            graph.engine.sendChanges()
+            graph.engine.sendSoon()
         }
     }
 

@@ -29,6 +29,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** What waits a few seconds for more is sent before Android may end the app. */
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) (application as App).graph.engine.sendNow()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         shared = intent

@@ -91,7 +91,7 @@ class ConversationLinksTest {
     fun aMoveIsForgottenWithItsTarget() = runBlocking {
         val archive = db.folders().insert(folderRow(account, FolderKind.ARCHIVE))
         val message = store("<a@x>")
-        db.moves().put(PendingMove(messageId = message, targetFolderId = archive))
+        db.moves().put(listOf(PendingMove(messageId = message, targetFolderId = archive)))
         assertEquals(archive, db.moves().of(message)!!.targetFolderId)
         db.folders().delete(archive)
         assertNull(db.moves().of(message))

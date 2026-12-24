@@ -32,12 +32,15 @@ import java.io.File
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -50,13 +53,14 @@ import kotlinx.coroutines.withContext
 
 private const val FOLDER_LIST_AGE = 24 * 60 * 60 * 1000L
 private const val HEADER_BLOCK = 50
+private const val SEND_AFTER = 4_000L
 private const val PRELOAD_MESSAGES = 50
 private const val PRELOAD_SIZE = 256 * 1024
 private const val INLINE_IMAGES_SIZE = 5 * 1024 * 1024L
 
 /**
  * Keeps the phone in step with the servers. The interface shows only what is in [db] and [files]; this class changes both.
- * Changes of the user count at once and wait in the table of pending changes until the server has them.
+ * Changes of the user count at once and wait in the tables of pending changes and moves until the server has them.
  * No request to a server ever runs inside a database transaction.
  */
 class SyncEngine(
@@ -82,6 +86,29 @@ class SyncEngine(
     private val folderListAt = ConcurrentHashMap<Long, Long>()
     private val storing = Mutex()
     private val links = ConversationLinks(db)
+
+    /** For work that goes on when its screen closes. */
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    val moves = Moves(db, files)
+    private var soon: Job? = null
+
+    /** [sendChanges] a little after the last call, so that many changes in a row share a connection. */
+    @Synchronized
+    fun sendSoon() {
+        soon?.cancel()
+        // The sending is a job of its own: the next call must not break it off.
+        soon = scope.launch {
+            delay(SEND_AFTER)
+            scope.launch { sendChanges() }
+        }
+    }
+
+    /** At once. For the moment when the app leaves the front. */
+    @Synchronized
+    fun sendNow() {
+        soon?.cancel()
+        scope.launch { sendChanges() }
+    }
 
     private val runningAccounts = MutableStateFlow<Set<Long>>(emptySet())
 
@@ -144,7 +171,7 @@ class SyncEngine(
         onServerOf(message) { server, folder -> loadAttachment(server, folder, message.uid, attachment) }
     }
 
-    /** Counts at once. [sendChanges] or the next fetch takes it to the server. */
+    /** Counts at once. [sendSoon] or the next fetch takes it to the server. */
     suspend fun setFlag(messageIds: Set<Long>, flag: MessageFlag, value: Boolean) = db.withTransaction {
         for (id in messageIds) {
             if (db.messages().get(id) == null) continue
@@ -163,7 +190,7 @@ class SyncEngine(
      */
     suspend fun sendChanges() {
         for (account in db.accounts().all()) {
-            if (db.pending().ofAccount(account.id).isEmpty()) continue
+            if (db.pending().ofAccount(account.id).isEmpty() && db.moves().ofAccount(account.id).isEmpty()) continue
             exclusively(account.id) {
                 if (db.accounts().get(account.id)?.problem == MailProblem.SIGN_IN) return@exclusively
                 val problem = attempt { connect(account.id) { sendPending(it, account.id) } }
@@ -259,11 +286,7 @@ class SyncEngine(
         storedOutgoing.filter { it !in knownOutgoing }.forEach(outgoingFiles::delete)
     }
 
-    /** [remove] deletes messages and returns their ids. Once they are gone, their files go too, even if the caller is cancelled. */
-    private suspend fun deletingFiles(remove: suspend () -> List<Long>) = withContext(NonCancellable) {
-        val removed = db.withTransaction { remove() }
-        withContext(Dispatchers.IO) { files.delete(removed) }
-    }
+    private suspend fun deletingFiles(remove: suspend () -> List<Long>) = deletingFiles(db, files, remove)
 
     /** Ends a running fetch first, because it still works with what is about to change. */
     private suspend fun withoutFetch(accountId: Long, block: suspend () -> Unit) {
@@ -328,6 +351,11 @@ class SyncEngine(
     }
 
     private suspend fun sendPending(server: MailServer, accountId: Long) {
+        sendFlags(server, accountId)
+        moves.send(server, accountId)
+    }
+
+    private suspend fun sendFlags(server: MailServer, accountId: Long) {
         val groups = db.pending().ofAccount(accountId).groupBy { Triple(it.folderId, it.flag, it.value) }
         for ((key, changes) in groups) {
             val folder = db.folders().get(key.first) ?: continue
@@ -497,6 +525,12 @@ class SyncEngine(
             throw MailException(MailProblem.MESSAGE_GONE)
         }
     }
+}
+
+/** [remove] deletes messages and returns their ids. Once they are gone, their files go too, even if the caller is cancelled. */
+internal suspend fun deletingFiles(db: MailDb, files: BodyFiles, remove: suspend () -> List<Long>) = withContext(NonCancellable) {
+    val removed = db.withTransaction { remove() }
+    withContext(Dispatchers.IO) { files.delete(removed) }
 }
 
 /** The server answered, but not to our liking: other messages may still work. */

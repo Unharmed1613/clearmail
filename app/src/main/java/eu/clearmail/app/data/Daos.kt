@@ -56,7 +56,9 @@ interface FolderDao {
 
     @Query(
         """SELECT id, accountId, name, kind, complete, fetchedAt,
-           (SELECT COUNT(*) FROM messages WHERE folderId = folders.id AND seen = 0) AS unread
+           (SELECT COUNT(*) FROM messages m WHERE m.folderId = folders.id AND m.seen = 0 AND m.foundAt IS NULL
+              AND NOT EXISTS (SELECT 1 FROM pending_moves p WHERE p.messageId = m.id))
+           + (SELECT COUNT(*) FROM pending_moves p JOIN messages m ON m.id = p.messageId WHERE p.targetFolderId = folders.id AND m.seen = 0) AS unread
            FROM folders ORDER BY name COLLATE NOCASE""",
     )
     fun withUnread(): Flow<List<FolderRow>>
@@ -77,8 +79,15 @@ interface FolderDao {
     suspend fun delete(id: Long)
 }
 
-private const val ROW = """SELECT m.id, f.accountId, m.folderId, m.fromName, m.fromAddress, m.subject, m.preview, m.receivedAt,
-    m.seen, m.flagged, m.hasAttachments, m.toList FROM messages m JOIN folders f ON f.id = m.folderId"""
+/** The folder a message is shown in: the one the user has moved it to, even if the server does not know yet. Deleted for good: none. */
+private const val SHOWN_FOLDER = "CASE WHEN p.id IS NULL THEN m.folderId ELSE p.targetFolderId END"
+
+private const val ROW = """SELECT m.id, f.accountId, f.id AS folderId, m.fromName, m.fromAddress, m.subject, m.preview, m.receivedAt,
+    m.seen, m.flagged, m.hasAttachments, m.toList FROM messages m LEFT JOIN pending_moves p ON p.messageId = m.id
+    JOIN folders f ON f.id = $SHOWN_FOLDER"""
+
+/** What a search on the server has brought stays out of the lists of its folder: between it and the others some are missing. */
+private const val LISTED = "(m.foundAt IS NULL OR p.id IS NOT NULL)"
 
 @Dao
 interface MessageDao {
@@ -86,12 +95,13 @@ interface MessageDao {
     suspend fun allIds(): List<Long>
 
     /** The inboxes of all accounts, newest first. */
-    @Query("$ROW WHERE f.kind = 'INBOX' ORDER BY m.receivedAt DESC, m.uid DESC")
+    @Query("$ROW WHERE f.kind = 'INBOX' AND $LISTED ORDER BY m.receivedAt DESC, m.uid DESC")
     fun sharedInbox(): Flow<List<MessageRow>>
 
     /** Without the drafts that are on the phone as well, and those about to be deleted on the server. */
     @Query(
-        """$ROW WHERE m.folderId = :folderId
+        """$ROW WHERE m.id IN (SELECT id FROM messages WHERE folderId = :folderId UNION SELECT messageId FROM pending_moves WHERE targetFolderId = :folderId)
+           AND f.id = :folderId AND $LISTED
            AND NOT EXISTS (SELECT 1 FROM stale_drafts s WHERE s.folderId = m.folderId AND s.uid = m.uid)
            AND NOT EXISTS (SELECT 1 FROM outgoing o WHERE o.draftFolderId = m.folderId AND o.draftUid = m.uid)
            ORDER BY m.receivedAt DESC, m.uid DESC""",
@@ -144,6 +154,10 @@ interface MessageDao {
 
     @Query("DELETE FROM messages WHERE id = :id")
     suspend fun delete(id: Long)
+
+    /** Where the server has put it. */
+    @Query("UPDATE messages SET folderId = :folderId, uid = :uid, foundAt = NULL WHERE id = :id")
+    suspend fun setPlace(id: Long, folderId: Long, uid: Long)
 
     @Insert
     suspend fun insertAttachments(attachments: List<AttachmentEntity>): List<Long>
