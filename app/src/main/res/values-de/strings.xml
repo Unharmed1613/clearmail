@@ -308,4 +308,21 @@
     <string name="sound_and_display">Ton und Anzeige</string>
     <string name="push_refused">%1$s: Der Server kann neue Mails nicht sofort melden. clearmail ruft etwa alle 15 Minuten ab.</string>
     <string name="understood">Verstanden</string>
+    <string name="notifications">Meldungen</string>
+    <string name="please_check">Bitte prüfen</string>
+    <string name="all_is_well">Alles in Ordnung.</string>
+    <string name="check_not_allowed">Android zeigt keine Meldungen von clearmail.</string>
+    <string name="check_account_blocked">In Android sind die Meldungen ausgeschaltet für: %1$s</string>
+    <string name="check_background">Android lässt clearmail nicht im Hintergrund arbeiten. Neue Mails kommen erst, wenn du die App öffnest.</string>
+    <string name="check_push">„Sofort melden“ läuft gerade nicht. Bis dahin ruft clearmail etwa alle 15 Minuten ab.</string>
+    <string name="allow">Erlauben</string>
+    <string name="connect_again">Neu verbinden</string>
+    <string name="push_connected">Sofort melden: verbunden</string>
+    <string name="push_connecting">Sofort melden: verbindet …</string>
+    <string name="push_not_connected">Sofort melden: nicht verbunden</string>
+    <string name="push_not_running">Sofort melden: läuft nicht</string>
+    <string name="background_at">Zuletzt im Hintergrund abgerufen: %1$s</string>
+    <string name="background_never">Noch nie im Hintergrund abgerufen</string>
+    <string name="send_test_notice">Testmeldung senden</string>
+    <string name="interval_explained">Etwa alle 15 Minuten ist das Kürzeste, was Android erlaubt. Liegt das Handy still, dauert es länger.</string>
 </resources>

@@ -32,6 +32,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import eu.clearmail.app.Graph
@@ -39,20 +41,32 @@ import eu.clearmail.app.R
 import eu.clearmail.app.data.SwipeAction
 import eu.clearmail.app.data.undoChoices
 import eu.clearmail.app.ui.ScreenFrame
+import eu.clearmail.app.ui.list.rememberTimes
+import eu.clearmail.app.ui.problemDetail
 import eu.clearmail.app.ui.swipeName
 import eu.clearmail.app.ui.theme.clearColors
 
 @Composable
-fun SettingsScreen(graph: Graph, onBack: () -> Unit, onAccount: (Long) -> Unit, onAddAccount: () -> Unit, onAbout: () -> Unit) {
+fun SettingsScreen(graph: Graph, onBack: () -> Unit, onAccount: (Long) -> Unit, onAddAccount: () -> Unit, onNotifications: () -> Unit, onAbout: () -> Unit) {
     val model = viewModel { SettingsViewModel(graph) }
     val res = LocalResources.current
     val current by model.state.collectAsStateWithLifecycle()
+    val notices = viewModel { NotificationsViewModel(graph) }
+    val delivery by notices.state.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { notices.lookAgain() }
+    val time = rememberTimes()
     ScreenFrame(stringResource(R.string.settings), onBack) { padding ->
         val state = current ?: return@ScreenFrame
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             SectionTitle(stringResource(R.string.accounts))
-            for (account in state.accounts) SettingsRow(account.email) { onAccount(account.id) }
+            for (account in state.accounts) {
+                val detail = delivery?.accounts?.find { it.accountId == account.id }?.let { now -> now.problem?.let { problemDetail(res, it) } ?: fetchedText(now, time) }
+                SettingsRow(account.email, detail) { onAccount(account.id) }
+            }
             SettingsRow(stringResource(R.string.add_account), color = clearColors.mark, onClick = onAddAccount)
+            SectionTitle(stringResource(R.string.new_mail))
+            val toCheck = delivery?.checks?.isNotEmpty() == true
+            SettingsRow(stringResource(R.string.notifications), if (toCheck) stringResource(R.string.please_check) else null, onClick = onNotifications)
             SectionTitle(stringResource(R.string.inbox))
             Row(
                 Modifier.fillMaxWidth().background(clearColors.raised)

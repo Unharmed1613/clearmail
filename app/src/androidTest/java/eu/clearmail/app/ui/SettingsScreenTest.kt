@@ -264,4 +264,17 @@ class SettingsScreenTest {
         await(app.text(R.string.never_fetched))
         await(app.text(R.string.problem_server))
     }
+
+    @Test
+    fun theSettingsSayWhenThereIsSomethingToCheck() {
+        app.addAccount(A)
+        app.servers.of(A).failWith(MailProblem.SERVER)
+        app.board.allowed = false
+        app.launch()
+        openSettings()
+        await(app.text(R.string.please_check))
+        await(app.text(R.string.problem_server))
+        click(R.string.notifications)
+        await(app.text(R.string.check_not_allowed))
+    }
 }

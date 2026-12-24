@@ -37,6 +37,9 @@ class FakeNoticeBoard : NoticeBoard {
         problems.remove(accountId)
     }
 
-    override fun showTest() = allowed
-    override fun status() = NoticeStatus(allowed, emptySet())
+    @Volatile var blocked = emptySet<Long>()
+    @Volatile var tests = 0
+
+    override fun showTest() = allowed.also { if (it) tests++ }
+    override fun status() = NoticeStatus(allowed, blocked)
 }

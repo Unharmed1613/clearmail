@@ -25,6 +25,7 @@ import eu.clearmail.app.R
 import eu.clearmail.app.notify.OPEN_ACCOUNT
 import eu.clearmail.app.notify.OPEN_INBOX
 import eu.clearmail.app.notify.OPEN_MESSAGE
+import eu.clearmail.app.notify.OPEN_NOTIFICATIONS
 import eu.clearmail.app.notify.noticeId
 import eu.clearmail.app.ui.compose.ComposeScreen
 import eu.clearmail.app.ui.conversation.ConversationScreen
@@ -36,6 +37,7 @@ import eu.clearmail.app.ui.settings.AccountScreen
 import eu.clearmail.app.ui.settings.IdentitiesScreen
 import eu.clearmail.app.ui.settings.InfoScreen
 import eu.clearmail.app.ui.settings.LicensesScreen
+import eu.clearmail.app.ui.settings.NotificationsScreen
 import eu.clearmail.app.ui.settings.SettingsScreen
 import eu.clearmail.app.ui.setup.SetupScreen
 
@@ -45,6 +47,7 @@ private const val CONVERSATION = "conversation"
 private const val SEARCH = "search"
 private const val SETTINGS = "settings"
 private const val ACCOUNT = "account"
+private const val NOTIFICATIONS = "notifications"
 private const val INFO = "info"
 private const val LICENSES = "licenses"
 private const val COMPOSE = "compose"
@@ -140,6 +143,7 @@ fun ClearMailScreens(graph: Graph, shared: Intent? = null, onSharedTaken: () -> 
                 onBack = { nav.popBackStack(LIST, inclusive = false) },
                 onAccount = { nav.navigate("$ACCOUNT/$it") },
                 onAddAccount = { nav.navigate(SETUP) },
+                onNotifications = { nav.navigate(NOTIFICATIONS) },
                 onAbout = { nav.navigate(INFO) },
             )
         }
@@ -153,6 +157,7 @@ fun ClearMailScreens(graph: Graph, shared: Intent? = null, onSharedTaken: () -> 
         composable("$SENDERS/{$ID}", listOf(navArgument(ID) { type = NavType.LongType })) { entry ->
             IdentitiesScreen(graph, entry.arguments!!.getLong(ID), onBack = { nav.popBackStack("$SENDERS/{$ID}", inclusive = true) })
         }
+        composable(NOTIFICATIONS) { NotificationsScreen(graph, onBack = { nav.popBackStack(NOTIFICATIONS, inclusive = true) }) }
         composable(INFO) { InfoScreen(onBack = { nav.popBackStack(SETTINGS, inclusive = false) }, onLicenses = { nav.navigate(LICENSES) }) }
         composable(LICENSES) { LicensesScreen(onBack = { nav.popBackStack(INFO, inclusive = false) }) }
     }
@@ -177,6 +182,10 @@ private suspend fun NavHostController.openFromNotice(graph: Graph, notices: Noti
             }
         }
         OPEN_INBOX -> toList()
+        OPEN_NOTIFICATIONS -> {
+            toList()
+            navigate(NOTIFICATIONS)
+        }
         OPEN_ACCOUNT -> {
             toList()
             if (graph.db.accounts().get(id) != null) navigate("$ACCOUNT/$id")

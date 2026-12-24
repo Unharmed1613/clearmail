@@ -309,4 +309,21 @@
     <string name="sound_and_display">Sound and display</string>
     <string name="push_refused">%1$s: The server cannot announce new messages at once. clearmail fetches about every 15 minutes.</string>
     <string name="understood">Got it</string>
+    <string name="notifications">Notifications</string>
+    <string name="please_check">Please check</string>
+    <string name="all_is_well">Everything is fine.</string>
+    <string name="check_not_allowed">Android does not show any notifications of clearmail.</string>
+    <string name="check_account_blocked">Notifications are turned off in Android for: %1$s</string>
+    <string name="check_background">Android does not let clearmail work in the background. New messages come only when you open the app.</string>
+    <string name="check_push">“Announce at once” is not running right now. Until then clearmail fetches about every 15 minutes.</string>
+    <string name="allow">Allow</string>
+    <string name="connect_again">Connect again</string>
+    <string name="push_connected">Announce at once: connected</string>
+    <string name="push_connecting">Announce at once: connecting …</string>
+    <string name="push_not_connected">Announce at once: not connected</string>
+    <string name="push_not_running">Announce at once: not running</string>
+    <string name="background_at">Last fetched in the background: %1$s</string>
+    <string name="background_never">Not fetched in the background yet</string>
+    <string name="send_test_notice">Send test notification</string>
+    <string name="interval_explained">About every 15 minutes is the shortest that Android allows. If the phone lies still, it takes longer.</string>
 </resources>
