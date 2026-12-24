@@ -28,8 +28,8 @@ enum class MoveKind(val target: FolderKind?) {
     ARCHIVE(FolderKind.ARCHIVE), TRASH(FolderKind.TRASH), SPAM(FolderKind.SPAM), INBOX(FolderKind.INBOX), FOREVER(null)
 }
 
-/** [from]: message to the folder it was in. */
-class Moved(val id: Long, val kind: MoveKind, val from: Map<Long, Long>)
+/** [from]: message to the folder it was in. [left]: so many stayed, because their account has no such folder. */
+class Moved(val id: Long, val kind: MoveKind, val from: Map<Long, Long>, val left: Int)
 
 /**
  * Moving and deleting. Both count at once on the phone and wait in the table of pending moves until the server has them.
@@ -73,7 +73,7 @@ class Moves(private val db: MailDb, private val files: BodyFiles) {
                 db.moves().forget(back)
             }
         }
-        if (from.isNotEmpty() && kind != MoveKind.FOREVER) undoable.value = Moved(ids.incrementAndGet(), kind, from)
+        if (from.isNotEmpty() && kind != MoveKind.FOREVER) undoable.value = Moved(ids.incrementAndGet(), kind, from, left.size)
         return left
     }
 

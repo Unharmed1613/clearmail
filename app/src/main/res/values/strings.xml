@@ -112,6 +112,18 @@
         <item quantity="other">Delete %d messages for good? This cannot be undone.</item>
     </plurals>
 
+    <string name="select">Select</string>
+    <string name="select_all">Select all</string>
+    <string name="end_selection">End selection</string>
+    <plurals name="selected">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+    <plurals name="no_suitable_folder">
+        <item quantity="one">%d message has no suitable folder.</item>
+        <item quantity="other">%d messages have no suitable folder.</item>
+    </plurals>
+
     <!-- Reading a message -->
     <string name="star">Star</string>
     <string name="unstar">Remove star</string>

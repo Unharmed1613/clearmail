@@ -43,8 +43,11 @@ class NoticeViewModel(private val graph: Graph, private val resources: () -> Res
 
     private suspend fun offerUndo(moved: Moved) {
         host.currentSnackbarData?.dismiss()
+        val res = resources()
+        val done = movedText(res, moved.kind, moved.from.size)
+        val text = if (moved.left == 0) done else "$done\n${res.getQuantityString(R.plurals.no_suitable_folder, moved.left, moved.left)}"
         val answer = withTimeoutOrNull(patience(UNDO_MILLIS)) {
-            host.showSnackbar(movedText(resources(), moved.kind, moved.from.size), text(R.string.undo), duration = SnackbarDuration.Indefinite)
+            host.showSnackbar(text, text(R.string.undo), duration = SnackbarDuration.Indefinite)
         }
         if (answer != SnackbarResult.ActionPerformed) return graph.moves.forget(moved)
         // Not in this coroutine: it ends when there is nothing left to undo.

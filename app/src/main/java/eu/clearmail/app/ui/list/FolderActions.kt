@@ -23,6 +23,14 @@ fun actionsIn(kind: FolderKind, available: Set<FolderKind>): FolderActions {
     return FolderActions(archive?.takeIf { it.target in available }, delete, spam?.takeIf { it.target in available })
 }
 
+/** For rows of several accounts together: what at least one of them has. */
+fun actionsFor(each: List<FolderActions>) = FolderActions(
+    each.firstNotNullOfOrNull { it.archive },
+    // For good only if nothing can go to a trash: the question must not come for messages that need none.
+    MoveKind.TRASH.takeIf { trash -> each.any { it.delete == trash } } ?: each.firstNotNullOfOrNull { it.delete },
+    each.firstNotNullOfOrNull { it.spam },
+)
+
 /** What happens to a row. */
 sealed interface RowAction {
     data class Move(val kind: MoveKind) : RowAction

@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -72,6 +73,7 @@ data class ListState(
 }
 
 private const val FOLDER = "folder"
+private const val SELECTED = "selected"
 private const val STALE_AFTER = 5 * 60 * 1000L
 
 private class Base(val place: Place, val accounts: List<AccountEntity>, val folders: List<FolderRow>, val choices: Choices)
@@ -111,7 +113,37 @@ class ListViewModel(private val graph: Graph, private val saved: SavedStateHandl
             place, base.accounts, base.folders, base.choices.separateInboxes, rows, running, online, outbox, drafts,
             base.choices.swipeRight, base.choices.swipeLeft,
         ).takeIf { place == base.place }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    }.onEach { if (it != null) forgetMissing(it.conversations) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    private val selectedKeys = saved.getStateFlow(SELECTED, LongArray(0))
+
+    /** The keys of the selected rows. */
+    val selected: StateFlow<Set<Long>> = selectedKeys.map { it.toSet() }.stateIn(viewModelScope, SharingStarted.Eagerly, selectedKeys.value.toSet())
+
+    private fun select(keys: Collection<Long>) {
+        saved[SELECTED] = keys.toLongArray()
+    }
+
+    fun toggle(key: Long) = selectedKeys.value.toSet().let { select(if (key in it) it - key else it + key) }
+
+    /** What is loaded, not the older messages on the server. */
+    fun selectAll() = select(state.value?.conversations.orEmpty().map { it.key })
+
+    fun clearSelection() = select(emptyList())
+
+    /** A row that comes back later must not be selected without the user seeing it. */
+    private fun forgetMissing(rows: List<ConversationRow>) {
+        val keys = selectedKeys.value
+        if (keys.isEmpty()) return
+        val there = rows.mapTo(HashSet()) { it.key }
+        if (keys.any { it !in there }) select(keys.filter { it in there })
+    }
+
+    /** [rows]: as the user saw them. */
+    fun actOn(rows: List<ConversationRow>, action: RowAction) {
+        if (action != RowAction.Move(MoveKind.FOREVER)) clearSelection()
+        viewModelScope.launch { act(action, rows.flatMapTo(HashSet()) { it.messageIds }) }
+    }
 
     private var lastAttempt = 0L
 
@@ -137,6 +169,7 @@ class ListViewModel(private val graph: Graph, private val saved: SavedStateHandl
     }
 
     fun open(place: Place) {
+        clearSelection()
         saved[FOLDER] = (place as? Place.InFolder)?.folderId
         if (place is Place.InFolder) viewModelScope.launch { graph.engine.refreshFolder(place.folderId) } else opened()
     }

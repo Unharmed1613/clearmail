@@ -106,6 +106,9 @@ fun ListScreen(graph: Graph, snackbar: SnackbarHostState, actions: ListActions) 
     val scope = rememberCoroutineScope()
     fun closeDrawer() = scope.launch { drawer.close() }
     BackHandler(state.place != Place.SharedInbox && !drawer.isOpen && state.hasSharedInbox) { model.open(Place.SharedInbox) }
+    val keys by model.selected.collectAsStateWithLifecycle()
+    val selected = remember(keys, state.conversations) { state.conversations.filter { it.key in keys } }
+    BackHandler(selected.isNotEmpty()) { model.clearSelection() }
     BackHandler(drawer.isOpen) { closeDrawer() }
 
     val deleting by model.deleting.collectAsStateWithLifecycle()
@@ -127,10 +130,16 @@ fun ListScreen(graph: Graph, snackbar: SnackbarHostState, actions: ListActions) 
         scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.5f),
     ) {
         Scaffold(
-            topBar = { TitleBar(state, { scope.launch { drawer.open() } }, model::refresh, actions.settings) },
+            topBar = {
+                if (selected.isEmpty()) {
+                    TitleBar(state, { scope.launch { drawer.open() } }, model::refresh, actions.settings)
+                } else {
+                    SelectionBar(state, selected, { model.actOn(selected, it) }, model::selectAll, model::clearSelection)
+                }
+            },
             snackbarHost = { SnackbarHost(snackbar) },
             floatingActionButton = {
-                ExtendedFloatingActionButton(
+                if (selected.isEmpty()) ExtendedFloatingActionButton(
                     text = { Text(stringResource(R.string.write)) },
                     // The button hides its text from screen readers.
                     icon = { Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.write)) },
@@ -140,7 +149,7 @@ fun ListScreen(graph: Graph, snackbar: SnackbarHostState, actions: ListActions) 
         ) { padding ->
             Column(Modifier.fillMaxSize().padding(padding)) {
                 Problems(state, actions.changePassword, model::refresh, actions.outbox)
-                key(state.place) { Messages(state, model, actions, deleting.orEmpty()) }
+                key(state.place) { Messages(state, model, actions, keys, deleting.orEmpty()) }
             }
         }
     }
@@ -218,7 +227,7 @@ private fun ProblemLine(text: String, action: String?, onClick: () -> Unit) = Ro
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Messages(state: ListState, model: ListViewModel, actions: ListActions, deleting: Set<Long>) =
+private fun Messages(state: ListState, model: ListViewModel, actions: ListActions, selected: Set<Long>, deleting: Set<Long>) =
     PullToRefreshBox(state.fetching, model::refresh, Modifier.fillMaxSize()) {
         val position = rememberLazyListState()
         KeepPlace(position, state.conversations)
@@ -232,20 +241,31 @@ private fun Messages(state: ListState, model: ListViewModel, actions: ListAction
                 HorizontalDivider(color = clearColors.soft)
             }
             val kind = state.folder?.kind
+            val selecting = selected.isNotEmpty()
+            val select: ((ConversationRow) -> Unit)? = if (kind == FolderKind.DRAFTS) null else ({ model.toggle(it.key) })
             items(state.conversations, key = ConversationRow::key, contentType = { "message" }) { row ->
                 val rowKind = state.kindFor(row)
                 val available = state.kinds[row.accountId].orEmpty()
                 SwipeRow(
                     row, rowKind,
-                    right = swiped(state.swipeRight, rowKind, available, row), left = swiped(state.swipeLeft, rowKind, available, row),
+                    right = if (selecting) null else swiped(state.swipeRight, rowKind, available, row),
+                    left = if (selecting) null else swiped(state.swipeLeft, rowKind, available, row),
                     asking = row.messageIds.any { it in deleting }, onAction = model::act,
                     // Only the others move up; the row itself is already gone or comes at once.
                     modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
                 ) { shown ->
                     MessageRowItem(
                         shown, time(shown.newest.receivedAt), emails[shown.accountId], own = kind == FolderKind.SENT || kind == FolderKind.DRAFTS,
-                        { if (kind == FolderKind.DRAFTS) model.openServerDraft(shown.newest.id) else actions.openMessage(shown.newest.id) },
-                        Modifier.semantics {
+                        onClick = {
+                            when {
+                                kind == FolderKind.DRAFTS -> model.openServerDraft(shown.newest.id)
+                                selecting -> model.toggle(shown.key)
+                                else -> actions.openMessage(shown.newest.id)
+                            }
+                        },
+                        onSelect = select?.let { { it(shown) } }, selected = if (selecting) shown.key in selected else null,
+                        modifier = Modifier.semantics {
+                            if (selecting) return@semantics
                             customActions = allActions(rowKind, available, shown).map { action ->
                                 CustomAccessibilityAction(action.name(res, rowKind)) {
                                     scope.launch { model.act(action, shown.messageIds) }

@@ -28,6 +28,14 @@ class FolderActionsTest {
     fun withoutTheFoldersOnlyDeletingIsLeft() =
         check(FolderKind.INBOX, null, MoveKind.FOREVER, null, setOf(FolderKind.INBOX, FolderKind.SENT))
 
+    @Test
+    fun forGoodOnlyIfNoAccountHasATrash() {
+        val with = actionsIn(FolderKind.INBOX, all)
+        val without = actionsIn(FolderKind.INBOX, setOf(FolderKind.INBOX))
+        assertEquals(with, actionsFor(listOf(without, with)))
+        assertEquals(without, actionsFor(listOf(without)))
+    }
+
     private fun conversation(seen: Boolean, flagged: Boolean) = conversationsOf(listOf(row(1, seen = seen, flagged = flagged)), emptyMap()).single()
 
     @Test

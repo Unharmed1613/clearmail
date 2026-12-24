@@ -2,6 +2,7 @@ package eu.clearmail.app.ui.list
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -35,9 +37,15 @@ import eu.clearmail.app.ui.recipientNames
 import eu.clearmail.app.ui.theme.clearColors
 import java.text.NumberFormat
 
-/** [account]: the address the message was sent to, where several accounts share a list. [own]: written by the user, so the recipients matter. */
+/**
+ * [account]: the address the message was sent to, where several accounts share a list. [own]: written by the user, so the recipients matter.
+ * [onSelect]: by holding the row or by touching the initials. [selected] null: nothing is being selected.
+ */
 @Composable
-fun MessageRowItem(row: ConversationRow, time: String, account: String?, own: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun MessageRowItem(
+    row: ConversationRow, time: String, account: String?, own: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier,
+    onSelect: (() -> Unit)? = null, selected: Boolean? = null,
+) {
     val res = LocalResources.current
     val message = row.newest
     val first = if (own) remember(message.toList) { parseAddresses(message.toList).valid.firstOrNull() } else null
@@ -46,11 +54,24 @@ fun MessageRowItem(row: ConversationRow, time: String, account: String?, own: Bo
     val weight = if (row.seen) FontWeight.Normal else FontWeight.Bold
     val type = MaterialTheme.typography
     Row(
-        modifier.fillMaxWidth().background(clearColors.raised).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier.fillMaxWidth().background(if (selected == true) clearColors.tint else clearColors.raised)
+            .combinedClickable(onLongClickLabel = stringResource(R.string.select), onLongClick = onSelect, onClick = onClick)
+            .semantics { if (selected != null) this.selected = selected }
+            .padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (own) InitialsBadge(first?.name, first?.address) else InitialsBadge(message.fromName, message.fromAddress)
-        Column(Modifier.weight(1f)) {
+        // Screen readers select by holding the row.
+        Box(
+            Modifier.size(48.dp).clip(CircleShape).then(if (onSelect == null) Modifier else Modifier.clearAndSetSemantics {}.clickable(onClick = onSelect)),
+            contentAlignment = Alignment.Center,
+        ) {
+            when {
+                selected == true -> Check()
+                own -> InitialsBadge(first?.name, first?.address)
+                else -> InitialsBadge(message.fromName, message.fromAddress)
+            }
+        }
+        Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (!row.seen) {
                     val unread = stringResource(R.string.unread)
@@ -86,6 +107,11 @@ fun MessageRowItem(row: ConversationRow, time: String, account: String?, own: Bo
             }
         }
     }
+}
+
+@Composable
+private fun Check() = Box(Modifier.size(40.dp).clip(CircleShape).background(clearColors.action), contentAlignment = Alignment.Center) {
+    Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = clearColors.onAction)
 }
 
 @Composable

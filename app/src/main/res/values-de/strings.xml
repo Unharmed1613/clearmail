@@ -111,6 +111,18 @@
         <item quantity="other">%d Mails endgültig löschen? Das lässt sich nicht rückgängig machen.</item>
     </plurals>
 
+    <string name="select">Auswählen</string>
+    <string name="select_all">Alle auswählen</string>
+    <string name="end_selection">Auswahl beenden</string>
+    <plurals name="selected">
+        <item quantity="one">%d ausgewählt</item>
+        <item quantity="other">%d ausgewählt</item>
+    </plurals>
+    <plurals name="no_suitable_folder">
+        <item quantity="one">%d Mail hat keinen passenden Ordner.</item>
+        <item quantity="other">%d Mails haben keinen passenden Ordner.</item>
+    </plurals>
+
     <!-- Reading a message -->
     <string name="star">Markieren</string>
     <string name="unstar">Markierung entfernen</string>
