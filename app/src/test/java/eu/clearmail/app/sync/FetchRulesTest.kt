@@ -1,6 +1,7 @@
 package eu.clearmail.app.sync
 
 import eu.clearmail.app.mail.Flags
+import eu.clearmail.app.mail.MailProblem
 import eu.clearmail.app.mail.MessageHeader
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -42,4 +43,23 @@ class FetchRulesTest {
         assertEquals("uid 7 1", announcementKey(header(uid = 1, messageId = null), 7))
         assertEquals("uid 7 2", announcementKey(header(uid = 2, messageId = " "), 7))
     }
+
+    private fun due(problem: MailProblem?, failures: Int, triedAt: Long?) = dueInBackground(problem, failures, triedAt, NOW)
+
+    @Test
+    fun everyAccountIsDueUnlessItsPasswordIsRejected() {
+        assertTrue(due(null, 0, NOW))
+        for (problem in listOf(MailProblem.NO_CONNECTION, MailProblem.SERVER, MailProblem.CERTIFICATE)) assertTrue(due(problem, 50, NOW))
+    }
+
+    @Test
+    fun aRejectedPasswordIsTriedTwiceAndThenRarely() {
+        assertTrue(due(MailProblem.SIGN_IN, 1, NOW))
+        assertFalse(due(MailProblem.SIGN_IN, 2, NOW - 6 * HOUR + 1))
+        assertTrue(due(MailProblem.SIGN_IN, 2, NOW - 6 * HOUR))
+        assertTrue(due(MailProblem.SIGN_IN, 2, null))
+    }
+
+    @Test
+    fun aClockThatWasSetBackDoesNotStopTheTrying() = assertTrue(due(MailProblem.SIGN_IN, 9, NOW + HOUR))
 }

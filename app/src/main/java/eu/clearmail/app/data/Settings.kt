@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -15,6 +16,7 @@ private val UNDO_SECONDS = intPreferencesKey("undo_seconds")
 private val CONTACTS_DECLINED = booleanPreferencesKey("contacts_declined")
 private val SWIPE_RIGHT = stringPreferencesKey("swipe_right")
 private val SWIPE_LEFT = stringPreferencesKey("swipe_left")
+private val BACKGROUND_FETCH_AT = longPreferencesKey("background_fetch_at")
 val undoChoices = listOf(0, 5, 10, 20, 30)
 private const val UNDO_DEFAULT = 10
 
@@ -45,6 +47,13 @@ class Settings(private val store: DataStore<Preferences>) {
 
     suspend fun setSwipeLeft(action: SwipeAction) {
         store.edit { it[SWIPE_LEFT] = action.name }
+    }
+
+    /** When Android last let the app fetch on its own; null: never. */
+    val backgroundFetchAt: Flow<Long?> = store.data.map { it[BACKGROUND_FETCH_AT] }
+
+    suspend fun setBackgroundFetchAt(at: Long) {
+        store.edit { it[BACKGROUND_FETCH_AT] = at }
     }
 
     /** The user was asked for the contacts and said no. */

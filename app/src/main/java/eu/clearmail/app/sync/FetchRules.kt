@@ -1,9 +1,14 @@
 package eu.clearmail.app.sync
 
+import eu.clearmail.app.mail.MailProblem
 import eu.clearmail.app.mail.MessageHeader
 
 /** So much a message may be older than the last fetch and still be new. Clocks of servers go wrong, but rarely by more. */
 private const val CLOCK_TOLERANCE = 24 * 60 * 60 * 1000L
+
+/** The second rejection in a row is taken seriously: some servers reject a right password now and then. */
+private const val REJECTIONS = 2
+private const val REJECTED_PAUSE = 6 * 60 * 60 * 1000L
 
 /**
  * Whether a message in an inbox arrived since the last fetch and nobody has read it. [newestUid]: the highest one of the last fetch
@@ -15,3 +20,7 @@ fun isNew(header: MessageHeader, newestUid: Long?, fetchedAt: Long?): Boolean =
 /** The same message keeps it when it comes back from another folder. */
 fun announcementKey(header: MessageHeader, uidValidity: Long?): String =
     header.messageId?.takeIf(String::isNotBlank) ?: "uid $uidValidity ${header.uid}"
+
+/** Whether to fetch without the user having asked. Providers lock accounts after too many wrong passwords. */
+fun dueInBackground(problem: MailProblem?, failures: Int, triedAt: Long?, now: Long): Boolean =
+    problem != MailProblem.SIGN_IN || failures < REJECTIONS || triedAt == null || now - triedAt !in 0 until REJECTED_PAUSE

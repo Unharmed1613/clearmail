@@ -33,8 +33,14 @@ interface AccountDao {
     @Query("SELECT COUNT(*) FROM accounts")
     fun count(): Flow<Int>
 
-    @Query("UPDATE accounts SET problem = :problem WHERE id = :id")
-    suspend fun setProblem(id: Long, problem: MailProblem?)
+    /** How a fetch or another sign-in went; null: well. Only the same problem in a row counts up. A rejected password is always told anew. */
+    @Query(
+        """UPDATE accounts SET problem = :problem, triedAt = :at,
+           failures = CASE WHEN :problem IS NULL THEN 0 WHEN problem = :problem THEN failures + 1 ELSE 1 END,
+           problemTold = CASE WHEN :problem IS NULL OR (:problem = 'SIGN_IN' AND problem IS NOT 'SIGN_IN') THEN 0 ELSE problemTold END
+           WHERE id = :id""",
+    )
+    suspend fun noteResult(id: Long, problem: MailProblem?, at: Long)
 
     @Query("UPDATE accounts SET signature = :signature WHERE id = :id")
     suspend fun setSignature(id: Long, signature: String)

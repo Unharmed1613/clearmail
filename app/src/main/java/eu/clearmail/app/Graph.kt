@@ -33,6 +33,7 @@ import eu.clearmail.app.sync.Drafts
 import eu.clearmail.app.sync.Outbox
 import eu.clearmail.app.sync.ServerSearch
 import eu.clearmail.app.sync.SyncEngine
+import eu.clearmail.app.sync.keepFetching
 import eu.clearmail.app.sync.scheduleSending
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
@@ -60,6 +61,7 @@ class Graph(
     /** False: the phone has no network at all. */
     val online: Flow<Boolean>,
 ) {
+
     /** For work that goes on when its screen closes. */
     val scope: CoroutineScope = engine.scope
     val moves = engine.moves
@@ -73,6 +75,12 @@ class Graph(
         scheduleSending(context, wait)
         sendAfter(wait)
     })
+
+    /** What Android starts about every 15 minutes. */
+    suspend fun fetchInBackground() {
+        engine.refreshInBackground()
+        settings.setBackgroundFetchAt(System.currentTimeMillis())
+    }
 
     private fun sendAfter(wait: Long) {
         scope.launch {
@@ -105,12 +113,14 @@ fun createGraph(context: Context): Graph {
         context = app,
         check = AccountChecker(sockets, BuildConfig.VERSION_NAME),
         online = online(app.getSystemService(ConnectivityManager::class.java)),
-    ).also { graph ->
-        graph.scope.launch {
-            graph.outbox.sendDue()
-        }
-        graph.scope.launch { graph.engine.tidyUp() }
-    }
+    ).also { it.startBackground(app) }
+}
+
+/** What runs without a screen. Not part of building the graph, because tests build one as well. */
+private fun Graph.startBackground(app: Context) {
+    scope.launch { outbox.sendDue() }
+    scope.launch { engine.tidyUp() }
+    scope.launch { keepFetching(app, db) }
 }
 
 private fun online(manager: ConnectivityManager): Flow<Boolean> = callbackFlow {

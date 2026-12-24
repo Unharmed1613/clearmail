@@ -125,6 +125,13 @@ class SyncEngine(
         for (account in db.accounts().all()) launch { refreshInbox(account.id) }
     }
 
+    /** Without the accounts whose password was rejected, except now and then. */
+    suspend fun refreshInBackground() = coroutineScope {
+        for (account in db.accounts().all()) {
+            if (dueInBackground(account.problem, account.failures, account.triedAt, clock())) launch { refreshInbox(account.id) }
+        }
+    }
+
     suspend fun refreshInbox(accountId: Long) {
         val before = finishedFetches[accountId]
         exclusively(accountId) {
@@ -199,7 +206,7 @@ class SyncEngine(
             exclusively(account.id) {
                 if (db.accounts().get(account.id)?.problem == MailProblem.SIGN_IN) return@exclusively
                 val problem = attempt { connect(account.id) { sendPending(it, account.id) } }
-                if (problem == MailProblem.SIGN_IN) db.accounts().setProblem(account.id, problem)
+                if (problem == MailProblem.SIGN_IN) db.accounts().noteResult(account.id, problem, clock())
             }
         }
     }
@@ -213,7 +220,7 @@ class SyncEngine(
                 return@exclusively
             }
             problem = attempt { connect(accountId, block) }
-            if (problem == MailProblem.SIGN_IN) db.accounts().setProblem(accountId, problem)
+            if (problem == MailProblem.SIGN_IN) db.accounts().noteResult(accountId, problem, clock())
         }
         return problem
     }
@@ -242,7 +249,7 @@ class SyncEngine(
     suspend fun changePassword(accountId: Long, password: String) {
         withoutFetch(accountId) {
             credentials.put(accountId, password)
-            db.accounts().setProblem(accountId, null)
+            db.accounts().noteResult(accountId, null, clock())
         }
         afterNewSignIn(accountId)
     }
@@ -256,7 +263,7 @@ class SyncEngine(
     private suspend fun storeServers(accountId: Long, incoming: ServerConfig, outgoing: ServerConfig) {
         deletingFiles {
             val account = db.accounts().get(accountId) ?: return@deletingFiles emptyList()
-            db.accounts().update(account.copy(incoming = incoming, outgoing = outgoing, problem = null))
+            db.accounts().update(account.copy(incoming = incoming, outgoing = outgoing, problem = null, failures = 0, problemTold = false, pushRefused = false))
             if (account.incoming.host == incoming.host && account.incoming.username == incoming.username) return@deletingFiles emptyList()
             db.messages().idsOfAccount(accountId).also {
                 for (folder in db.folders().ofAccount(accountId)) db.folders().delete(folder.id)
@@ -368,7 +375,7 @@ class SyncEngine(
                     block(server)
                 }
             }
-            db.accounts().setProblem(accountId, problem?.takeUnless { it == MailProblem.MESSAGE_GONE || it == MailProblem.NO_SPACE })
+            db.accounts().noteResult(accountId, problem?.takeUnless { it == MailProblem.MESSAGE_GONE || it == MailProblem.NO_SPACE }, clock())
         } finally {
             runningAccounts.update { it - accountId }
         }
