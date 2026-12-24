@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -16,6 +17,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import eu.clearmail.app.R
 import eu.clearmail.app.data.FolderKind
 import eu.clearmail.app.data.messageRow
+import eu.clearmail.app.mail.Flags
 import eu.clearmail.app.mail.MailProblem
 import eu.clearmail.app.sync.FakeMessage
 import kotlinx.coroutines.CompletableDeferred
@@ -138,6 +140,53 @@ class ListScreenTest {
         fetch()
         await("Subject 102") // at the top new messages come into view
         compose.onNodeWithText("Subject 102").assertIsDisplayed()
+    }
+
+    private fun reply(uid: Long, to: Long, seen: Boolean = false, subject: String = "Subject $uid") =
+        FakeMessage(uid, subject, inReplyTo = "<$to@example.org>", flags = Flags(seen, flagged = false, answered = false))
+
+    @Test
+    fun aConversationIsOneRow() {
+        app.addAccount(A)
+        app.servers.of(A).inbox += listOf(FakeMessage(1), reply(2, to = 1), reply(3, to = 2), FakeMessage(4))
+        fetch()
+        app.launch()
+        await("Subject 3")
+        compose.onNodeWithContentDescription(app.context.resources.getQuantityString(R.plurals.messages, 3, 3), useUnmergedTree = true).assertExists()
+        for (inside in listOf("Subject 1", "Subject 2")) compose.onAllNodesWithText(inside).assertCountEquals(0)
+        compose.onNodeWithText("Subject 4").assertIsDisplayed()
+    }
+
+    @Test
+    fun aReplyMovesTheConversationUpAndMakesItUnread() {
+        app.addAccount(A)
+        val seen = Flags(seen = true, flagged = false, answered = false)
+        app.servers.of(A).inbox += listOf(FakeMessage(1, flags = seen), FakeMessage(2, flags = seen))
+        fetch()
+        app.launch()
+        await("Subject 1")
+        compose.onAllNodesWithContentDescription(app.text(R.string.unread), useUnmergedTree = true).assertCountEquals(0)
+        app.servers.of(A).inbox += reply(3, to = 1)
+        fetch()
+        await("Subject 3")
+        compose.onNodeWithContentDescription(app.text(R.string.unread), useUnmergedTree = true).assertExists()
+        fun top(text: String) = compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().positionInRoot.y
+        assertTrue(top("Subject 3") < top("Subject 2"))
+    }
+
+    @Test
+    fun aConversationThatMovesUpDoesNotTakeTheReaderAlong() {
+        app.addAccount(A)
+        repeat(100) { app.servers.of(A).inbox += FakeMessage(it + 1L) }
+        fetch()
+        app.launch()
+        await("Subject 100")
+        compose.onNodeWithTag("messages").performScrollToIndex(50) // Subject 50 is the first row
+        app.servers.of(A).inbox += reply(101, to = 50)
+        fetch()
+        awaitGone("Subject 50")
+        compose.onNodeWithText("Subject 49").assertIsDisplayed()
+        compose.onAllNodesWithText("Subject 101").assertCountEquals(0)
     }
 
     @Test

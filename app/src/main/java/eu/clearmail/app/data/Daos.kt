@@ -83,7 +83,7 @@ interface FolderDao {
 private const val SHOWN_FOLDER = "CASE WHEN p.id IS NULL THEN m.folderId ELSE p.targetFolderId END"
 
 private const val ROW = """SELECT m.id, f.accountId, f.id AS folderId, m.fromName, m.fromAddress, m.subject, m.preview, m.receivedAt,
-    m.seen, m.flagged, m.hasAttachments, m.toList FROM messages m LEFT JOIN pending_moves p ON p.messageId = m.id
+    m.seen, m.flagged, m.hasAttachments, m.toList, m.conversationId, m.messageIdHeader FROM messages m LEFT JOIN pending_moves p ON p.messageId = m.id
     JOIN folders f ON f.id = $SHOWN_FOLDER"""
 
 /** What a search on the server has brought stays out of the lists of its folder: between it and the others some are missing. */
@@ -107,6 +107,18 @@ interface MessageDao {
            ORDER BY m.receivedAt DESC, m.uid DESC""",
     )
     fun inFolder(folderId: Long): Flow<List<MessageRow>>
+
+    /**
+     * How many messages the screen of a conversation shows, without those that have only one. Trash, spam and drafts count only
+     * when [folderId] is that folder.
+     */
+    @Query(
+        """SELECT m.conversationId, COUNT(DISTINCT COALESCE(m.messageIdHeader, m.id)) AS size
+           FROM messages m LEFT JOIN pending_moves p ON p.messageId = m.id JOIN folders f ON f.id = $SHOWN_FOLDER
+           WHERE m.conversationId IS NOT NULL AND (f.kind NOT IN ('TRASH', 'SPAM', 'DRAFTS') OR f.id = :folderId)
+           GROUP BY m.conversationId HAVING size > 1""",
+    )
+    fun conversationSizes(folderId: Long?): Flow<List<ConversationSize>>
 
     /** A message that is there already is left alone; its id is then -1. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
@@ -177,6 +189,8 @@ interface MessageDao {
     @Query("DELETE FROM attachments WHERE messageId = :messageId")
     suspend fun deleteAttachments(messageId: Long)
 }
+
+class ConversationSize(val conversationId: Long, val size: Int)
 
 data class PendingRow(val id: Long, val messageId: Long, val folderId: Long, val uid: Long, val flag: MessageFlag, val value: Boolean)
 

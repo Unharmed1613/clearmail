@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.DrawerValue
@@ -212,28 +213,23 @@ private fun ProblemLine(text: String, action: String?, onClick: () -> Unit) = Ro
 private fun Messages(state: ListState, model: ListViewModel, actions: ListActions) =
     PullToRefreshBox(state.fetching, model::refresh, Modifier.fillMaxSize()) {
         val position = rememberLazyListState()
-        val first = state.messages.firstOrNull()?.id
-        // Whoever is at the top sees new messages; whoever has scrolled down stays where they are.
-        val jump = remember(first) {
-            PendingJump(Snapshot.withoutReadObservation { position.firstVisibleItemIndex == 0 && position.firstVisibleItemScrollOffset == 0 })
-        }
-        SideEffect { if (jump.take()) position.requestScrollToItem(0) }
+        KeepPlace(position, state.conversations)
         val time = rememberTimes()
         val emails = if (state.folder == null && state.accounts.size > 1) state.accounts.associate { it.id to it.email } else emptyMap()
         LazyColumn(Modifier.fillMaxSize().testTag("messages"), position, contentPadding = PaddingValues(bottom = 88.dp)) {
             items(state.drafts, key = { "draft ${it.id}" }, contentType = { "message" }) { draft ->
-                MessageRowItem(draft.asMessage(), time(draft.changedAt), null, own = true, { actions.write(draft.id) })
+                MessageRowItem(single(draft.asMessage()), time(draft.changedAt), null, own = true, { actions.write(draft.id) })
                 HorizontalDivider(color = clearColors.soft)
             }
             val kind = state.folder?.kind
-            items(state.messages, key = MessageRow::id, contentType = { "message" }) { message ->
+            items(state.conversations, key = ConversationRow::key, contentType = { "message" }) { row ->
                 MessageRowItem(
-                    message, time(message.receivedAt), emails[message.accountId], own = kind == FolderKind.SENT || kind == FolderKind.DRAFTS,
-                    { if (kind == FolderKind.DRAFTS) model.openServerDraft(message.id) else actions.openMessage(message.id) },
+                    row, time(row.newest.receivedAt), emails[row.accountId], own = kind == FolderKind.SENT || kind == FolderKind.DRAFTS,
+                    { if (kind == FolderKind.DRAFTS) model.openServerDraft(row.newest.id) else actions.openMessage(row.newest.id) },
                 )
                 HorizontalDivider(color = clearColors.soft)
             }
-            if (state.messages.isEmpty() && state.drafts.isEmpty()) {
+            if (state.conversations.isEmpty() && state.drafts.isEmpty()) {
                 item {
                     Box(Modifier.fillParentMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
                         if (state.fetched) {
@@ -258,12 +254,21 @@ private fun Messages(state: ListState, model: ListViewModel, actions: ListAction
 private fun OutgoingRow.asMessage() = MessageRow(
     id = id, accountId = accountId, folderId = 0, fromName = null, fromAddress = null, subject = subject, preview = preview.onOneLine(),
     receivedAt = changedAt, seen = true, flagged = false, hasAttachments = hasAttachments, toList = toList,
+    conversationId = null, messageIdHeader = null,
 )
 
-/** True once. */
-private class PendingJump(private var due: Boolean) {
-    fun take() = due.also { due = false }
+@Composable
+private fun KeepPlace(position: LazyListState, rows: List<ConversationRow>) {
+    val last = remember { LastRows(rows) }
+    SideEffect {
+        if (last.rows === rows) return@SideEffect
+        Snapshot.withoutReadObservation { positionAfter(last.rows, rows, position.firstVisibleItemIndex, position.firstVisibleItemScrollOffset) }
+            ?.let { position.requestScrollToItem(it.index, it.offset) }
+        last.rows = rows
+    }
 }
+
+private class LastRows(var rows: List<ConversationRow>)
 
 @Composable
 private fun rememberTimes(): (Long) -> String {

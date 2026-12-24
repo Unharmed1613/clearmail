@@ -7,10 +7,10 @@ import eu.clearmail.app.Graph
 import eu.clearmail.app.data.AccountEntity
 import eu.clearmail.app.data.FolderKind
 import eu.clearmail.app.data.FolderRow
-import eu.clearmail.app.data.MessageRow
 import eu.clearmail.app.data.OutgoingRow
 import eu.clearmail.app.data.OutgoingState
 import eu.clearmail.app.ui.outbox.draftsWithoutFolder
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -35,7 +36,7 @@ data class ListState(
     val accounts: List<AccountEntity>,
     val folders: List<FolderRow>,
     val separateInboxes: Boolean,
-    val messages: List<MessageRow>,
+    val conversations: List<ConversationRow>,
     val running: Set<Long>,
     val online: Boolean,
     /** All that is on its way. */
@@ -58,7 +59,7 @@ data class ListState(
     val notSent get() = outbox.count { it.state == OutgoingState.FAILED || it.state == OutgoingState.UNCLEAR }
     val hasOlder get() = shownFolders.any { it.fetchedAt != null && !it.complete }
 
-    override fun toString() = "ListState(${messages.size} messages)"
+    override fun toString() = "ListState(${conversations.size} conversations)"
 }
 
 private const val FOLDER = "folder"
@@ -75,17 +76,23 @@ class ListViewModel(private val graph: Graph, private val saved: SavedStateHandl
         graph.settings.separateInboxes,
     ) { wanted, accounts, folders, separate -> Base(placeFor(wanted, accounts, folders, separate), accounts, folders, separate) }
 
-    private val messages = base.map { it.place }.distinctUntilChanged().flatMapLatest { place ->
-        val rows = when (place) {
-            Place.SharedInbox -> graph.db.messages().sharedInbox()
-            is Place.InFolder -> graph.db.messages().inFolder(place.folderId)
-        }
-        rows.map { place to it }
-    }
+    private val conversations = base.map { base -> base.place to base.folders.find { it.id == (base.place as? Place.InFolder)?.folderId }?.kind }
+        .distinctUntilChanged().flatMapLatest { (place, kind) ->
+            val messages = graph.db.messages()
+            val folder = (place as? Place.InFolder)?.folderId
+            val rows = if (folder == null) messages.sharedInbox() else messages.inFolder(folder)
+            val conversations = if (kind == FolderKind.SENT || kind == FolderKind.DRAFTS) {
+                rows.map { it.map(::single) }
+            } else {
+                val sizes = messages.conversationSizes(folder).map { sizes -> sizes.associate { it.conversationId to it.size } }.distinctUntilChanged()
+                combine(rows, sizes, ::conversationsOf)
+            }
+            conversations.map { place to it }
+        }.flowOn(Dispatchers.Default)
 
     /** Null until the first messages are read from the phone. */
     val state: StateFlow<ListState?> = combine(
-        base, messages, graph.engine.running, graph.online.onStart { emit(true) },
+        base, conversations, graph.engine.running, graph.online.onStart { emit(true) },
         combine(graph.db.outgoing().waiting(), graph.db.outgoing().allDrafts(), ::Pair),
     ) { base, (place, rows), running, online, (outbox, drafts) ->
         // Messages of the folder before are not shown under the name of the new one.

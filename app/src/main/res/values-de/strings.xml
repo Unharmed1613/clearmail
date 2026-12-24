@@ -73,6 +73,11 @@
         <item quantity="other">%d ungelesen</item>
     </plurals>
 
+    <plurals name="messages">
+        <item quantity="one">%d Mail</item>
+        <item quantity="other">%d Mails</item>
+    </plurals>
+
     <!-- Reading a message -->
     <string name="star">Markieren</string>
     <string name="unstar">Markierung entfernen</string>

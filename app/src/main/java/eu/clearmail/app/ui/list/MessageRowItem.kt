@@ -18,28 +18,32 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.clearmail.app.R
-import eu.clearmail.app.data.MessageRow
 import eu.clearmail.app.mail.parseAddresses
 import eu.clearmail.app.ui.recipientNames
 import eu.clearmail.app.ui.theme.clearColors
+import java.text.NumberFormat
 
 /** [account]: the address the message was sent to, where several accounts share a list. [own]: written by the user, so the recipients matter. */
 @Composable
-fun MessageRowItem(message: MessageRow, time: String, account: String?, own: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun MessageRowItem(row: ConversationRow, time: String, account: String?, own: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val res = LocalResources.current
+    val message = row.newest
     val first = if (own) remember(message.toList) { parseAddresses(message.toList).valid.firstOrNull() } else null
-    val who = if (own) remember(message.toList) { recipientNames(res, message.toList) } else message.fromName ?: message.fromAddress ?: stringResource(R.string.unknown_sender)
-    val color = if (message.seen) clearColors.body else clearColors.heading
-    val weight = if (message.seen) FontWeight.Normal else FontWeight.Bold
+    val who = if (own) remember(message.toList) { recipientNames(res, message.toList) } else namesLine(row.people, stringResource(R.string.unknown_sender))
+    val color = if (row.seen) clearColors.body else clearColors.heading
+    val weight = if (row.seen) FontWeight.Normal else FontWeight.Bold
     val type = MaterialTheme.typography
     Row(
         modifier.fillMaxWidth().background(clearColors.raised).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
@@ -48,18 +52,21 @@ fun MessageRowItem(message: MessageRow, time: String, account: String?, own: Boo
         if (own) InitialsBadge(first?.name, first?.address) else InitialsBadge(message.fromName, message.fromAddress)
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (!message.seen) {
+                if (!row.seen) {
                     val unread = stringResource(R.string.unread)
                     Box(
                         Modifier.padding(end = 6.dp).size(8.dp).clip(CircleShape).background(clearColors.mark)
                             .semantics { contentDescription = unread },
                     )
                 }
-                Text(
-                    if (own) stringResource(R.string.to, who) else who,
-                    Modifier.weight(1f), color = color, fontWeight = weight, style = type.bodyLarge,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        if (own) stringResource(R.string.to, who) else who,
+                        Modifier.weight(1f, fill = false), color = color, fontWeight = weight, style = type.bodyLarge,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                    if (row.size > 1) Count(row.size)
+                }
                 Text(time, Modifier.padding(start = 8.dp), color = clearColors.body, style = type.bodySmall, maxLines = 1)
             }
             if (account != null) {
@@ -71,14 +78,25 @@ fun MessageRowItem(message: MessageRow, time: String, account: String?, own: Boo
                     Modifier.weight(1f), color = color, fontWeight = weight, style = type.bodyMedium,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
-                if (message.hasAttachments) SmallIcon(R.drawable.ic_attachment, R.string.has_attachments)
-                if (message.flagged) SmallIcon(R.drawable.ic_star, R.string.starred)
+                if (row.hasAttachments) SmallIcon(R.drawable.ic_attachment, R.string.has_attachments)
+                if (row.flagged) SmallIcon(R.drawable.ic_star, R.string.starred)
             }
             if (!message.preview.isNullOrEmpty()) {
                 Text(message.preview, color = clearColors.body, style = type.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
+}
+
+@Composable
+private fun Count(messages: Int) {
+    val locale = LocalConfiguration.current.locales[0]
+    val number = remember(messages, locale) { NumberFormat.getIntegerInstance(locale).format(messages) }
+    val spoken = pluralStringResource(R.plurals.messages, messages, messages)
+    Text(
+        number, Modifier.padding(start = 6.dp).clearAndSetSemantics { contentDescription = spoken },
+        color = clearColors.body, style = MaterialTheme.typography.bodyMedium, maxLines = 1,
+    )
 }
 
 @Composable

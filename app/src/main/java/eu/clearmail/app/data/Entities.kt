@@ -131,6 +131,8 @@ data class MessageRow(
     val flagged: Boolean,
     val hasAttachments: Boolean,
     val toList: String,
+    val conversationId: Long?,
+    val messageIdHeader: String?,
 ) {
     override fun toString() = "MessageRow($id)"
 }
