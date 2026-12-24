@@ -24,6 +24,15 @@ data class AccountEntity(
     /** Why the last fetch failed; null when it did not. */
     val problem: MailProblem? = null,
     @ColumnInfo(defaultValue = "") val signature: String = "",
+    /** New messages are announced at once and not only with the next fetch. */
+    @ColumnInfo(defaultValue = "0") val push: Boolean = false,
+    /** The user wants [push], but the server cannot do it. */
+    @ColumnInfo(defaultValue = "0") val pushRefused: Boolean = false,
+    /** So many fetches in a row have failed; the last try was at [triedAt]. */
+    @ColumnInfo(defaultValue = "0") val failures: Int = 0,
+    val triedAt: Long? = null,
+    /** The user has been told about [problem]. */
+    @ColumnInfo(defaultValue = "0") val problemTold: Boolean = false,
 ) {
     override fun toString() = "AccountEntity($id)"
 }
@@ -46,6 +55,8 @@ data class FolderEntity(
     val complete: Boolean = false,
     /** Last successful fetch, null before the first. */
     val fetchedAt: Long? = null,
+    /** The highest uid of the last fetch that went through to its end, null before the first. Whatever is above it is new. */
+    val newestUid: Long? = null,
 )
 
 @Entity(

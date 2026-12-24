@@ -17,6 +17,7 @@ import eu.clearmail.app.data.CredentialStore
 import eu.clearmail.app.data.KeystoreCredentialStore
 import eu.clearmail.app.data.MIGRATION_1_2
 import eu.clearmail.app.data.MIGRATION_2_3
+import eu.clearmail.app.data.MIGRATION_3_4
 import eu.clearmail.app.data.MailDb
 import eu.clearmail.app.data.OutgoingFiles
 import eu.clearmail.app.data.Settings
@@ -86,7 +87,7 @@ fun createGraph(context: Context): Graph {
     // The folder stays empty: clearmail offers no exceptions for certificates that are not valid.
     val certificates = File(app.noBackupFilesDir, "certificates").apply { mkdirs() }
     val sockets = TlsSocketFactory(TrustManagerFactory.createInstance(LocalKeyStore { certificates }))
-    val db = Room.databaseBuilder(app, MailDb::class.java, "clearmail.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
+    val db = Room.databaseBuilder(app, MailDb::class.java, "clearmail.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build()
     val files = BodyFiles(File(app.filesDir, "mail"))
     val outgoingFiles = OutgoingFiles(File(app.filesDir, "outgoing"))
     val credentials = KeystoreCredentialStore(PreferenceDataStoreFactory.create { app.preferencesDataStoreFile("credentials") })

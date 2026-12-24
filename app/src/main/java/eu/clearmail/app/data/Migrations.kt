@@ -86,3 +86,21 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
         )
     }
 }
+
+/** Stage 4: in the background. */
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        for (column in listOf("push", "pushRefused", "failures", "problemTold")) {
+            db.execSQL("ALTER TABLE `accounts` ADD COLUMN `$column` INTEGER NOT NULL DEFAULT 0")
+        }
+        db.execSQL("ALTER TABLE `accounts` ADD COLUMN `triedAt` INTEGER")
+        db.execSQL("ALTER TABLE `folders` ADD COLUMN `newestUid` INTEGER")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `announcements` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `accountId` INTEGER NOT " +
+                "NULL, `messageKey` TEXT NOT NULL, `messageId` INTEGER NOT NULL, `state` TEXT NOT NULL, `at` INTEGER NOT NULL, " +
+                "FOREIGN KEY(`accountId`) REFERENCES `accounts`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        )
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_announcements_accountId_messageKey` ON `announcements` (`accountId`, `messageKey`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_announcements_messageId` ON `announcements` (`messageId`)")
+    }
+}

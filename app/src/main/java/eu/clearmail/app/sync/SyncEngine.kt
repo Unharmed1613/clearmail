@@ -2,6 +2,7 @@ package eu.clearmail.app.sync
 
 import androidx.room.withTransaction
 import eu.clearmail.app.data.AccountEntity
+import eu.clearmail.app.data.AnnouncementEntity
 import eu.clearmail.app.data.AttachmentEntity
 import eu.clearmail.app.data.BodyFiles
 import eu.clearmail.app.data.ConversationLinks
@@ -55,6 +56,7 @@ import kotlinx.coroutines.withContext
 private const val FOLDER_LIST_AGE = 24 * 60 * 60 * 1000L
 private const val HEADER_BLOCK = 50
 private const val INDEX_BLOCK = 100
+private const val KEEP_ANNOUNCED = 30 * 24 * 60 * 60 * 1000L
 private const val KEEP_FOUND = 30 * 24 * 60 * 60 * 1000L
 private const val SEND_AFTER = 4_000L
 private const val PRELOAD_MESSAGES = 50
@@ -277,6 +279,7 @@ class SyncEngine(
         removeStrayFiles()
         links.linkStored()
         links.removeEmpty()
+        db.announcements().deleteDoneBefore(clock() - KEEP_ANNOUNCED)
         completeIndex()
     }
 
@@ -464,11 +467,26 @@ class SyncEngine(
         val stale = db.outgoing().staleUids(folderId).toSet()
         for (block in plan.fetch.filter { it !in stale }.chunked(HEADER_BLOCK)) {
             val headers = server.headers(folder.serverId, block)
-            db.withTransaction { insert(headers.map { it.toEntity(folderId) }) }
+            db.withTransaction {
+                val ids = insert(headers.map { it.toEntity(folderId) })
+                if (folder.kind == FolderKind.INBOX && !plan.reset) announce(folder, headers.zip(ids))
+            }
         }
-        db.folders().setFetched(folderId, window.complete, clock())
+        // Only now: if the fetch breaks off, the next one still knows which messages are new.
+        val newest = window.flags.keys.maxOrNull() ?: 0
+        db.folders().setFetched(folderId, window.complete, clock(), if (plan.reset) newest else maxOf(newest, folder.newestUid ?: 0))
 
         if (folder.kind == FolderKind.INBOX) preload(server, folder.copy(uidValidity = window.uidValidity ?: folder.uidValidity))
+    }
+
+    /** Inside the transaction that stores the messages, so that none is stored without being announced. */
+    private suspend fun announce(folder: FolderEntity, stored: List<Pair<MessageHeader, Long>>) {
+        val new = stored.filter { (header, id) -> id != -1L && isNew(header, folder.newestUid, folder.fetchedAt) }
+        db.announcements().insert(
+            new.map { (header, id) ->
+                AnnouncementEntity(accountId = folder.accountId, messageKey = announcementKey(header, folder.uidValidity), messageId = id, at = clock())
+            },
+        )
     }
 
     /** Inside a transaction. Returns the ids; -1 for those that were there already. */

@@ -72,8 +72,8 @@ interface FolderDao {
     @Query("UPDATE folders SET uidValidity = :uidValidity WHERE id = :id")
     suspend fun setUidValidity(id: Long, uidValidity: Long?)
 
-    @Query("UPDATE folders SET complete = :complete, fetchedAt = :at WHERE id = :id")
-    suspend fun setFetched(id: Long, complete: Boolean, at: Long)
+    @Query("UPDATE folders SET complete = :complete, fetchedAt = :at, newestUid = :newestUid WHERE id = :id")
+    suspend fun setFetched(id: Long, complete: Boolean, at: Long, newestUid: Long)
 
     @Query("DELETE FROM folders WHERE id = :id")
     suspend fun delete(id: Long)
