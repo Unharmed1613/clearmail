@@ -1,6 +1,10 @@
 package eu.clearmail.app.ui
 
+import android.app.Activity
+import android.app.Application
 import android.content.Intent
+import android.os.Bundle
+import android.view.View
 import androidx.annotation.StringRes
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ActivityScenario
@@ -72,6 +76,13 @@ class TestApp {
         WorkManagerTestInitHelper.initializeTestWorkManager(context)
     }
 
+    /** The password manager of the emulator must not offer to save invented passwords, and its window would cover the app. */
+    private val withoutAutofill = object : NoCallbacks() {
+        override fun onActivityCreated(activity: Activity, state: Bundle?) {
+            activity.window.decorView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+        }
+    }.also { (context.applicationContext as App).registerActivityLifecycleCallbacks(it) }
+
     var scenario: ActivityScenario<MainActivity>? = null
         private set
 
@@ -92,6 +103,7 @@ class TestApp {
 
     fun close() {
         scenario?.close()
+        (context.applicationContext as App).unregisterActivityLifecycleCallbacks(withoutAutofill)
         // What is still running must not find the database closed.
         runBlocking { for (it in setOf(graph.scope, scope)) it.coroutineContext.job.cancelAndJoin() }
         db.close()
@@ -107,4 +119,14 @@ class TestApp {
         val server = ServerConfig("mail.example.org", 993, Security.TLS, email)
         engine.addAccount(Account(email = email, incoming = server, outgoing = server), "secret")
     }
+}
+
+private open class NoCallbacks : Application.ActivityLifecycleCallbacks {
+    override fun onActivityCreated(activity: Activity, state: Bundle?) = Unit
+    override fun onActivityStarted(activity: Activity) = Unit
+    override fun onActivityResumed(activity: Activity) = Unit
+    override fun onActivityPaused(activity: Activity) = Unit
+    override fun onActivityStopped(activity: Activity) = Unit
+    override fun onActivitySaveInstanceState(activity: Activity, state: Bundle) = Unit
+    override fun onActivityDestroyed(activity: Activity) = Unit
 }

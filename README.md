@@ -17,11 +17,12 @@ A plain email client for Android with several accounts. It talks only to the ser
 - Undo sending, drafts on the phone and the server, several sender addresses and a signature per account
 - Suggestions from earlier mail and, only if you allow it, from the phone's contacts
 - Take text and files that other apps share
+- New messages every 15 minutes or so, or at once over IMAP IDLE for the accounts you choose, without Google's push service
+- Notifications per account with buttons to archive, delete and mark as read, and a screen that says whether fetching works
 - English and German
 
 Still planned for version 1.0:
 
-- Regular fetching, or push over IMAP IDLE for the accounts you choose
 - Optional writing help from an AI provider of your choice, with your own API key
 
 ## Building

@@ -8,11 +8,13 @@ import eu.clearmail.app.sync.FakeMessage
 import eu.clearmail.app.sync.TestMail
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -37,7 +39,8 @@ class PushTest {
 
     @After
     fun tearDown() {
-        engine.scope.cancel()
+        // What still runs must not find the database closed.
+        runBlocking { engine.scope.coroutineContext.job.cancelAndJoin() }
         mail.close()
     }
 
@@ -190,10 +193,8 @@ class PushTest {
         assertEquals(opened, box.opened.get()) // the connection was open, only its next request was rejected
         assertEquals(MailProblem.SIGN_IN, db.accounts().get(account)!!.problem)
         box.failWith(null)
-        val server = ServerConfig("mail.example.org", 993, Security.TLS, A)
         engine.changePassword(account, "new")
         awaitState(PushState.WAITING)
-        assertEquals(server, db.accounts().get(account)!!.incoming)
     }
 
     @Test

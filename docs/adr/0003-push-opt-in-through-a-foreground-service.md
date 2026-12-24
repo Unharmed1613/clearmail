@@ -12,4 +12,7 @@ New accounts fetch mail about every 15 minutes. The user can turn on push per ac
 ## Consequences
 
 - The service runs only while at least one account uses push.
+- Android lets the service start only while the app is open, after a restart of the phone, after an update, or when the user has exempted clearmail from saving battery. If Android ends the service otherwise, push begins again when the app is opened, and until then the regular fetch goes on.
+- While the phone sleeps Android cuts the network of apps that are not exempt. clearmail explains that and opens the setting, but does not ask with the direct dialog, because Google Play allows its permission only for certain kinds of apps.
+- A server that does not know IDLE is asked once. Then clearmail says so and fetches regularly.
 - Google Play requires a justification for `specialUse` and may refuse it. Fetching must therefore work well on its own.

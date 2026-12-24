@@ -52,6 +52,10 @@ _Avoid_: poll, sync, push
 Keeping a connection open so that the server announces new **Messages** at once. The user turns it on per **Account**, and it covers the inbox only.
 _Avoid_: notification (that is what the user sees), fetch
 
+**Announcement**:
+What tells the user about one new **Message**, once, whether a **Fetch** or **Push** has brought it. On the phone it appears as a notification of Android.
+_Avoid_: notification (Android's word for anything it shows, also for the silent one while **Push** runs), alert
+
 **Pending change**:
 Something the user did to a **Message** on the phone, such as marking it as read, archiving or deleting it, that the server does not know yet. It is sent as soon as there is a connection.
 _Avoid_: outbox (that holds messages), dirty flag
