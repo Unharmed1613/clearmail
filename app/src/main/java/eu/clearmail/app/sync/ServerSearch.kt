@@ -27,14 +27,20 @@ class ServerSearch(private val db: MailDb, private val engine: SyncEngine) {
             var more = false
             val problem = engine.onServer(account.id) { server ->
                 val folders = db.folders().ofAccount(account.id).filter { it.kind in searchedKinds }.sortedWith(compareBy({ searchedKinds.indexOf(it.kind) }, { it.name }))
+                var answered = false
+                var refused: MailException? = null
                 for (folder in folders) {
                     try {
                         more = search(server, folder, words, found) || more
+                        answered = true
                     } catch (e: MailException) {
                         if (!e.concernsMessages()) throw e
+                        refused = e
                     }
                     send(AccountHits(account.id, found.toSet(), more, null))
                 }
+                // Otherwise it would look as if there were no such messages.
+                if (!answered) refused?.let { throw it }
             }
             send(AccountHits(account.id, found.toSet(), more, problem))
         }

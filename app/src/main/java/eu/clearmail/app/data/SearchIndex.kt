@@ -75,8 +75,13 @@ private const val MOST_WORDS = 5
 private const val LONGEST_WORD = 100
 private val betweenWords = Regex("[\\s\\p{Z}\\p{Cc}]+")
 
-/** What the user is looking for, for the search on a server. */
-fun searchWords(text: String): List<String> = text.split(betweenWords).filter(String::isNotEmpty).take(MOST_WORDS)
+/** Letters, digits and the marks that belong to letters. */
+private const val IN_WORDS = "\\p{L}\\p{M}\\p{N}"
+private val aroundWords = Regex("^[^$IN_WORDS]+|[^$IN_WORDS]+$")
+
+/** What the user is looking for, for the search on a server. Quotation marks and commas around a word are not part of it. */
+fun searchWords(text: String): List<String> = Normalizer.normalize(text, Normalizer.Form.NFC).split(betweenWords)
+    .map { it.replace(aroundWords, "") }.filter(String::isNotEmpty).take(MOST_WORDS)
     .map { word -> word.take(LONGEST_WORD).let { if (it.last().isHighSurrogate()) it.dropLast(1) else it } }.filter(String::isNotEmpty)
 
 /** The same for the index on the phone, where each word counts by its beginning. Null: there is nothing to search for. */
@@ -84,7 +89,7 @@ fun ftsQuery(text: String): String? {
     // Only letters and digits are left, in lower case: so nothing in it can be a sign of the query language.
     val words = searchWords(text).flatMap { word ->
         val letters = StringBuilder()
-        Normalizer.normalize(word, Normalizer.Form.NFC).codePoints()
+        word.codePoints()
             .forEach { if (Character.isLetterOrDigit(it)) letters.appendCodePoint(it) else letters.append(' ') }
         letters.split(' ').filter(String::isNotEmpty)
     }

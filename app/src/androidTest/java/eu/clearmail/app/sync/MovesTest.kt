@@ -154,6 +154,97 @@ class MovesTest {
         assertEquals(0, onServer("Archive").size)
     }
 
+    /** The server moves the message to the trash, but its answer is lost, and meanwhile the user does [meanwhile]. */
+    private suspend fun loseTheAnswer(id: Long, meanwhile: suspend () -> Unit) {
+        moves.move(setOf(id), MoveKind.TRASH)
+        box.losesAnswers = true
+        box.afterMove = {
+            box.afterMove = {}
+            meanwhile()
+        }
+        engine.sendChanges()
+        box.losesAnswers = false
+        assertEquals(1, onServer("Trash").size)
+    }
+
+    @Test
+    fun undoneWhileTheAnswerGetsLost() = test {
+        val id = ids().single()
+        loseTheAnswer(id) { assertTrue(moves.undo(moves.last.value!!)) }
+        assertEquals(setOf(id), ids())
+        engine.refreshInbox(account)
+        engine.refreshInbox(account)
+        assertEquals(setOf(id), ids())
+        assertEquals(listOf(1, 0), listOf("INBOX", "Trash").map { onServer(it).size })
+        assertEquals(0, db.moves().ofAccount(account).size)
+    }
+
+    @Test
+    fun undoneAfterTheAnswerWasLost() = test {
+        val id = ids().single()
+        loseTheAnswer(id) {}
+        assertTrue(moves.undo(moves.last.value!!))
+        assertEquals(setOf(id), ids())
+        engine.refreshInbox(account)
+        assertEquals(setOf(id), ids())
+        assertEquals(listOf(1, 0), listOf("INBOX", "Trash").map { onServer(it).size })
+    }
+
+    @Test
+    fun anotherTargetAfterTheAnswerWasLost() = test(2) {
+        val (first, second) = ids().toList()
+        loseTheAnswer(first) {}
+        moves.move(setOf(first), MoveKind.ARCHIVE)
+        engine.refreshInbox(account)
+        assertEquals(first, shown(FolderKind.ARCHIVE).single().id)
+        assertEquals(listOf(1, 1, 0), listOf("INBOX", "Archive", "Trash").map { onServer(it).size })
+        loseTheAnswer(second) {}
+        moves.move(setOf(second), MoveKind.FOREVER)
+        engine.refreshInbox(account)
+        assertEquals(listOf(0, 1, 0), listOf("INBOX", "Archive", "Trash").map { onServer(it).size })
+    }
+
+    @Test
+    fun undoneAfterARequestThatNeverArrived() = test {
+        val id = ids().single()
+        moves.move(setOf(id), MoveKind.TRASH)
+        box.before = { if (it.startsWith("move")) throw MailException(MailProblem.NO_CONNECTION) }
+        engine.sendChanges()
+        box.failWith(null)
+        assertTrue(moves.undo(moves.last.value!!))
+        box.log.clear()
+        engine.refreshInbox(account)
+        assertEquals(setOf(id), ids())
+        assertEquals(emptyList<String>(), moveRequests())
+        assertEquals(0, db.moves().ofAccount(account).size)
+    }
+
+    @Test
+    fun deletingForGoodInATrashThatWasNeverOpened() = test {
+        val id = ids().single()
+        moves.move(setOf(id), MoveKind.TRASH)
+        engine.sendChanges()
+        assertNull(mail.folder(account, FolderKind.TRASH).uidValidity)
+        moves.move(setOf(id), MoveKind.FOREVER)
+        engine.sendChanges()
+        assertEquals(0, onServer("Trash").size)
+        assertNull(returned())
+    }
+
+    @Test
+    fun anotherMessageUnderTheSameNumberIsNotDeleted() = test {
+        val id = ids().single()
+        moves.move(setOf(id), MoveKind.TRASH)
+        engine.sendChanges()
+        val uid = mail.onServer(A, "Trash").single().uid
+        box.folders.getValue("Trash").clear()
+        box.folders.getValue("Trash") += FakeMessage(uid, "Another", messageId = "<another@example.org>")
+        moves.move(setOf(id), MoveKind.FOREVER)
+        engine.sendChanges()
+        assertEquals(listOf("Another"), onServer("Trash"))
+        assertEquals(1, returned())
+    }
+
     @Test
     fun anotherTargetWhileTheServerIsMovingCounts() = test {
         val id = ids().single()

@@ -30,6 +30,9 @@ class FtsQueryTest {
     fun wordsForTheServerStayWhole() {
         assertEquals(listOf("max@example.org", "Müller"), searchWords("max@example.org  Müller\n"))
         assertEquals(listOf("a", "b"), searchWords("a\u0000b"))
+        assertEquals(listOf("Rechnung", "Müller", "Anna"), searchWords("\"Rechnung\" - Mu\u0308ller, (Anna) 😀"))
+        assertEquals(listOf("हिन्दी"), searchWords("हिन्दी"))
+        assertEquals(emptyList<String>(), searchWords("\" - *"))
         assertEquals(5, searchWords("a b c d e f g").size)
         assertEquals(100, searchWords("x".repeat(500)).single().length)
         assertTrue(searchWords("x".repeat(99) + "😀").single().none { it.isSurrogate() })

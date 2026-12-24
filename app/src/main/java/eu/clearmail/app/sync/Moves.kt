@@ -65,7 +65,8 @@ class Moves(private val db: MailDb, private val files: BodyFiles) {
                         target == shown -> Unit
                         else -> {
                             from[place.messageId] = shown
-                            if (target == place.folderId) back += place.messageId else moves += PendingMove(messageId = place.messageId, targetFolderId = target)
+                            if (target == place.folderId && place.handedTo == null) back += place.messageId
+                            else moves += PendingMove(messageId = place.messageId, targetFolderId = target, handedTo = place.handedTo)
                         }
                     }
                 }
@@ -87,9 +88,10 @@ class Moves(private val db: MailDb, private val files: BodyFiles) {
                 val places = db.moves().places(block)
                 val (possible, impossible) = places.partition { moved.from.getValue(it.messageId) in folders }
                 if (impossible.isNotEmpty() || places.size < block.size) all = false
-                val (waiting, gone) = possible.partition { it.folderId == moved.from.getValue(it.messageId) }
+                // Once the server was asked, it may have moved them although no answer came: then this is a move as well.
+                val (waiting, gone) = possible.partition { it.folderId == moved.from.getValue(it.messageId) && it.handedTo == null }
                 db.moves().forget(waiting.map { it.messageId })
-                db.moves().put(gone.map { PendingMove(messageId = it.messageId, targetFolderId = moved.from.getValue(it.messageId)) })
+                db.moves().put(gone.map { PendingMove(messageId = it.messageId, targetFolderId = moved.from.getValue(it.messageId), handedTo = it.handedTo) })
             }
             all
         }
@@ -101,6 +103,7 @@ class Moves(private val db: MailDb, private val files: BodyFiles) {
     /** Takes what waits to the server. Called with the lock of the account, after its flags: they belong to the old uids. */
     suspend fun send(server: MailServer, accountId: Long) {
         var returned = 0
+        for (row in db.moves().ofAccount(accountId)) if (row.handedTo != null && row.handedTo != row.targetFolderId) settle(server, row)
         try {
             for ((way, rows) in db.moves().ofAccount(accountId).groupBy { it.folderId to it.targetFolderId }) {
                 val folder = db.folders().get(way.first) ?: continue
@@ -109,6 +112,19 @@ class Moves(private val db: MailDb, private val files: BodyFiles) {
             }
         } finally {
             if (returned > 0) refused.trySend(returned)
+        }
+    }
+
+    /** The user has changed their mind after the server was asked and before its answer came. So first: where is the message? */
+    private suspend fun settle(server: MailServer, row: MoveRow) {
+        val asked = row.handedTo?.let { db.folders().get(it) }
+        val before = db.folders().get(row.folderId) ?: return
+        val there = if (asked == null || find(server, before, row) != null) null else find(server, asked, row)
+        deletingFiles(db, files) {
+            val double = if (asked != null && there != null) place(row.messageId, asked, there) else emptyList()
+            val folderId = if (there != null) row.handedTo else row.folderId
+            if (row.targetFolderId == folderId) db.moves().delete(listOf(row.id)) else db.moves().setHandedTo(listOf(row.id), null)
+            double
         }
     }
 
@@ -131,12 +147,19 @@ class Moves(private val db: MailDb, private val files: BodyFiles) {
 
     private suspend fun deleteForGood(server: MailServer, folder: FolderEntity, rows: List<MoveRow>) {
         // Without it the uids could mean other messages by now.
-        val validity = folder.uidValidity ?: throw MailException(MailProblem.SERVER)
+        val validity = folder.uidValidity ?: validityFor(server, folder, rows) ?: throw MailException(MailProblem.SERVER)
         server.delete(folder.serverId, rows.map { it.uid }, validity)
         deletingFiles(db, files) { rows.map { it.messageId }.onEach { db.messages().delete(it) } }
     }
 
+    /** For a folder that was never fetched, such as the trash. Null if one of the uids does not mean its message. */
+    private suspend fun validityFor(server: MailServer, folder: FolderEntity, rows: List<MoveRow>): Long? {
+        val validity = server.window(folder.serverId, 1).uidValidity ?: return null
+        return validity.takeIf { rows.all { find(server, folder, it) == it.uid } }
+    }
+
     private suspend fun moveOnServer(server: MailServer, folder: FolderEntity, target: FolderEntity, rows: List<MoveRow>) {
+        db.moves().setHandedTo(rows.map { it.id }, target.id)
         val known = server.move(folder.serverId, rows.map { it.uid }, target.serverId, folder.uidValidity)
         for (row in rows) {
             val uid = known[row.uid] ?: find(server, target, row)
@@ -159,16 +182,23 @@ class Moves(private val db: MailDb, private val files: BodyFiles) {
             db.messages().delete(row.messageId)
             return listOf(row.messageId)
         }
-        val double = db.messages().idOf(target.id, uid)?.takeIf { it != row.messageId }
-        if (double != null) db.messages().delete(double)
-        db.messages().setPlace(row.messageId, target.id, uid)
+        val double = place(row.messageId, target, uid)
         val now = db.moves().of(row.messageId)
         when {
             // The user has undone it while the server was moving.
             now == null -> db.moves().put(listOf(PendingMove(messageId = row.messageId, targetFolderId = row.folderId)))
             // Also when the user has chosen another target meanwhile and then this one again.
             now.id == row.id || now.targetFolderId == target.id -> db.moves().delete(listOf(now.id))
+            else -> db.moves().setHandedTo(listOf(now.id), null)
         }
+        return double
+    }
+
+    /** Returns the message that had this place and is deleted. */
+    private suspend fun place(messageId: Long, folder: FolderEntity, uid: Long): List<Long> {
+        val double = db.messages().idOf(folder.id, uid)?.takeIf { it != messageId }
+        if (double != null) db.messages().delete(double)
+        db.messages().setPlace(messageId, folder.id, uid)
         return listOfNotNull(double)
     }
 }

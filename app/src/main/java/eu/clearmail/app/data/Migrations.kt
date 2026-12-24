@@ -75,8 +75,8 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_conversation_refs_conversationId` ON `conversation_refs` (`conversationId`)")
         db.execSQL(
             "CREATE TABLE IF NOT EXISTS `pending_moves` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `messageId` INTEGER NOT " +
-                "NULL, `targetFolderId` INTEGER, FOREIGN KEY(`messageId`) REFERENCES `messages`(`id`) ON UPDATE NO ACTION ON DELETE " +
-                "CASCADE , FOREIGN KEY(`targetFolderId`) REFERENCES `folders`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+                "NULL, `targetFolderId` INTEGER, `handedTo` INTEGER, FOREIGN KEY(`messageId`) REFERENCES `messages`(`id`) " +
+                "ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`targetFolderId`) REFERENCES `folders`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         )
         db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_pending_moves_messageId` ON `pending_moves` (`messageId`)")
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_pending_moves_targetFolderId` ON `pending_moves` (`targetFolderId`)")

@@ -175,6 +175,14 @@ class ServerSearchTest {
     }
 
     @Test
+    fun aSearchNoFolderAnswersIsNotAnEmptyResult() = runBlocking {
+        val a = account(A)
+        engine.refreshInboxes()
+        servers.of(A).before = { if (it.startsWith("search")) throw MailException(MailProblem.SERVER) }
+        assertEquals(MailProblem.SERVER, find("harbour").getValue(a).problem)
+    }
+
+    @Test
     fun aRebuiltFolderIsFetchedAnew() = runBlocking {
         val a = largeInbox()
         servers.of(A).uidValidity = 77
