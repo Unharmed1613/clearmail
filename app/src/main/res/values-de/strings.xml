@@ -127,6 +127,13 @@
     <string name="star">Markieren</string>
     <string name="unstar">Markierung entfernen</string>
     <string name="mark_unread">Als ungelesen markieren</string>
+    <string name="delete_this">Diese Mail löschen</string>
+    <string name="message_options">Optionen für diese Mail</string>
+    <string name="me">Ich</string>
+    <plurals name="more_messages">
+        <item quantity="one">%d weitere Mail</item>
+        <item quantity="other">%d weitere Mails</item>
+    </plurals>
     <string name="show_original">Original zeigen</string>
     <string name="show_dark">Dunkel zeigen</string>
     <string name="to">An: %1$s</string>

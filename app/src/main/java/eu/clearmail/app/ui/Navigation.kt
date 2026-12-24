@@ -23,9 +23,9 @@ import androidx.navigation.navArgument
 import eu.clearmail.app.Graph
 import eu.clearmail.app.R
 import eu.clearmail.app.ui.compose.ComposeScreen
+import eu.clearmail.app.ui.conversation.ConversationScreen
 import eu.clearmail.app.ui.list.ListActions
 import eu.clearmail.app.ui.list.ListScreen
-import eu.clearmail.app.ui.message.MessageScreen
 import eu.clearmail.app.ui.outbox.OutboxScreen
 import eu.clearmail.app.ui.settings.AccountScreen
 import eu.clearmail.app.ui.settings.IdentitiesScreen
@@ -36,7 +36,7 @@ import eu.clearmail.app.ui.setup.SetupScreen
 
 private const val SETUP = "setup"
 private const val LIST = "list"
-private const val MESSAGE = "message"
+private const val CONVERSATION = "conversation"
 private const val SETTINGS = "settings"
 private const val ACCOUNT = "account"
 private const val INFO = "info"
@@ -45,6 +45,8 @@ private const val COMPOSE = "compose"
 private const val OUTBOX = "outbox"
 private const val SENDERS = "senders"
 private const val ID = "id"
+private const val FOLDER = "folder"
+private const val CONVERSATION_ROUTE = "$CONVERSATION/{$ID}?$FOLDER={$FOLDER}"
 
 /** [shared]: what another app has handed over, until [onSharedTaken]. */
 @Composable
@@ -85,7 +87,7 @@ fun ClearMailScreens(graph: Graph, shared: Intent? = null, onSharedTaken: () -> 
             ListScreen(
                 graph, notices.host,
                 ListActions(
-                    openMessage = { nav.navigate("$MESSAGE/$it") },
+                    openMessage = { id, folder -> nav.navigate("$CONVERSATION/$id" + if (folder == null) "" else "?$FOLDER=$folder") },
                     changePassword = { nav.navigate("$ACCOUNT/$it") },
                     addAccount = { nav.navigate(SETUP) },
                     settings = { nav.navigate(SETTINGS) },
@@ -95,9 +97,12 @@ fun ClearMailScreens(graph: Graph, shared: Intent? = null, onSharedTaken: () -> 
                 ),
             )
         }
-        composable("$MESSAGE/{$ID}", listOf(navArgument(ID) { type = NavType.LongType })) { entry ->
-            MessageScreen(
-                graph, entry.arguments!!.getLong(ID), notices.host, onBack = { nav.popBackStack(LIST, inclusive = false) }, onWrite = ::write,
+        composable(
+            CONVERSATION_ROUTE, listOf(navArgument(ID) { type = NavType.LongType }, navArgument(FOLDER) { type = NavType.LongType; defaultValue = 0L }),
+        ) { entry ->
+            ConversationScreen(
+                graph, entry.arguments!!.getLong(ID), entry.arguments!!.getLong(FOLDER).takeIf { it != 0L }, notices.host,
+                onBack = { nav.popBackStack(CONVERSATION_ROUTE, inclusive = true) }, onWrite = ::write,
             )
         }
         composable("$COMPOSE/{$ID}", listOf(navArgument(ID) { type = NavType.LongType })) { entry ->

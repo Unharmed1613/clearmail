@@ -109,6 +109,16 @@ interface MessageDao {
     fun inFolder(folderId: Long): Flow<List<MessageRow>>
 
     /**
+     * The messages of a conversation, oldest first. Those in trash, spam and drafts only when [folderId] is that folder.
+     * [messageId]: also without a conversation. The same message can come from several folders.
+     */
+    @Query(
+        """$ROW WHERE (m.conversationId = :conversationId OR m.id = :messageId)
+           AND (f.kind NOT IN ('TRASH', 'SPAM', 'DRAFTS') OR f.id = :folderId) ORDER BY m.receivedAt, m.uid""",
+    )
+    fun ofConversation(conversationId: Long?, messageId: Long, folderId: Long?): Flow<List<MessageRow>>
+
+    /**
      * How many messages the screen of a conversation shows, without those that have only one. Trash, spam and drafts count only
      * when [folderId] is that folder.
      */

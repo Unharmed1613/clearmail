@@ -128,6 +128,13 @@
     <string name="star">Star</string>
     <string name="unstar">Remove star</string>
     <string name="mark_unread">Mark as unread</string>
+    <string name="delete_this">Delete this message</string>
+    <string name="message_options">Options for this message</string>
+    <string name="me">Me</string>
+    <plurals name="more_messages">
+        <item quantity="one">%d more message</item>
+        <item quantity="other">%d more messages</item>
+    </plurals>
     <string name="show_original">Show original colors</string>
     <string name="show_dark">Show in dark colors</string>
     <string name="to">To: %1$s</string>

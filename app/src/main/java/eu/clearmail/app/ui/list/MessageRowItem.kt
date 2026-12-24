@@ -126,5 +126,5 @@ private fun Count(messages: Int) {
 }
 
 @Composable
-private fun SmallIcon(icon: Int, text: Int) =
+fun SmallIcon(icon: Int, text: Int) =
     Icon(painterResource(icon), stringResource(text), Modifier.padding(start = 6.dp).size(18.dp), tint = clearColors.mark)

@@ -4,8 +4,6 @@ import android.content.ContentResolver
 import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import eu.clearmail.app.Graph
 import eu.clearmail.app.compose.parseMailto
 import eu.clearmail.app.compose.replyRecipients
@@ -18,6 +16,7 @@ import eu.clearmail.app.reader.MailRenderer
 import eu.clearmail.app.reader.RenderedMail
 import java.io.FileNotFoundException
 import java.io.IOException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -29,6 +28,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jsoup.Jsoup
@@ -66,10 +66,11 @@ sealed interface MessageEvent {
     data object NotOnPhone : MessageEvent
 }
 
-private const val REMOTE_CONTENT = "remoteContent"
+const val REMOTE_CONTENT = "remoteContent"
 private const val PLAIN_TEXT_LENGTH = 100_000
 
-class MessageViewModel(private val graph: Graph, private val messageId: Long, private val saved: SavedStateHandle) : ViewModel() {
+/** The message that is open. It lives until another one is opened, also while the phone is turned. */
+class MessageModel(private val graph: Graph, val messageId: Long, private val saved: SavedStateHandle, private val scope: CoroutineScope) {
     private val content = MutableStateFlow<Content>(Content.Loading)
     private val loading = MutableStateFlow<Set<Long>>(emptySet())
     private val eventChannel = Channel<MessageEvent>(Channel.BUFFERED)
@@ -94,21 +95,24 @@ class MessageViewModel(private val graph: Graph, private val messageId: Long, pr
             message, attachments.filter { !it.inline || content.lacks(it) }, content, loading,
             canReplyAll = everyone != null && everyone.to.size + everyone.cc.size > 1,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    }.stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** An embedded image that could not be loaded is offered as an attachment, or nobody would know of it. */
     private fun Content.lacks(image: AttachmentEntity) = this is Content.Loaded && image.contentId !in images
 
     init {
         load()
-        viewModelScope.launch {
+        scope.launch {
             if (graph.db.messages().get(messageId)?.seen == false) setFlag(MessageFlag.SEEN, true)
         }
     }
 
+    /** What [use] and [setFlag] have begun outside goes on. */
+    fun close() = scope.cancel()
+
     fun load() {
         content.value = Content.Loading
-        viewModelScope.launch {
+        scope.launch {
             val problem = graph.engine.loadBody(messageId)
             body = withContext(Dispatchers.IO) { graph.files.read(messageId) }
             if (body == null) content.value = Content.Failed(problem ?: MailProblem.NO_CONNECTION) else render()
@@ -118,7 +122,7 @@ class MessageViewModel(private val graph: Graph, private val messageId: Long, pr
     /** For this message and only until it is closed. */
     fun loadImages() {
         saved[REMOTE_CONTENT] = true
-        viewModelScope.launch { render() }
+        scope.launch { render() }
     }
 
     private suspend fun render() {
@@ -155,7 +159,7 @@ class MessageViewModel(private val graph: Graph, private val messageId: Long, pr
     private fun writing(create: suspend () -> Long?) {
         if (writing) return
         writing = true
-        viewModelScope.launch {
+        scope.launch {
             try {
                 val id = create()
                 eventChannel.send(if (id == null) MessageEvent.NotOnPhone else MessageEvent.Written(id))
@@ -176,7 +180,7 @@ class MessageViewModel(private val graph: Graph, private val messageId: Long, pr
     fun use(attachment: AttachmentEntity, use: AttachmentUse) {
         if (attachment.id in loading.value) return
         loading.update { it + attachment.id }
-        viewModelScope.launch {
+        scope.launch {
             try {
                 val problem = graph.engine.loadAttachment(attachment.id)
                 eventChannel.send(if (problem == null) MessageEvent.Ready(attachment, use) else MessageEvent.AttachmentFailed(problem))

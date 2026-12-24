@@ -11,15 +11,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -27,7 +23,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -49,7 +44,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -59,15 +53,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.createSavedStateHandle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import eu.clearmail.app.Graph
 import eu.clearmail.app.R
 import eu.clearmail.app.data.MessageEntity
 import eu.clearmail.app.mail.MailProblem
 import eu.clearmail.app.mail.MessageFlag
 import eu.clearmail.app.reader.cleanLink
-import eu.clearmail.app.ui.ScreenFrame
 import eu.clearmail.app.ui.list.InitialsBadge
 import eu.clearmail.app.ui.problemDetail
 import eu.clearmail.app.ui.theme.clearColors
@@ -77,60 +68,46 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlinx.coroutines.launch
 
+/** An open message with all that can be done with it. [subject] null: it stands above already. [onDelete] null: not offered. */
 @Composable
-fun MessageScreen(graph: Graph, messageId: Long, snackbar: SnackbarHostState, onBack: () -> Unit, onWrite: (draftId: Long) -> Unit) {
-    val model = viewModel { MessageViewModel(graph, messageId, createSavedStateHandle()) }
+fun MessageBody(
+    graph: Graph, model: MessageModel, subject: String?, snackbar: SnackbarHostState, onWrite: (draftId: Long) -> Unit, onDelete: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
     val current by model.state.collectAsStateWithLifecycle()
     val darkTheme = isSystemInDarkTheme()
     val canDarken = remember { canDarken() }
     var original by rememberSaveable { mutableStateOf(false) }
     AttachmentEvents(graph, model, snackbar, onWrite)
 
-    val state = current
-    ScreenFrame(
-        title = "",
-        onBack = onBack,
-        snackbar = snackbar,
-        actions = {
-            val message = state?.message ?: return@ScreenFrame
-            IconButton({ model.setFlag(MessageFlag.FLAGGED, !message.flagged) }) {
-                Icon(
-                    painterResource(if (message.flagged) R.drawable.ic_star else R.drawable.ic_star_outline),
-                    stringResource(if (message.flagged) R.string.unstar else R.string.star),
-                )
-            }
-            Menu(
-                onUnread = { model.setFlag(MessageFlag.SEEN, false); onBack() },
-                original = original,
-                onOriginal = if (darkTheme && canDarken) ({ original = !original }) else null,
-            )
-        },
-        bottomBar = { if (state?.message != null) AnswerBar(state.canReplyAll, model) },
-    ) { padding ->
-        if (state == null) return@ScreenFrame
-        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())) {
-            if (state.message == null) {
-                Text(stringResource(R.string.problem_message_gone), Modifier.padding(16.dp))
-                return@Column
-            }
-            Header(state.message)
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                for (attachment in state.attachments) {
-                    AttachmentRow(attachment, attachment.id in state.loadingAttachments) { model.use(attachment, it) }
-                }
-            }
-            MessageContent(state.content, darkTheme && !original, model, snackbar)
+    Column(modifier.fillMaxWidth()) {
+        val state = current ?: return@Column
+        if (state.message == null) {
+            Text(stringResource(R.string.problem_message_gone), Modifier.padding(16.dp))
+            return@Column
         }
+        Header(state.message, subject) {
+            val flagged = state.message.flagged
+            IconButton({ model.setFlag(MessageFlag.FLAGGED, !flagged) }) {
+                Icon(painterResource(if (flagged) R.drawable.ic_star else R.drawable.ic_star_outline), stringResource(if (flagged) R.string.unstar else R.string.star))
+            }
+            Menu(onDelete, original, onOriginal = if (darkTheme && canDarken) ({ original = !original }) else null)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            for (attachment in state.attachments) {
+                AttachmentRow(attachment, attachment.id in state.loadingAttachments) { model.use(attachment, it) }
+            }
+        }
+        MessageContent(state.content, darkTheme && !original, model, snackbar)
+        Answers(state.canReplyAll, model)
     }
 }
 
 @Composable
-private fun AnswerBar(all: Boolean, model: MessageViewModel) = Surface(color = clearColors.raised) {
-    Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 8.dp)) {
-        AnswerButton(R.drawable.ic_reply, R.string.reply) { model.reply(all = false) }
-        if (all) AnswerButton(R.drawable.ic_reply_all, R.string.reply_all) { model.reply(all = true) }
-        AnswerButton(R.drawable.ic_forward, R.string.forward, model::forward)
-    }
+private fun Answers(all: Boolean, model: MessageModel) = Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp)) {
+    AnswerButton(R.drawable.ic_reply, R.string.reply) { model.reply(all = false) }
+    if (all) AnswerButton(R.drawable.ic_reply_all, R.string.reply_all) { model.reply(all = true) }
+    AnswerButton(R.drawable.ic_forward, R.string.forward, model::forward)
 }
 
 @Composable
@@ -144,11 +121,12 @@ private fun RowScope.AnswerButton(icon: Int, text: Int, onClick: () -> Unit) = C
 }
 
 @Composable
-private fun Menu(onUnread: () -> Unit, original: Boolean, onOriginal: (() -> Unit)?) {
+private fun Menu(onDelete: (() -> Unit)?, original: Boolean, onOriginal: (() -> Unit)?) {
+    if (onDelete == null && onOriginal == null) return
     var open by remember { mutableStateOf(false) }
-    IconButton({ open = true }) { Icon(painterResource(R.drawable.ic_more), stringResource(R.string.more)) }
+    IconButton({ open = true }) { Icon(painterResource(R.drawable.ic_more), stringResource(R.string.message_options)) }
     DropdownMenu(open, { open = false }) {
-        DropdownMenuItem({ Text(stringResource(R.string.mark_unread)) }, { open = false; onUnread() })
+        if (onDelete != null) DropdownMenuItem({ Text(stringResource(R.string.delete_this)) }, { open = false; onDelete() })
         if (onOriginal != null) {
             DropdownMenuItem(
                 { Text(stringResource(if (original) R.string.show_dark else R.string.show_original)) },
@@ -159,16 +137,11 @@ private fun Menu(onUnread: () -> Unit, original: Boolean, onOriginal: (() -> Uni
 }
 
 @Composable
-private fun Header(message: MessageEntity) = Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+private fun Header(message: MessageEntity, subject: String?, buttons: @Composable () -> Unit) = Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
     val type = MaterialTheme.typography
-    Text(
-        message.subject?.takeIf(String::isNotBlank) ?: stringResource(R.string.no_subject),
-        Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() },
-        style = type.titleLarge, fontWeight = FontWeight.Medium,
-    )
-    Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        InitialsBadge(message.fromName, message.fromAddress)
-        Column(Modifier.weight(1f)) {
+    Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        InitialsBadge(message.fromName, message.fromAddress, Modifier.padding(top = 4.dp))
+        Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
             // The name can be anything the sender likes, so the address always stands next to it.
             Text(message.fromName ?: message.fromAddress ?: stringResource(R.string.unknown_sender), style = type.bodyLarge)
             if (message.fromName != null && message.fromAddress != null) {
@@ -176,8 +149,10 @@ private fun Header(message: MessageEntity) = Column(Modifier.fillMaxWidth().padd
             }
             Text(fullTime(message.receivedAt), color = clearColors.body, style = type.bodyMedium)
         }
+        Row { buttons() }
     }
     Recipients(message)
+    if (subject != null) Text(subject, Modifier.padding(horizontal = 16.dp, vertical = 4.dp), style = type.bodyLarge, fontWeight = FontWeight.Medium)
 }
 
 @Composable
@@ -209,7 +184,7 @@ private fun fullTime(at: Long): String {
 }
 
 @Composable
-private fun MessageContent(content: Content, dark: Boolean, model: MessageViewModel, snackbar: SnackbarHostState) = when (content) {
+private fun MessageContent(content: Content, dark: Boolean, model: MessageModel, snackbar: SnackbarHostState) = when (content) {
     Content.Loading -> Row(
         Modifier.padding(16.dp).semantics { liveRegion = LiveRegionMode.Polite },
         horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically,
@@ -236,7 +211,7 @@ private fun Failure(problem: MailProblem, onRetry: () -> Unit) = Column(
 }
 
 @Composable
-private fun Loaded(content: Content.Loaded, dark: Boolean, model: MessageViewModel, snackbar: SnackbarHostState) {
+private fun Loaded(content: Content.Loaded, dark: Boolean, model: MessageModel, snackbar: SnackbarHostState) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val noApp = stringResource(R.string.no_app_for_link)
@@ -272,7 +247,7 @@ private fun Loaded(content: Content.Loaded, dark: Boolean, model: MessageViewMod
 
 /** Does what the user wanted with an attachment once it is on the phone. */
 @Composable
-private fun AttachmentEvents(graph: Graph, model: MessageViewModel, snackbar: SnackbarHostState, onWrite: (Long) -> Unit) {
+private fun AttachmentEvents(graph: Graph, model: MessageModel, snackbar: SnackbarHostState, onWrite: (Long) -> Unit) {
     val context = LocalContext.current
     val res = LocalResources.current
     var saving by rememberSaveable { mutableLongStateOf(0) }

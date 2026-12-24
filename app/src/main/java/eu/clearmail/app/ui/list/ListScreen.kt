@@ -84,7 +84,8 @@ import java.util.Locale
 import kotlinx.coroutines.launch
 
 class ListActions(
-    val openMessage: (messageId: Long) -> Unit,
+    /** [folderId] null: only this message was meant, not all of its conversation in a folder. */
+    val openMessage: (messageId: Long, folderId: Long?) -> Unit,
     val changePassword: (accountId: Long) -> Unit,
     val addAccount: () -> Unit,
     val settings: () -> Unit,
@@ -260,7 +261,8 @@ private fun Messages(state: ListState, model: ListViewModel, actions: ListAction
                             when {
                                 kind == FolderKind.DRAFTS -> model.openServerDraft(shown.newest.id)
                                 selecting -> model.toggle(shown.key)
-                                else -> actions.openMessage(shown.newest.id)
+                                // In "Sent" each message has a row of its own.
+                                else -> actions.openMessage(shown.newest.id, shown.newest.folderId.takeIf { kind != FolderKind.SENT })
                             }
                         },
                         onSelect = select?.let { { it(shown) } }, selected = if (selecting) shown.key in selected else null,
@@ -326,8 +328,9 @@ private fun KeepPlace(position: LazyListState, rows: List<ConversationRow>) {
 
 private class LastRows(var rows: List<ConversationRow>)
 
+/** The time of a message as short as a list needs it. */
 @Composable
-private fun rememberTimes(): (Long) -> String {
+fun rememberTimes(): (Long) -> String {
     val context = LocalContext.current
     val locale: Locale = LocalConfiguration.current.locales[0]
     val yesterday = stringResource(R.string.yesterday)
