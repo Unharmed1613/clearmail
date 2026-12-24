@@ -263,4 +263,18 @@ class ListScreenTest {
         await("New one")
         compose.onNodeWithContentDescription(app.text(R.string.unread), useUnmergedTree = true).assertExists()
     }
+
+    @Test
+    fun aServerWithoutPushIsExplainedOnce() {
+        val a = app.addAccount(A)
+        runBlocking {
+            app.db.accounts().setPush(a, true)
+            app.db.accounts().setPushRefused(a)
+        }
+        app.launch()
+        await(app.text(R.string.push_refused, A))
+        compose.onNodeWithText(app.text(R.string.understood)).performClick()
+        awaitGone(app.text(R.string.push_refused, A))
+        assertEquals(false, runBlocking { app.db.accounts().get(a) }!!.run { push || pushRefused })
+    }
 }

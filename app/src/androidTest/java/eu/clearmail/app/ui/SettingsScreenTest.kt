@@ -240,4 +240,28 @@ class SettingsScreenTest {
         compose.onNode(hasText("30", substring = true) and hasAnyAncestor(isPopup())).performClick()
         compose.waitUntil(5_000) { runBlocking { app.settings.undoSeconds.first() } == 30 }
     }
+
+    @Test
+    fun anAccountSaysWhenItWasFetchedAndHowItAnnounces() {
+        val a = app.addAccount(A)
+        app.launch()
+        openAccount(A)
+        await(app.text(R.string.fetched_at, ""))
+        compose.onNodeWithText(app.text(R.string.sound_and_display)).assertIsDisplayed()
+        click(R.string.new_mail)
+        click(R.string.push_detail)
+        compose.waitUntil(5_000) { account(a)!!.push }
+        click(R.string.every_15_minutes_detail)
+        compose.waitUntil(5_000) { !account(a)!!.push }
+    }
+
+    @Test
+    fun anAccountSaysWhatIsWrong() {
+        app.addAccount(A)
+        app.servers.of(A).failWith(MailProblem.SERVER)
+        app.launch()
+        openAccount(A)
+        await(app.text(R.string.never_fetched))
+        await(app.text(R.string.problem_server))
+    }
 }

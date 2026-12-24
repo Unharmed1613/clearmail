@@ -20,7 +20,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class SetupStep { ADDRESS, PASSWORD, MANUAL, CHECKING }
+/** [DELIVERY]: the account is there already, and the user only says when to learn of new messages. */
+enum class SetupStep { ADDRESS, PASSWORD, MANUAL, CHECKING, DELIVERY }
 
 sealed interface SetupError {
     data object NotAnAddress : SetupError
@@ -42,6 +43,9 @@ data class SetupState(
     val searching: Boolean = false,
     val showServerErrors: Boolean = false,
     val error: SetupError? = null,
+    /** Of the new account, from [SetupStep.DELIVERY] on. */
+    val accountId: Long = 0,
+    val push: Boolean = false,
     val done: Boolean = false,
 ) {
     override fun toString() = "SetupState($step)"
@@ -54,6 +58,8 @@ private const val INCOMING = "incoming"
 private const val OUTGOING = "outgoing"
 private const val HINT = "hint"
 private const val FOUND = "found"
+private const val ACCOUNT = "account"
+private const val PUSH = "push"
 
 class SetupViewModel(private val graph: Graph, private val saved: SavedStateHandle) : ViewModel() {
     private val current = MutableStateFlow(restore())
@@ -73,6 +79,8 @@ class SetupViewModel(private val graph: Graph, private val saved: SavedStateHand
             ?: ServerFields(Direction.OUTGOING),
         hint = saved.get<String>(HINT)?.let(SetupHint::valueOf),
         found = saved[FOUND] ?: false,
+        accountId = saved[ACCOUNT] ?: 0,
+        push = saved[PUSH] ?: false,
     )
 
     /** All of it also goes into the saved state. */
@@ -86,6 +94,8 @@ class SetupViewModel(private val graph: Graph, private val saved: SavedStateHand
         saved[OUTGOING] = state.outgoing.save()
         saved[HINT] = state.hint?.name
         saved[FOUND] = state.found
+        saved[ACCOUNT] = state.accountId
+        saved[PUSH] = state.push
     }
 
     fun setEmail(value: String) {
@@ -109,7 +119,7 @@ class SetupViewModel(private val graph: Graph, private val saved: SavedStateHand
                 password.text.isEmpty() -> set(state.copy(step = SetupStep.PASSWORD, showServerErrors = false, error = null))
                 else -> check()
             }
-            SetupStep.CHECKING -> Unit
+            SetupStep.CHECKING, SetupStep.DELIVERY -> Unit
         }
     }
 
@@ -120,7 +130,7 @@ class SetupViewModel(private val graph: Graph, private val saved: SavedStateHand
         work?.cancel()
         val state = current.value
         val before = when (state.step) {
-            SetupStep.ADDRESS -> return false
+            SetupStep.ADDRESS, SetupStep.DELIVERY -> return false
             SetupStep.PASSWORD -> if (state.found) SetupStep.ADDRESS else SetupStep.MANUAL
             SetupStep.MANUAL -> if (state.found) SetupStep.PASSWORD else SetupStep.ADDRESS
             SetupStep.CHECKING -> SetupStep.PASSWORD
@@ -128,6 +138,19 @@ class SetupViewModel(private val graph: Graph, private val saved: SavedStateHand
         set(state.copy(step = before, searching = false, error = null))
         return true
     }
+
+    fun choose(push: Boolean) = set(current.value.copy(push = push))
+
+    /** Stores the choice. [then] runs when it is stored. */
+    fun store(push: Boolean, then: () -> Unit) {
+        choose(push)
+        viewModelScope.launch {
+            graph.db.accounts().setPush(current.value.accountId, push)
+            then()
+        }
+    }
+
+    fun finish() = set(current.value.copy(done = true))
 
     private fun search() {
         val email = current.value.email.trim()
@@ -180,9 +203,9 @@ class SetupViewModel(private val graph: Graph, private val saved: SavedStateHand
             // From here on going back no longer stops it.
             withContext(NonCancellable) {
                 try {
-                    graph.engine.addAccount(Account(email = state.email, incoming = incoming, outgoing = outgoing), secret, state.name)
+                    val id = graph.engine.addAccount(Account(email = state.email, incoming = incoming, outgoing = outgoing), secret, state.name)
                     password.clearText()
-                    set(current.value.copy(done = true))
+                    set(current.value.copy(step = SetupStep.DELIVERY, accountId = id))
                 } catch (_: SQLiteConstraintException) {
                     set(state.copy(step = SetupStep.ADDRESS, error = SetupError.AlreadyThere))
                 }

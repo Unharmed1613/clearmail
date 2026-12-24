@@ -16,6 +16,7 @@ private val UNDO_SECONDS = intPreferencesKey("undo_seconds")
 private val CONTACTS_DECLINED = booleanPreferencesKey("contacts_declined")
 private val SWIPE_RIGHT = stringPreferencesKey("swipe_right")
 private val SWIPE_LEFT = stringPreferencesKey("swipe_left")
+private val NOTICES_ASKED = booleanPreferencesKey("notices_asked")
 private val BACKGROUND_FETCH_AT = longPreferencesKey("background_fetch_at")
 val undoChoices = listOf(0, 5, 10, 20, 30)
 private const val UNDO_DEFAULT = 10
@@ -54,6 +55,13 @@ class Settings(private val store: DataStore<Preferences>) {
 
     suspend fun setBackgroundFetchAt(at: Long) {
         store.edit { it[BACKGROUND_FETCH_AT] = at }
+    }
+
+    /** The user was asked whether clearmail may show notifications. */
+    val noticesAsked: Flow<Boolean> = store.data.map { it[NOTICES_ASKED] ?: false }
+
+    suspend fun setNoticesAsked() {
+        store.edit { it[NOTICES_ASKED] = true }
     }
 
     /** The user was asked for the contacts and said no. */

@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -50,7 +51,7 @@ class SettingsViewModel(private val graph: Graph) : ViewModel() {
 
 const val SIGNATURE_LENGTH = 2_000
 
-enum class AccountPart { NONE, PASSWORD, SERVERS, SIGNATURE }
+enum class AccountPart { NONE, DELIVERY, PASSWORD, SERVERS, SIGNATURE }
 
 sealed interface AccountError {
     data object PasswordMissing : AccountError
@@ -77,6 +78,18 @@ class AccountViewModel(private val graph: Graph, private val accountId: Long) : 
     val state: StateFlow<AccountState?> = current
     val password = TextFieldState()
     val signature = TextFieldState()
+
+    /** Null until it is read, and when the account is gone. */
+    val delivery: StateFlow<Delivery?> = deliveries(graph).map { all -> all.find { it.accountId == accountId } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** [then] runs when it is stored. */
+    fun setPush(on: Boolean, then: () -> Unit) {
+        viewModelScope.launch {
+            graph.db.accounts().setPush(accountId, on)
+            then()
+        }
+    }
 
     init {
         viewModelScope.launch {

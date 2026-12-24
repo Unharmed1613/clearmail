@@ -150,7 +150,7 @@ fun ListScreen(graph: Graph, snackbar: SnackbarHostState, actions: ListActions) 
             },
         ) { padding ->
             Column(Modifier.fillMaxSize().padding(padding)) {
-                Problems(state, actions.changePassword, model::refresh, actions.outbox)
+                Problems(state, actions.changePassword, model::refresh, actions.outbox, model::withoutPush)
                 key(state.place) { Messages(state, model, actions, keys, deleting.orEmpty()) }
             }
         }
@@ -196,10 +196,14 @@ private fun TitleBar(state: ListState, onMenu: () -> Unit, onFetch: () -> Unit, 
 }
 
 @Composable
-private fun Problems(state: ListState, onChangePassword: (Long) -> Unit, onRetry: () -> Unit, onOutbox: () -> Unit) {
+private fun Problems(state: ListState, onChangePassword: (Long) -> Unit, onRetry: () -> Unit, onOutbox: () -> Unit, onWithoutPush: (Long) -> Unit) {
     val res = LocalResources.current
     if (state.notSent > 0 && (state.folder == null || state.folder?.kind == FolderKind.INBOX)) {
         ProblemLine(pluralStringResource(R.plurals.not_sent, state.notSent, state.notSent), stringResource(R.string.view), onOutbox)
+    }
+    for (account in state.accounts) {
+        if (!account.push || !account.pushRefused) continue
+        ProblemLine(stringResource(R.string.push_refused, account.email), stringResource(R.string.understood)) { onWithoutPush(account.id) }
     }
     if (!state.online) return ProblemLine(stringResource(R.string.offline), null) {}
     for (account in state.accounts) {

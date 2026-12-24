@@ -31,6 +31,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -43,6 +45,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import eu.clearmail.app.Graph
 import eu.clearmail.app.R
 import eu.clearmail.app.ui.ScreenFrame
+import eu.clearmail.app.ui.list.rememberTimes
+import eu.clearmail.app.ui.openAccountNoticeSettings
+import eu.clearmail.app.ui.problemDetail
+import eu.clearmail.app.ui.setup.DeliveryChoice
+import eu.clearmail.app.ui.setup.rememberDeliveryQuestions
 import eu.clearmail.app.ui.setup.PasswordField
 import eu.clearmail.app.ui.setup.ServerForm
 import eu.clearmail.app.ui.setup.ServerProblem
@@ -53,12 +60,29 @@ fun AccountScreen(graph: Graph, accountId: Long, onSenders: () -> Unit, onBack: 
     val model = viewModel { AccountViewModel(graph, accountId) }
     val current by model.state.collectAsStateWithLifecycle()
     val state = current
+    val delivery by model.delivery.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val time = rememberTimes()
+    val ask = rememberDeliveryQuestions(graph) {}
     var asking by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(state?.removed) { if (state?.removed == true) onBack() }
 
     ScreenFrame(state?.account?.email.orEmpty(), onBack) { padding ->
         if (state == null) return@ScreenFrame
         Column(Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(vertical = 16.dp)) {
+            delivery?.let { now ->
+                Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(fetchedText(now, time), color = clearColors.body)
+                    now.problem?.let { Text(problemDetail(LocalResources.current, it), color = clearColors.error) }
+                }
+                SettingsRow(stringResource(R.string.new_mail), stringResource(if (now.push) R.string.push else R.string.every_15_minutes)) {
+                    model.open(AccountPart.DELIVERY)
+                }
+                if (state.open == AccountPart.DELIVERY) {
+                    Fields { DeliveryChoice(now.push) { push -> model.setPush(push) { ask(push) } } }
+                }
+                SettingsRow(stringResource(R.string.sound_and_display)) { context.openAccountNoticeSettings(accountId) }
+            }
             SettingsRow(stringResource(R.string.change_password)) { model.open(AccountPart.PASSWORD) }
             if (state.open == AccountPart.PASSWORD) {
                 Fields {

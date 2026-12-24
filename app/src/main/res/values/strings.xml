@@ -296,4 +296,17 @@
     <string name="push">Announce at once</string>
     <string name="push_waiting">clearmail is waiting for new messages</string>
     <string name="message_not_there">This message is not there any more.</string>
+    <string name="delivery_question">When do you want to learn of new messages?</string>
+    <string name="every_15_minutes">About every 15 minutes</string>
+    <string name="every_15_minutes_detail">Saves battery. If the phone lies still for a long time, it can take longer.</string>
+    <string name="push_detail">Uses more battery. Android shows a silent notification for it all the time.</string>
+    <string name="done">Done</string>
+    <string name="battery_question">So that Android does not disconnect clearmail while the phone sleeps, allow it to use the battery without restriction.</string>
+    <string name="open_setting">Open setting</string>
+    <string name="later">Later</string>
+    <string name="fetched_at">Last fetched: %1$s</string>
+    <string name="never_fetched">Never fetched yet</string>
+    <string name="sound_and_display">Sound and display</string>
+    <string name="push_refused">%1$s: The server cannot announce new messages at once. clearmail fetches about every 15 minutes.</string>
+    <string name="understood">Got it</string>
 </resources>

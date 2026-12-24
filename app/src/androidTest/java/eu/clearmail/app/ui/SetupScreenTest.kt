@@ -24,6 +24,10 @@ import eu.clearmail.app.setup.AccountCheck
 import eu.clearmail.app.setup.CheckResult
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasTestTag
+import kotlinx.coroutines.flow.first
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -58,6 +62,64 @@ class SetupScreenTest {
         click(R.string.sign_in)
     }
 
+    private fun awaitList() = compose.waitUntilAtLeastOneExists(hasTestTag("menu"), 10_000)
+
+    /** The question when to learn of new messages, answered with what is chosen already. */
+    private fun passDelivery() {
+        await(R.string.delivery_question)
+        click(R.string.done)
+        awaitList()
+    }
+
+    private fun addGmx() {
+        app.launch()
+        enterAddress("max@gmx.net")
+        enterPassword()
+        await(R.string.delivery_question)
+    }
+
+    @Test
+    fun every15MinutesIsChosenAlready() {
+        addGmx()
+        compose.onNode(hasText(app.text(R.string.every_15_minutes))).assertIsSelected()
+        compose.onNode(hasText(app.text(R.string.push))).assertIsNotSelected()
+        passDelivery()
+        assertFalse(accounts().single().push)
+        assertFalse(app.settings.run { runBlocking { noticesAsked.first() } }) // the test app has the permission already
+    }
+
+    @Test
+    fun pushIsStoredAndTheChoiceSurvivesTurningThePhone() {
+        addGmx()
+        click(R.string.push)
+        app.recreate()
+        await(R.string.delivery_question)
+        compose.onNode(hasText(app.text(R.string.push))).assertIsSelected()
+        passDelivery()
+        assertTrue(accounts().single().push)
+    }
+
+    @Test
+    fun backAfterTheAccountIsThereGoesOnWithout() {
+        addGmx()
+        click(R.string.push)
+        app.scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        awaitList()
+        assertFalse(accounts().single().push)
+    }
+
+    @Test
+    fun pushExplainsTheBatteryOnce() {
+        app.limits.batteryExempt = false
+        addGmx()
+        click(R.string.push)
+        click(R.string.done)
+        await(R.string.battery_question)
+        compose.onNodeWithText(app.text(R.string.later)).performClick()
+        awaitList()
+        assertTrue(accounts().single().push)
+    }
+
     @Test
     fun aKnownProviderNeedsAddressAndPasswordOnly() {
         app.launch()
@@ -65,7 +127,7 @@ class SetupScreenTest {
         await(R.string.enable_imap)
         compose.onNodeWithText("imap.gmx.net", substring = true).assertIsDisplayed()
         enterPassword()
-        await(R.string.inbox)
+        passDelivery()
         assertEquals("imap.gmx.net", accounts().single().incoming.host)
         assertEquals(SECRET, app.credentials.passwords.values.single())
     }
@@ -81,7 +143,7 @@ class SetupScreenTest {
         compose.onNodeWithTag("outgoing-host").performScrollTo().performTextInput("smtp.example.org")
         click(R.string.next)
         enterPassword()
-        await(R.string.inbox)
+        passDelivery()
         val account = accounts().single()
         assertEquals("imap.example.org", account.incoming.host)
         assertEquals("max@example.org", account.outgoing.username)
@@ -132,7 +194,7 @@ class SetupScreenTest {
         compose.onNodeWithTag("outgoing-host").assertTextContains("mail.gmx.net")
         compose.onNodeWithTag("outgoing-STARTTLS").performScrollTo().performClick()
         click(R.string.sign_in) // the password is still there
-        await(R.string.inbox)
+        passDelivery()
         assertEquals(587, accounts().single().outgoing.port)
     }
 
@@ -178,7 +240,7 @@ class SetupScreenTest {
         await(R.string.password)
         compose.onNodeWithTag("password").performTextInput("abcd\nefgh\n")
         click(R.string.sign_in)
-        await(R.string.inbox)
+        passDelivery()
         assertEquals("abcdefgh", given)
     }
 
@@ -216,7 +278,7 @@ class SetupScreenTest {
         await(R.string.password)
         compose.onNodeWithTag("name").performScrollTo().performTextInput("Max Berg")
         enterPassword()
-        await(R.string.inbox)
+        passDelivery()
         assertEquals(listOf("Max Berg" to "max@gmx.net"), runBlocking { app.db.identities().ofAccount(accounts().single().id) }.map { it.name to it.address })
     }
 }

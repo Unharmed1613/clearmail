@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -52,9 +53,16 @@ fun SetupScreen(graph: Graph, onBack: (() -> Unit)?, forSharing: Boolean, onDone
     val model = viewModel { SetupViewModel(graph, createSavedStateHandle()) }
     val state by model.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.done) { if (state.done) onDone() }
-    BackHandler(state.step != SetupStep.ADDRESS) { model.back() }
+    val ask = rememberDeliveryQuestions(graph, model::finish)
+    fun done(push: Boolean) = model.store(push) { ask(push) }
+    val back: (() -> Unit)? = when (state.step) {
+        SetupStep.ADDRESS -> onBack
+        // The account is there; there is no way back to its password.
+        SetupStep.DELIVERY -> ({ done(push = false) })
+        else -> ({ model.back() })
+    }
+    BackHandler(state.step != SetupStep.ADDRESS) { back?.invoke() }
 
-    val back = if (state.step == SetupStep.ADDRESS) onBack else ({ model.back(); Unit })
     ScreenFrame(stringResource(R.string.add_account), back) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
@@ -70,6 +78,11 @@ fun SetupScreen(graph: Graph, onBack: (() -> Unit)?, forSharing: Boolean, onDone
                     SetupStep.PASSWORD -> PasswordStep(state, model)
                     SetupStep.MANUAL -> ServersStep(state, model)
                     SetupStep.CHECKING -> Progress(stringResource(R.string.checking))
+                    SetupStep.DELIVERY -> {
+                        Text(stringResource(R.string.delivery_question), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+                        DeliveryChoice(state.push, model::choose)
+                        MainButton(stringResource(R.string.done), { done(state.push) })
+                    }
                 }
             }
         }

@@ -145,6 +145,11 @@ class ListViewModel(private val graph: Graph, private val saved: SavedStateHandl
         viewModelScope.launch { act(action, rows.flatMapTo(HashSet()) { it.messageIds }) }
     }
 
+    /** The user knows that the server cannot do it. */
+    fun withoutPush(accountId: Long) {
+        viewModelScope.launch { graph.db.accounts().setPush(accountId, false) }
+    }
+
     private var lastAttempt = 0L
 
     private fun placeFor(wanted: Long?, accounts: List<AccountEntity>, folders: List<FolderRow>, separate: Boolean): Place {

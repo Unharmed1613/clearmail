@@ -295,4 +295,17 @@
     <string name="push">Sofort melden</string>
     <string name="push_waiting">clearmail wartet auf neue Mails</string>
     <string name="message_not_there">Diese Mail gibt es nicht mehr.</string>
+    <string name="delivery_question">Wann willst du von neuen Mails erfahren?</string>
+    <string name="every_15_minutes">Etwa alle 15 Minuten</string>
+    <string name="every_15_minutes_detail">Spart Akku. Liegt das Handy lange still, kann es länger dauern.</string>
+    <string name="push_detail">Braucht mehr Akku. Android zeigt dafür dauerhaft eine stille Meldung.</string>
+    <string name="done">Fertig</string>
+    <string name="battery_question">Damit Android clearmail im Schlaf nicht trennt, erlaube die Nutzung des Akkus ohne Einschränkung.</string>
+    <string name="open_setting">Einstellung öffnen</string>
+    <string name="later">Später</string>
+    <string name="fetched_at">Zuletzt abgerufen: %1$s</string>
+    <string name="never_fetched">Noch nie abgerufen</string>
+    <string name="sound_and_display">Ton und Anzeige</string>
+    <string name="push_refused">%1$s: Der Server kann neue Mails nicht sofort melden. clearmail ruft etwa alle 15 Minuten ab.</string>
+    <string name="understood">Verstanden</string>
 </resources>
