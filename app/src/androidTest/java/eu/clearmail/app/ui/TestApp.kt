@@ -32,6 +32,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
 /** The real screens on an empty database and invented servers. What the installed app has stored is not touched. */
@@ -88,6 +89,8 @@ class TestApp {
     }
 
     fun text(@StringRes id: Int, vararg args: Any): String = context.getString(id, *args)
+
+    suspend fun idsShownIn(folderId: Long) = db.messages().inFolder(folderId).first().map { it.id }
 
     fun addAccount(email: String): Long = runBlocking {
         val server = ServerConfig("mail.example.org", 993, Security.TLS, email)

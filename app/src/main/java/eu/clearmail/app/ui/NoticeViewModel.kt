@@ -2,6 +2,7 @@ package eu.clearmail.app.ui
 
 import android.content.ContentResolver
 import android.content.Intent
+import android.content.res.Resources
 import androidx.annotation.StringRes
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
@@ -17,17 +18,44 @@ import eu.clearmail.app.compose.attachFiles
 import eu.clearmail.app.compose.sharedContent
 import eu.clearmail.app.compose.sharedFileCount
 import eu.clearmail.app.data.OutgoingState
+import eu.clearmail.app.sync.Moved
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+
+private const val UNDO_MILLIS = 8_000L
 
 /** What a screen reports after it has closed, and what other apps hand over. It outlives the turning of the phone. */
-class NoticeViewModel(private val graph: Graph, private val text: (Int) -> String) : ViewModel() {
+class NoticeViewModel(private val graph: Graph, private val resources: () -> Resources, private val patience: (millis: Long) -> Long) : ViewModel() {
     val host = SnackbarHostState()
     private val draftsToOpen = Channel<Long>(Channel.BUFFERED)
+
+    init {
+        // Each move takes the place of the one before.
+        viewModelScope.launch { graph.moves.last.collectLatest { if (it != null) offerUndo(it) } }
+        viewModelScope.launch { graph.moves.returned.collect { show(resources().getQuantityString(R.plurals.moves_returned, it, it)) } }
+    }
+
+    private suspend fun offerUndo(moved: Moved) {
+        host.currentSnackbarData?.dismiss()
+        val answer = withTimeoutOrNull(patience(UNDO_MILLIS)) {
+            host.showSnackbar(movedText(resources(), moved.kind, moved.from.size), text(R.string.undo), duration = SnackbarDuration.Indefinite)
+        }
+        if (answer != SnackbarResult.ActionPerformed) return graph.moves.forget(moved)
+        // Not in this coroutine: it ends when there is nothing left to undo.
+        graph.scope.launch {
+            val all = graph.moves.undo(moved)
+            graph.engine.sendSoon()
+            if (!all) show(R.string.undo_failed)
+        }
+    }
+
+    private fun text(@StringRes id: Int) = resources().getString(id)
 
     /** Another app wanted to share something, but there is no account yet. */
     var accountNeeded by mutableStateOf(false)
@@ -57,9 +85,11 @@ class NoticeViewModel(private val graph: Graph, private val text: (Int) -> Strin
     /** Messages the user has taken back, and drafts from [share]. */
     val reopened: Flow<Long> = draftsToOpen.receiveAsFlow()
 
-    fun show(@StringRes id: Int) {
+    fun show(@StringRes id: Int) = show(text(id))
+
+    private fun show(text: String) {
         host.currentSnackbarData?.dismiss()
-        viewModelScope.launch { host.showSnackbar(text(id)) }
+        viewModelScope.launch { host.showSnackbar(text) }
     }
 
     /** "Undo" stays as long as it works, also for those who need more time to reach it. */

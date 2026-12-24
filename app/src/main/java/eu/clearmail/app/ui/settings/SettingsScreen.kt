@@ -36,13 +36,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import eu.clearmail.app.Graph
 import eu.clearmail.app.R
+import eu.clearmail.app.data.SwipeAction
 import eu.clearmail.app.data.undoChoices
 import eu.clearmail.app.ui.ScreenFrame
+import eu.clearmail.app.ui.swipeName
 import eu.clearmail.app.ui.theme.clearColors
 
 @Composable
 fun SettingsScreen(graph: Graph, onBack: () -> Unit, onAccount: (Long) -> Unit, onAddAccount: () -> Unit, onAbout: () -> Unit) {
     val model = viewModel { SettingsViewModel(graph) }
+    val res = LocalResources.current
     val current by model.state.collectAsStateWithLifecycle()
     ScreenFrame(stringResource(R.string.settings), onBack) { padding ->
         val state = current ?: return@ScreenFrame
@@ -66,23 +69,27 @@ fun SettingsScreen(graph: Graph, onBack: () -> Unit, onAccount: (Long) -> Unit, 
                 }
                 Switch(state.separateInboxes, onCheckedChange = null)
             }
+            SectionTitle(stringResource(R.string.swipe))
+            fun swipe(action: SwipeAction) = swipeName(res, action)
+            ChoiceRow(R.string.swipe_right, state.swipeRight, SwipeAction.entries, ::swipe, model::setSwipeRight)
+            ChoiceRow(R.string.swipe_left, state.swipeLeft, SwipeAction.entries, ::swipe, model::setSwipeLeft)
             SectionTitle(stringResource(R.string.write))
-            UndoRow(state.undoSeconds, model::setUndoSeconds)
+            fun seconds(choice: Int) = if (choice == 0) res.getString(R.string.off) else res.getQuantityString(R.plurals.seconds, choice, choice)
+            ChoiceRow(R.string.undo_sending, state.undoSeconds, undoChoices, ::seconds, model::setUndoSeconds)
             SectionTitle(stringResource(R.string.app_name))
             SettingsRow(stringResource(R.string.about), onClick = onAbout)
         }
     }
 }
 
+/** A setting with a few possible values. */
 @Composable
-private fun UndoRow(seconds: Int, onChoose: (Int) -> Unit) {
-    val res = LocalResources.current
-    fun name(choice: Int) = if (choice == 0) res.getString(R.string.off) else res.getQuantityString(R.plurals.seconds, choice, choice)
+private fun <T> ChoiceRow(title: Int, chosen: T, choices: List<T>, name: (T) -> String, onChoose: (T) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        SettingsRow(stringResource(R.string.undo_sending), name(seconds)) { open = true }
+        SettingsRow(stringResource(title), name(chosen)) { open = true }
         DropdownMenu(open, { open = false }) {
-            for (choice in undoChoices) DropdownMenuItem({ Text(name(choice)) }, { open = false; onChoose(choice) })
+            for (choice in choices) DropdownMenuItem({ Text(name(choice)) }, { open = false; onChoose(choice) })
         }
     }
 }

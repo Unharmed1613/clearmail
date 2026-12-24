@@ -78,6 +78,39 @@
         <item quantity="other">%d Mails</item>
     </plurals>
 
+    <!-- Archiving and deleting -->
+    <string name="archive">Archivieren</string>
+    <string name="delete">Löschen</string>
+    <string name="to_spam">Als Spam</string>
+    <string name="not_spam">Kein Spam</string>
+    <string name="to_inbox">In den Posteingang</string>
+    <string name="mark_read">Als gelesen markieren</string>
+    <string name="undo_failed">Das ließ sich nicht rückgängig machen.</string>
+    <plurals name="archived">
+        <item quantity="one">Archiviert</item>
+        <item quantity="other">%d Mails archiviert</item>
+    </plurals>
+    <plurals name="moved_to_trash">
+        <item quantity="one">In den Papierkorb gelegt</item>
+        <item quantity="other">%d Mails in den Papierkorb gelegt</item>
+    </plurals>
+    <plurals name="moved_to_spam">
+        <item quantity="one">Als Spam verschoben</item>
+        <item quantity="other">%d Mails als Spam verschoben</item>
+    </plurals>
+    <plurals name="moved_to_inbox">
+        <item quantity="one">In den Posteingang gelegt</item>
+        <item quantity="other">%d Mails in den Posteingang gelegt</item>
+    </plurals>
+    <plurals name="moves_returned">
+        <item quantity="one">Der Server hat %d Mail nicht verschoben. Sie ist wieder da.</item>
+        <item quantity="other">Der Server hat %d Mails nicht verschoben. Sie sind wieder da.</item>
+    </plurals>
+    <plurals name="delete_forever_question">
+        <item quantity="one">%d Mail endgültig löschen? Das lässt sich nicht rückgängig machen.</item>
+        <item quantity="other">%d Mails endgültig löschen? Das lässt sich nicht rückgängig machen.</item>
+    </plurals>
+
     <!-- Reading a message -->
     <string name="star">Markieren</string>
     <string name="unstar">Markierung entfernen</string>
@@ -198,6 +231,11 @@
     <string name="your_data_text">clearmail verbindet sich nur mit den Mailservern, die du einträgst, bei der Einrichtung mit deiner Domain und mit Bildadressen, wenn du Bilder lädst. Gesendet wird nur, was du mit „Senden“ abschickst, nie eine Lesebestätigung. Deine Kontakte durchsucht die App nur mit deiner Erlaubnis und speichert sie nicht. Mails liegen auf dem Handy und werden nicht bei Google gesichert. Auf einem neuen Handy richtest du deine Konten neu ein.</string>
     <string name="source_visible">Quellcode einsehbar, nicht Open Source</string>
     <string name="licenses">Lizenzen</string>
+    <string name="swipe">Wischen</string>
+    <string name="swipe_right">Nach rechts wischen</string>
+    <string name="swipe_left">Nach links wischen</string>
+    <string name="read_or_unread">Gelesen oder ungelesen</string>
+    <string name="nothing">Nichts</string>
     <string name="undo_sending">Senden rückgängig</string>
     <string name="off">Aus</string>
     <string name="senders">Absender</string>

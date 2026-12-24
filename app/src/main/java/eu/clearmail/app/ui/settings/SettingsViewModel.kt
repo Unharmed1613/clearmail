@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import eu.clearmail.app.Graph
 import eu.clearmail.app.data.AccountEntity
+import eu.clearmail.app.data.SwipeAction
 import eu.clearmail.app.mail.MailProblem
 import eu.clearmail.app.mail.ServerConfig
 import eu.clearmail.app.ui.setup.Direction
@@ -20,14 +21,26 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class SettingsState(val accounts: List<AccountEntity>, val separateInboxes: Boolean, val undoSeconds: Int)
+class SettingsState(
+    val accounts: List<AccountEntity>, val separateInboxes: Boolean, val undoSeconds: Int, val swipeRight: SwipeAction, val swipeLeft: SwipeAction,
+)
 
 class SettingsViewModel(private val graph: Graph) : ViewModel() {
-    val state: StateFlow<SettingsState?> = combine(graph.db.accounts().observeAll(), graph.settings.separateInboxes, graph.settings.undoSeconds, ::SettingsState)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val state: StateFlow<SettingsState?> = combine(
+        graph.db.accounts().observeAll(), graph.settings.separateInboxes, graph.settings.undoSeconds, graph.settings.swipeRight, graph.settings.swipeLeft,
+        ::SettingsState,
+    ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun setSeparateInboxes(on: Boolean) {
         viewModelScope.launch { graph.settings.setSeparateInboxes(on) }
+    }
+
+    fun setSwipeRight(action: SwipeAction) {
+        viewModelScope.launch { graph.settings.setSwipeRight(action) }
+    }
+
+    fun setSwipeLeft(action: SwipeAction) {
+        viewModelScope.launch { graph.settings.setSwipeLeft(action) }
     }
 
     fun setUndoSeconds(seconds: Int) {

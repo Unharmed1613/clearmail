@@ -9,11 +9,15 @@ import eu.clearmail.app.data.FolderKind
 import eu.clearmail.app.data.FolderRow
 import eu.clearmail.app.data.OutgoingRow
 import eu.clearmail.app.data.OutgoingState
+import eu.clearmail.app.data.SwipeAction
+import eu.clearmail.app.sync.MoveKind
 import eu.clearmail.app.ui.outbox.draftsWithoutFolder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -42,8 +46,13 @@ data class ListState(
     /** All that is on its way. */
     val outbox: List<OutgoingRow>,
     val allDrafts: List<OutgoingRow>,
+    val swipeRight: SwipeAction,
+    val swipeLeft: SwipeAction,
 ) {
     val hasSharedInbox get() = accounts.size > 1 && !separateInboxes
+    /** Of a row in this list. */
+    fun kindFor(row: ConversationRow) = folders.find { it.id == row.newest.folderId }?.kind ?: FolderKind.INBOX
+    val kinds: Map<Long, Set<FolderKind>> = folders.groupBy({ it.accountId }, { it.kind }).mapValues { it.value.toSet() }
     val folder get() = (place as? Place.InFolder)?.let { place -> folders.find { it.id == place.folderId } }
 
     /** The folders whose messages are in the list. */
@@ -65,7 +74,9 @@ data class ListState(
 private const val FOLDER = "folder"
 private const val STALE_AFTER = 5 * 60 * 1000L
 
-private class Base(val place: Place, val accounts: List<AccountEntity>, val folders: List<FolderRow>, val separate: Boolean)
+private class Base(val place: Place, val accounts: List<AccountEntity>, val folders: List<FolderRow>, val choices: Choices)
+
+private class Choices(val separateInboxes: Boolean, val swipeRight: SwipeAction, val swipeLeft: SwipeAction)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ListViewModel(private val graph: Graph, private val saved: SavedStateHandle) : ViewModel() {
@@ -73,8 +84,8 @@ class ListViewModel(private val graph: Graph, private val saved: SavedStateHandl
         saved.getStateFlow<Long?>(FOLDER, null),
         graph.db.accounts().observeAll(),
         graph.db.folders().withUnread(),
-        graph.settings.separateInboxes,
-    ) { wanted, accounts, folders, separate -> Base(placeFor(wanted, accounts, folders, separate), accounts, folders, separate) }
+        combine(graph.settings.separateInboxes, graph.settings.swipeRight, graph.settings.swipeLeft, ::Choices),
+    ) { wanted, accounts, folders, choices -> Base(placeFor(wanted, accounts, folders, choices.separateInboxes), accounts, folders, choices) }
 
     private val conversations = base.map { base -> base.place to base.folders.find { it.id == (base.place as? Place.InFolder)?.folderId }?.kind }
         .distinctUntilChanged().flatMapLatest { (place, kind) ->
@@ -96,7 +107,10 @@ class ListViewModel(private val graph: Graph, private val saved: SavedStateHandl
         combine(graph.db.outgoing().waiting(), graph.db.outgoing().allDrafts(), ::Pair),
     ) { base, (place, rows), running, online, (outbox, drafts) ->
         // Messages of the folder before are not shown under the name of the new one.
-        ListState(place, base.accounts, base.folders, base.separate, rows, running, online, outbox, drafts).takeIf { place == base.place }
+        ListState(
+            place, base.accounts, base.folders, base.choices.separateInboxes, rows, running, online, outbox, drafts,
+            base.choices.swipeRight, base.choices.swipeLeft,
+        ).takeIf { place == base.place }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private var lastAttempt = 0L
@@ -132,6 +146,41 @@ class ListViewModel(private val graph: Graph, private val saved: SavedStateHandl
         lastAttempt = System.currentTimeMillis()
         viewModelScope.launch {
             if (folder == null || folder.kind == FolderKind.INBOX) graph.engine.refreshInboxes() else graph.engine.refreshFolder(folder.id)
+        }
+    }
+
+    private val asked = MutableStateFlow<Set<Long>?>(null)
+
+    /** Messages the user must confirm to delete for good. */
+    val deleting: StateFlow<Set<Long>?> = asked
+
+    /** Returns whether the messages leave the list. Goes on when the screen closes. */
+    suspend fun act(action: RowAction, messageIds: Set<Long>): Boolean = when (action) {
+        RowAction.Move(MoveKind.FOREVER) -> {
+            asked.value = messageIds
+            true
+        }
+        is RowAction.Move -> graph.scope.async { move(messageIds, action.kind).isEmpty() }.await()
+        is RowAction.Flag -> {
+            graph.scope.launch {
+                graph.engine.setFlag(messageIds, action.flag, action.value)
+                graph.engine.sendSoon()
+            }
+            false
+        }
+    }
+
+    private suspend fun move(messageIds: Set<Long>, kind: MoveKind) = graph.moves.move(messageIds, kind).also { graph.engine.sendSoon() }
+
+    fun answerDeleting(yes: Boolean) {
+        val ids = asked.value ?: return
+        if (!yes) {
+            asked.value = null
+            return
+        }
+        graph.scope.launch {
+            move(ids, MoveKind.FOREVER)
+            asked.compareAndSet(ids, null)
         }
     }
 

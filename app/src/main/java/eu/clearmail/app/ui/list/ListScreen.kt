@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -53,7 +54,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -105,6 +108,9 @@ fun ListScreen(graph: Graph, snackbar: SnackbarHostState, actions: ListActions) 
     BackHandler(state.place != Place.SharedInbox && !drawer.isOpen && state.hasSharedInbox) { model.open(Place.SharedInbox) }
     BackHandler(drawer.isOpen) { closeDrawer() }
 
+    val deleting by model.deleting.collectAsStateWithLifecycle()
+    deleting?.let { DeleteQuestion(it.size, model::answerDeleting) }
+
     ModalNavigationDrawer(
         drawerContent = {
             FolderDrawer(
@@ -116,6 +122,8 @@ fun ListScreen(graph: Graph, snackbar: SnackbarHostState, actions: ListActions) 
             )
         },
         drawerState = drawer,
+        // Closed, it would take the swipes on the rows.
+        gesturesEnabled = drawer.isOpen,
         scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.5f),
     ) {
         Scaffold(
@@ -132,7 +140,7 @@ fun ListScreen(graph: Graph, snackbar: SnackbarHostState, actions: ListActions) 
         ) { padding ->
             Column(Modifier.fillMaxSize().padding(padding)) {
                 Problems(state, actions.changePassword, model::refresh, actions.outbox)
-                key(state.place) { Messages(state, model, actions) }
+                key(state.place) { Messages(state, model, actions, deleting.orEmpty()) }
             }
         }
     }
@@ -210,10 +218,12 @@ private fun ProblemLine(text: String, action: String?, onClick: () -> Unit) = Ro
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Messages(state: ListState, model: ListViewModel, actions: ListActions) =
+private fun Messages(state: ListState, model: ListViewModel, actions: ListActions, deleting: Set<Long>) =
     PullToRefreshBox(state.fetching, model::refresh, Modifier.fillMaxSize()) {
         val position = rememberLazyListState()
         KeepPlace(position, state.conversations)
+        val res = LocalResources.current
+        val scope = rememberCoroutineScope()
         val time = rememberTimes()
         val emails = if (state.folder == null && state.accounts.size > 1) state.accounts.associate { it.id to it.email } else emptyMap()
         LazyColumn(Modifier.fillMaxSize().testTag("messages"), position, contentPadding = PaddingValues(bottom = 88.dp)) {
@@ -223,10 +233,28 @@ private fun Messages(state: ListState, model: ListViewModel, actions: ListAction
             }
             val kind = state.folder?.kind
             items(state.conversations, key = ConversationRow::key, contentType = { "message" }) { row ->
-                MessageRowItem(
-                    row, time(row.newest.receivedAt), emails[row.accountId], own = kind == FolderKind.SENT || kind == FolderKind.DRAFTS,
-                    { if (kind == FolderKind.DRAFTS) model.openServerDraft(row.newest.id) else actions.openMessage(row.newest.id) },
-                )
+                val rowKind = state.kindFor(row)
+                val available = state.kinds[row.accountId].orEmpty()
+                SwipeRow(
+                    row, rowKind,
+                    right = swiped(state.swipeRight, rowKind, available, row), left = swiped(state.swipeLeft, rowKind, available, row),
+                    asking = row.messageIds.any { it in deleting }, onAction = model::act,
+                    // Only the others move up; the row itself is already gone or comes at once.
+                    modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
+                ) { shown ->
+                    MessageRowItem(
+                        shown, time(shown.newest.receivedAt), emails[shown.accountId], own = kind == FolderKind.SENT || kind == FolderKind.DRAFTS,
+                        { if (kind == FolderKind.DRAFTS) model.openServerDraft(shown.newest.id) else actions.openMessage(shown.newest.id) },
+                        Modifier.semantics {
+                            customActions = allActions(rowKind, available, shown).map { action ->
+                                CustomAccessibilityAction(action.name(res, rowKind)) {
+                                    scope.launch { model.act(action, shown.messageIds) }
+                                    true
+                                }
+                            }
+                        },
+                    )
+                }
                 HorizontalDivider(color = clearColors.soft)
             }
             if (state.conversations.isEmpty() && state.drafts.isEmpty()) {
@@ -250,6 +278,14 @@ private fun Messages(state: ListState, model: ListViewModel, actions: ListAction
             }
         }
     }
+
+@Composable
+fun DeleteQuestion(messages: Int, onAnswer: (yes: Boolean) -> Unit) = AlertDialog(
+    onDismissRequest = { onAnswer(false) },
+    text = { Text(pluralStringResource(R.plurals.delete_forever_question, messages, messages)) },
+    confirmButton = { TextButton({ onAnswer(true) }) { Text(stringResource(R.string.delete), color = clearColors.error) } },
+    dismissButton = { TextButton({ onAnswer(false) }) { Text(stringResource(R.string.cancel)) } },
+)
 
 private fun OutgoingRow.asMessage() = MessageRow(
     id = id, accountId = accountId, folderId = 0, fromName = null, fromAddress = null, subject = subject, preview = preview.onOneLine(),

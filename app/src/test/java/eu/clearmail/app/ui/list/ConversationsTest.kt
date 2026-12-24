@@ -7,7 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-private fun row(
+fun row(
     id: Long, conversation: Long? = 1, at: Long = id, name: String? = "Anna", address: String? = "${name?.lowercase()}@example.org", seen: Boolean = true,
     flagged: Boolean = false, attachments: Boolean = false, account: Long = 1, header: String? = "<$id@example.org>",
 ) = MessageRow(

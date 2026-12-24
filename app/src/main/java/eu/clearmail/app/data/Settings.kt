@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -12,8 +13,13 @@ private val SEPARATE_INBOXES = booleanPreferencesKey("separate_inboxes")
 
 private val UNDO_SECONDS = intPreferencesKey("undo_seconds")
 private val CONTACTS_DECLINED = booleanPreferencesKey("contacts_declined")
+private val SWIPE_RIGHT = stringPreferencesKey("swipe_right")
+private val SWIPE_LEFT = stringPreferencesKey("swipe_left")
 val undoChoices = listOf(0, 5, 10, 20, 30)
 private const val UNDO_DEFAULT = 10
+
+/** [ARCHIVE] and [DELETE] mean what the folder makes of them. */
+enum class SwipeAction { ARCHIVE, DELETE, STAR, SEEN, NONE }
 
 class Settings(private val store: DataStore<Preferences>) {
     val separateInboxes: Flow<Boolean> = store.data.map { it[SEPARATE_INBOXES] ?: false }
@@ -24,6 +30,21 @@ class Settings(private val store: DataStore<Preferences>) {
     suspend fun setUndoSeconds(seconds: Int) {
         require(seconds in undoChoices)
         store.edit { it[UNDO_SECONDS] = seconds }
+    }
+
+    /** To the right of the screen, whatever the direction of the language. */
+    val swipeRight: Flow<SwipeAction> = store.data.map { it.swipe(SWIPE_RIGHT, SwipeAction.ARCHIVE) }
+    val swipeLeft: Flow<SwipeAction> = store.data.map { it.swipe(SWIPE_LEFT, SwipeAction.DELETE) }
+
+    private fun Preferences.swipe(key: Preferences.Key<String>, default: SwipeAction) =
+        this[key]?.let { name -> SwipeAction.entries.find { it.name == name } } ?: default
+
+    suspend fun setSwipeRight(action: SwipeAction) {
+        store.edit { it[SWIPE_RIGHT] = action.name }
+    }
+
+    suspend fun setSwipeLeft(action: SwipeAction) {
+        store.edit { it[SWIPE_LEFT] = action.name }
     }
 
     /** The user was asked for the contacts and said no. */

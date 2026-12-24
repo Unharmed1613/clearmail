@@ -1,6 +1,9 @@
 package eu.clearmail.app.ui
 
+import android.content.Context
 import android.content.Intent
+import android.os.Build
+import android.view.accessibility.AccessibilityManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -54,7 +57,7 @@ fun ClearMailScreens(graph: Graph, shared: Intent? = null, onSharedTaken: () -> 
     val first = start ?: return
     val nav = rememberNavController()
     val context = LocalContext.current
-    val notices = viewModel { NoticeViewModel(graph, context.applicationContext.resources::getString) }
+    val notices = viewModel { context.applicationContext.let { app -> NoticeViewModel(graph, { app.resources }, { patience(app, it) }) } }
     fun write(id: Long) = nav.navigate("$COMPOSE/$id")
     LaunchedEffect(notices) { notices.reopened.collect(::write) }
     LaunchedEffect(shared) {
@@ -138,6 +141,14 @@ fun ClearMailScreens(graph: Graph, shared: Intent? = null, onSharedTaken: () -> 
         composable(INFO) { InfoScreen(onBack = { nav.popBackStack(SETTINGS, inclusive = false) }, onLicenses = { nav.navigate(LICENSES) }) }
         composable(LICENSES) { LicensesScreen(onBack = { nav.popBackStack(INFO, inclusive = false) }) }
     }
+}
+
+/** So long a message with a button stays: longer for those who have told Android that they need more time or use a screen reader. */
+private fun patience(app: Context, millis: Long): Long {
+    val manager = app.getSystemService(AccessibilityManager::class.java)
+    if (Build.VERSION.SDK_INT < 29) return if (manager.isTouchExplorationEnabled) maxOf(millis, 60_000) else millis
+    val content = AccessibilityManager.FLAG_CONTENT_TEXT or AccessibilityManager.FLAG_CONTENT_CONTROLS
+    return manager.getRecommendedTimeoutMillis(millis.toInt(), content).toLong()
 }
 
 /** Opens [route] with nothing behind it. */

@@ -21,6 +21,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import eu.clearmail.app.BuildConfig
 import eu.clearmail.app.R
+import eu.clearmail.app.data.SwipeAction
 import eu.clearmail.app.mail.MailProblem
 import eu.clearmail.app.setup.AccountCheck
 import eu.clearmail.app.setup.CheckResult
@@ -214,6 +215,20 @@ class SettingsScreenTest {
         compose.onNodeWithTag("signature").performTextInput("Greetings\nMax")
         click(R.string.save)
         compose.waitUntil(5_000) { account(a)!!.signature == "Greetings\nMax" }
+    }
+
+    @Test
+    fun whatASwipeDoesIsChosen() {
+        app.addAccount(A)
+        app.launch()
+        openSettings()
+        click(R.string.swipe_right)
+        compose.onNode(hasText(app.text(R.string.read_or_unread)) and hasAnyAncestor(isPopup())).performClick()
+        compose.waitUntil(5_000) { runBlocking { app.settings.swipeRight.first() } == SwipeAction.SEEN }
+        click(R.string.swipe_left)
+        compose.onNode(hasText(app.text(R.string.nothing)) and hasAnyAncestor(isPopup())).performClick()
+        compose.waitUntil(5_000) { runBlocking { app.settings.swipeLeft.first() } == SwipeAction.NONE }
+        await(app.text(R.string.nothing))
     }
 
     @Test

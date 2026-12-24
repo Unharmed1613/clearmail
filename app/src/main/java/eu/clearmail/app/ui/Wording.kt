@@ -6,8 +6,10 @@ import eu.clearmail.app.data.FolderKind
 import eu.clearmail.app.data.OutgoingRow
 import eu.clearmail.app.data.OutgoingState
 import eu.clearmail.app.data.SendProblem
+import eu.clearmail.app.data.SwipeAction
 import eu.clearmail.app.mail.MailProblem
 import eu.clearmail.app.mail.parseAddresses
+import eu.clearmail.app.sync.MoveKind
 import java.time.Instant
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -49,6 +51,27 @@ fun sendProblemText(res: Resources, row: OutgoingRow): String = res.getString(
             SendProblem.TOO_LARGE -> R.string.send_too_large
             SendProblem.FILE_MISSING -> R.string.send_file_missing
         }
+    },
+)
+
+/** What was done with messages, beside "Undo". */
+fun movedText(res: Resources, kind: MoveKind, messages: Int): String = res.getQuantityString(
+    when (kind) {
+        MoveKind.ARCHIVE -> R.plurals.archived
+        MoveKind.TRASH, MoveKind.FOREVER -> R.plurals.moved_to_trash
+        MoveKind.SPAM -> R.plurals.moved_to_spam
+        MoveKind.INBOX -> R.plurals.moved_to_inbox
+    },
+    messages, messages,
+)
+
+fun swipeName(res: Resources, action: SwipeAction): String = res.getString(
+    when (action) {
+        SwipeAction.ARCHIVE -> R.string.archive
+        SwipeAction.DELETE -> R.string.delete
+        SwipeAction.STAR -> R.string.star
+        SwipeAction.SEEN -> R.string.read_or_unread
+        SwipeAction.NONE -> R.string.nothing
     },
 )
 
