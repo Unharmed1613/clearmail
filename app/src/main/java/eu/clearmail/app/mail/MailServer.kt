@@ -89,6 +89,27 @@ interface MailServer : AutoCloseable {
     suspend fun createFolder(kind: FolderKind): Boolean
 
     suspend fun setFlag(folder: String, uids: List<Long>, flag: MessageFlag, value: Boolean, uidValidity: Long? = null)
+
+    /**
+     * Returns when something in the folder has changed. [onWaiting] runs once, when the server is listening.
+     * What came before that is not reported, so fetch in [onWaiting] and never earlier.
+     */
+    suspend fun awaitChange(folder: String, host: PushHost, onWaiting: () -> Unit): WaitEnd
+}
+
+enum class WaitEnd { CHANGED, NOT_SUPPORTED }
+
+/** What waiting for a server needs from the phone. */
+interface PushHost {
+    /** After this time the server is asked again, because servers may hang up after 30 minutes. */
+    val refreshMillis: Long
+
+    /** Also while the phone sleeps. [onTime] runs on any thread, at most once; closing prevents it. */
+    fun startTimer(millis: Long, onTime: () -> Unit): AutoCloseable
+
+    /** Counts: each call needs one of [maySleep]. */
+    fun stayAwake()
+    fun maySleep()
 }
 
 fun interface MailServerFactory {

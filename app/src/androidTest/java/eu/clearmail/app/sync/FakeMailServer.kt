@@ -12,14 +12,19 @@ import eu.clearmail.app.mail.MailServer
 import eu.clearmail.app.mail.MailServerFactory
 import eu.clearmail.app.mail.MessageFlag
 import eu.clearmail.app.mail.MessageHeader
+import eu.clearmail.app.mail.PushHost
 import eu.clearmail.app.mail.SearchHits
 import eu.clearmail.app.mail.ServerConfig
 import eu.clearmail.app.mail.OutgoingMail
 import eu.clearmail.app.mail.ServerFolder
+import eu.clearmail.app.mail.WaitEnd
 import eu.clearmail.app.mail.toText
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 
 class FakeMessage(
     val uid: Long,
@@ -69,6 +74,15 @@ class FakeMailbox {
     var before: suspend (request: String) -> Unit = {}
 
     val inbox get() = folders.getValue("INBOX")
+
+    var canPush = true
+
+    /** So many connections are waiting for a change. */
+    val waiting = AtomicInteger()
+    val changes = MutableStateFlow(0)
+
+    /** Whoever waits learns that something is different. */
+    fun change() = changes.update { it + 1 }
 
     /** Runs when messages have been moved, before the phone learns of it. */
     var afterMove: suspend () -> Unit = {}
@@ -205,6 +219,20 @@ private class FakeMailServer(private val mailbox: FakeMailbox) : MailServer {
         mailbox.folders[name] = java.util.concurrent.CopyOnWriteArrayList()
         mailbox.kinds[name] = kind
         return true
+    }
+
+    override suspend fun awaitChange(folder: String, host: PushHost, onWaiting: () -> Unit): WaitEnd {
+        request("await $folder")
+        if (!mailbox.canPush) return WaitEnd.NOT_SUPPORTED
+        val before = mailbox.changes.value
+        mailbox.waiting.incrementAndGet()
+        try {
+            onWaiting()
+            mailbox.changes.first { it != before }
+        } finally {
+            mailbox.waiting.decrementAndGet()
+        }
+        return WaitEnd.CHANGED
     }
 
     override suspend fun setFlag(folder: String, uids: List<Long>, flag: MessageFlag, value: Boolean, uidValidity: Long?) {

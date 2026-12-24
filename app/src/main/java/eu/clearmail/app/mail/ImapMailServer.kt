@@ -18,10 +18,16 @@ import com.fsck.k9.mail.internet.MimeHeader
 import com.fsck.k9.mail.internet.MimeUtility
 import com.fsck.k9.mail.internet.Viewable
 import com.fsck.k9.mail.internet.charset
+import com.fsck.k9.mail.power.WakeLock
 import com.fsck.k9.mail.ssl.TrustedSocketFactory
 import com.fsck.k9.mail.store.imap.FetchListener
+import com.fsck.k9.mail.store.imap.IdleRefreshManager
+import com.fsck.k9.mail.store.imap.IdleRefreshTimeoutProvider
+import com.fsck.k9.mail.store.imap.IdleRefreshTimer
+import com.fsck.k9.mail.store.imap.IdleResult
 import com.fsck.k9.mail.store.imap.ImapClientInfo
 import com.fsck.k9.mail.store.imap.ImapFolder
+import com.fsck.k9.mail.store.imap.ImapFolderIdler
 import com.fsck.k9.mail.store.imap.ImapMessage
 import com.fsck.k9.mail.store.imap.ImapStore
 import com.fsck.k9.mail.store.imap.ImapStoreConfig
@@ -222,6 +228,53 @@ private class ImapMailServer(config: ServerConfig, password: String, sockets: Tr
                 MessageFlag.ANSWERED -> Flag.ANSWERED
             }
             setFlags(uids.map { getMessage(it.toString()) }, setOf(serverFlag), value)
+        }
+    }
+
+    override suspend fun awaitChange(folder: String, host: PushHost, onWaiting: () -> Unit): WaitEnd {
+        val timers = object : IdleRefreshManager {
+            override fun startTimer(timeout: Long, callback: () -> Unit): IdleRefreshTimer {
+                val timer = host.startTimer(timeout, callback)
+                return object : IdleRefreshTimer {
+                    override var isWaiting = true
+                        private set
+
+                    override fun cancel() {
+                        isWaiting = false
+                        timer.close()
+                    }
+                }
+            }
+
+            override fun resetTimers() = Unit
+        }
+        // The mail core releases it whenever it begins to wait for the server, and takes it again after that.
+        val wakeLock = object : WakeLock {
+            private var told = false
+            override fun acquire(timeout: Long) = acquire()
+            override fun acquire() = host.stayAwake()
+            override fun setReferenceCounted(counted: Boolean) = Unit
+            override fun release() {
+                if (!told) {
+                    told = true
+                    onWaiting()
+                }
+                host.maySleep()
+            }
+        }
+        val timeout = object : IdleRefreshTimeoutProvider {
+            override val idleRefreshTimeoutMs = host.refreshMillis
+        }
+        host.stayAwake()
+        try {
+            return io {
+                when (ImapFolderIdler.create(timers, wakeLock, store, folder, timeout).idle()) {
+                    IdleResult.NOT_SUPPORTED -> WaitEnd.NOT_SUPPORTED
+                    IdleResult.SYNC, IdleResult.STOPPED -> WaitEnd.CHANGED
+                }
+            }
+        } finally {
+            host.maySleep()
         }
     }
 

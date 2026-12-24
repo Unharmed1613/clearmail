@@ -5,11 +5,18 @@ import com.icegreen.greenmail.user.GreenMailUser
 import com.icegreen.greenmail.util.GreenMail
 import eu.clearmail.app.data.FolderKind
 import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.system.measureTimeMillis
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.withTimeout
 import mockwebserver3.MockWebServer
 import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.HeldCertificate
@@ -569,5 +576,92 @@ class ImapMailServerTest {
         assertEquals(emptyList<Long>(), server.search(INBOX, listOf("a\" OR ALL \"")).uids)
         assertEquals(emptyList<Long>(), server.search(INBOX, listOf("x\r\nA1 LOGOUT")).uids)
         assertEquals(1, server.search(INBOX, listOf("invoice")).uids.size)
+    }
+
+    /** Time passes only when a test says so. */
+    private class TestHost : PushHost {
+        val timers = CopyOnWriteArrayList<Pair<Long, () -> Unit>>()
+        val open = AtomicInteger()
+        val awake = AtomicInteger()
+        val waited = AtomicInteger()
+        override val refreshMillis = 1_000_000L
+        override fun startTimer(millis: Long, onTime: () -> Unit): AutoCloseable {
+            timers += millis to onTime
+            open.incrementAndGet()
+            val closed = AtomicBoolean()
+            return AutoCloseable { if (!closed.getAndSet(true)) open.decrementAndGet() }
+        }
+        override fun stayAwake() { awake.incrementAndGet() }
+        override fun maySleep() { awake.decrementAndGet() }
+    }
+
+    private suspend fun until(what: () -> Boolean) = withTimeout(5_000) { while (!what()) delay(10) }
+
+    /** [block] runs once the server listens. Afterwards nothing may be left. */
+    private fun waiting(on: MailServer = server, block: suspend (TestHost, Deferred<WaitEnd>) -> Unit) = runBlocking {
+        val host = TestHost()
+        supervisorScope {
+            val end = async { on.awaitChange(INBOX, host) { assertEquals(1, host.awake.get()); host.waited.incrementAndGet() } }
+            until { host.waited.get() == 1 && host.awake.get() == 0 }
+            block(host, end)
+            end.join()
+        }
+        assertEquals(1, host.waited.get())
+        assertEquals(0, host.awake.get())
+        assertEquals(0, host.open.get())
+    }
+
+    @Test
+    fun aNewMessageEndsTheWaiting() = waiting { host, end ->
+        assertEquals(host.refreshMillis, host.timers.single().first)
+        greenMail.deliver(user, "plain.eml")
+        assertEquals(WaitEnd.CHANGED, withTimeout(5_000) { end.await() })
+    }
+
+    @Test
+    fun theWaitingGoesOnAfterEachRefresh() = waiting { host, end ->
+        for (round in 1..2) {
+            host.timers.last().second()
+            until { host.timers.size > round && host.awake.get() == 0 }
+        }
+        // The answer to the refresh comes in several lines, and each has a timer of its own.
+        delay(300)
+        assertFalse(end.isCompleted)
+        greenMail.deliver(user, "plain.eml")
+        assertEquals(WaitEnd.CHANGED, withTimeout(5_000) { end.await() })
+    }
+
+    @Test
+    fun aServerWithoutIdleSaysSo() = runBlocking {
+        val host = TestHost()
+        RefusingServer(greenMail.imaps.port, hide = setOf("IDLE")) { false }.use { proxy ->
+            connect(ServerConfig("localhost", proxy.port, Security.TLS, USER)).use {
+                assertEquals(WaitEnd.NOT_SUPPORTED, it.awaitChange(INBOX, host) { host.waited.incrementAndGet() })
+            }
+        }
+        assertEquals(listOf(0, 0), listOf(host.waited.get(), host.awake.get()))
+    }
+
+    @Test
+    fun aServerThatHangsUpIsNoChange() = waiting { _, end ->
+        greenMail.stop()
+        val e = runCatching { withTimeout(10_000) { end.await() } }.exceptionOrNull()
+        assertEquals(MailProblem.NO_CONNECTION, (e as? MailException)?.problem)
+    }
+
+    @Test
+    fun theWaitingCanBeCancelled() = waiting { _, end ->
+        assertTrue(measureTimeMillis { end.cancelAndJoin() } < 2_000)
+        // The connection is closed, and the next call opens another one.
+        assertEquals(0, server.window(INBOX, 10).flags.size)
+    }
+
+    @Test
+    fun aRejectedPasswordIsNoWaiting() {
+        val host = TestHost()
+        connect(password = "wrong").use { other ->
+            assertEquals(MailProblem.SIGN_IN, fails { other.awaitChange(INBOX, host) { host.waited.incrementAndGet() } }.problem)
+        }
+        assertEquals(listOf(0, 0), listOf(host.waited.get(), host.awake.get()))
     }
 }
