@@ -12,6 +12,7 @@ import eu.clearmail.app.mail.MailServer
 import eu.clearmail.app.mail.MailServerFactory
 import eu.clearmail.app.mail.MessageFlag
 import eu.clearmail.app.mail.MessageHeader
+import eu.clearmail.app.mail.SearchHits
 import eu.clearmail.app.mail.ServerConfig
 import eu.clearmail.app.mail.OutgoingMail
 import eu.clearmail.app.mail.ServerFolder
@@ -41,7 +42,12 @@ class FakeMessage(
     val draft: Boolean = false,
     val inReplyTo: String? = null,
     val references: String? = null,
-)
+) {
+    fun withUid(uid: Long) = FakeMessage(
+        uid, subject, html, text, attachments, size, flags, fromName, fromAddress, receivedAt, messageId, to, cc, bcc, replyTo, content, draft,
+        inReplyTo, references,
+    )
+}
 
 /** What one account looks like on its server. */
 class FakeMailbox {
@@ -51,7 +57,7 @@ class FakeMailbox {
     var createsFolders = true
     var tellsUids = true
 
-    /** Stores what is appended, but the connection breaks before the answer. */
+    /** Stores what is appended and moves what is moved, but the connection breaks before the answer. */
     var losesAnswers = false
     val opened = AtomicInteger()
     val closed = AtomicInteger()
@@ -63,6 +69,9 @@ class FakeMailbox {
     var before: suspend (request: String) -> Unit = {}
 
     val inbox get() = folders.getValue("INBOX")
+
+    /** Runs when messages have been moved, before the phone learns of it. */
+    var afterMove: suspend () -> Unit = {}
 
     fun failWith(problem: MailProblem?) {
         before = { if (problem != null) throw MailException(problem) }
@@ -156,10 +165,43 @@ private class FakeMailServer(private val mailbox: FakeMailbox) : MailServer {
         messages(folder).removeAll { it.uid in uids }
     }
 
+    override suspend fun move(folder: String, uids: List<Long>, target: String, uidValidity: Long?): Map<Long, Long> {
+        request("move $folder $uids $target")
+        check(uidValidity)
+        val from = messages(folder)
+        val to = messages(target)
+        val moved = synchronized(mailbox) {
+            uids.mapNotNull { uid -> from.find { it.uid == uid } }.associate { message ->
+                val uid = 1 + (mailbox.folders.values.flatten().maxOfOrNull { it.uid } ?: 0)
+                to += message.withUid(uid)
+                from -= message
+                message.uid to uid
+            }
+        }
+        mailbox.afterMove()
+        if (mailbox.losesAnswers) throw MailException(MailProblem.NO_CONNECTION)
+        return if (mailbox.tellsUids) moved else emptyMap()
+    }
+
+    override suspend fun search(folder: String, words: List<String>): SearchHits {
+        request("search $folder $words")
+        val hits = messages(folder).filter { message ->
+            val all = listOf(message.subject, message.fromName, message.fromAddress, message.text).joinToString(" ")
+            words.all { all.contains(it, ignoreCase = true) }
+        }
+        return SearchHits(mailbox.uidValidity, hits.map { it.uid }.sortedDescending())
+    }
+
     override suspend fun createFolder(kind: FolderKind): Boolean {
         request("createFolder $kind")
         if (!mailbox.createsFolders) return false
-        val name = if (kind == FolderKind.SENT) "Sent" else "Drafts"
+        val name = when (kind) {
+            FolderKind.SENT -> "Sent"
+            FolderKind.DRAFTS -> "Drafts"
+            FolderKind.ARCHIVE -> "Archive"
+            FolderKind.TRASH -> "Trash"
+            else -> throw IllegalArgumentException("$kind")
+        }
         mailbox.folders[name] = java.util.concurrent.CopyOnWriteArrayList()
         mailbox.kinds[name] = kind
         return true

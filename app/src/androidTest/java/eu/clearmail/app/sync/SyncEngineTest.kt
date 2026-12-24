@@ -116,12 +116,12 @@ class SyncEngineTest {
     }
 
     @Test
-    fun foldersForSentAndDraftsAreCreatedOnce() = test {
+    fun missingFoldersAreCreatedOnceButNeverOneForSpam() = test {
         val a = add(A)
         engine.refreshInboxes()
         engine.refreshInboxes()
-        assertEquals(setOf(FolderKind.INBOX, FolderKind.SENT, FolderKind.DRAFTS), db.folders().ofAccount(a).map { it.kind }.toSet())
-        assertEquals(2, servers.of(A).log.count { it.startsWith("createFolder") })
+        assertEquals(setOf(FolderKind.INBOX, FolderKind.SENT, FolderKind.DRAFTS, FolderKind.ARCHIVE, FolderKind.TRASH), db.folders().ofAccount(a).map { it.kind }.toSet())
+        assertEquals(4, servers.of(A).log.count { it.startsWith("createFolder") })
 
         val b = add(B)
         servers.of(B).createsFolders = false
@@ -523,7 +523,7 @@ class SyncEngineTest {
 
         now += 25 * 60 * 60 * 1000
         engine.refreshInboxes()
-        assertEquals(setOf("INBOX", "Sent", "Drafts"), db.folders().ofAccount(a).map { it.serverId }.toSet())
+        assertEquals(setOf("INBOX", "Sent", "Drafts", "Archive", "Trash"), db.folders().ofAccount(a).map { it.serverId }.toSet())
         assertEquals(0, filesOnDisk())
     }
 

@@ -1,7 +1,7 @@
 package com.fsck.k9.mail.store.imap
 // Changed for clearmail: parseBodyStructure keeps the body id as Content-ID, needed for embedded images;
 // a refused FETCH fails instead of looking like an empty message; headers that cannot be parsed do not fail the others;
-// expungeOnlyUids
+// expungeOnlyUids; search sends text that is not ASCII as a literal
 
 import com.fsck.k9.mail.Body
 import com.fsck.k9.mail.BodyFactory
@@ -1291,6 +1291,30 @@ internal class RealImapFolder(
             return id
         }
 
+    /** Each line break in [command] follows the length of a literal: the server asks for the rest before it is sent. */
+    private fun executeCommandWithLiterals(command: String): List<ImapResponse> {
+        val lines = command.split("\r\n")
+        if (lines.size == 1) return executeSimpleCommand(command)
+
+        val connection = connection!!
+        val tag = connection.sendCommand(lines.first(), false)
+        val rest = ArrayDeque(lines.drop(1))
+        val responses = mutableListOf<ImapResponse>()
+        while (true) {
+            val response = connection.readResponse()
+            if (response.isContinuationRequested) {
+                connection.sendContinuation(rest.removeFirstOrNull() ?: throw IOException("Unexpected continuation request"))
+                continue
+            }
+            responses += response
+            if (response.tag == tag) break
+        }
+        if (!ImapResponseParser.equalsIgnoreCase(responses.last()[0], Responses.OK)) {
+            throw NegativeImapResponseException("Search failed", responses)
+        }
+        return handleUntaggedResponses(responses)
+    }
+
     /**
      * Search the remote ImapFolder.
      */
@@ -1314,7 +1338,7 @@ internal class RealImapFolder(
                 .build()
 
             try {
-                val imapResponses = executeSimpleCommand(searchCommand)
+                val imapResponses = executeCommandWithLiterals(searchCommand)
                 val searchResponse = SearchResponse.parse(imapResponses)
 
                 return getMessages(searchResponse, null)

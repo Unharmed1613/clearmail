@@ -183,10 +183,30 @@ private class ImapMailServer(config: ServerConfig, password: String, sockets: Tr
         }
     }
 
+    override suspend fun move(folder: String, uids: List<Long>, target: String, uidValidity: Long?): Map<Long, Long> {
+        if (uids.isEmpty()) return emptyMap()
+        return inFolder(folder, uidValidity, OpenMode.READ_WRITE) {
+            val moved = moveMessages(uids.map { getMessage(it.toString()) }, store.getFolder(target)).orEmpty()
+            moved.entries.mapNotNull { (old, new) -> (old.toLongOrNull() ?: return@mapNotNull null) to (new.toLongOrNull() ?: return@mapNotNull null) }.toMap()
+        }
+    }
+
+    override suspend fun search(folder: String, words: List<String>): SearchHits = inFolder(folder) {
+        // A line break in a word would begin a command of its own.
+        val clean = words.map { word -> word.filterNot(Char::isISOControl) }.filter(String::isNotBlank)
+        // The server takes one text as a phrase, so each word is a request.
+        val hits = clean.map { word ->
+            search(word, null, setOf(Flag.DELETED), true).mapTo(HashSet()) { it.uid.toLong() } as Set<Long>
+        }.reduceOrNull(Set<Long>::intersect).orEmpty()
+        SearchHits(getUidValidity(), hits.sortedDescending())
+    }
+
     override suspend fun createFolder(kind: FolderKind): Boolean = io {
         val (name, type) = when (kind) {
             FolderKind.SENT -> "Sent" to FolderType.SENT
             FolderKind.DRAFTS -> "Drafts" to FolderType.DRAFTS
+            FolderKind.ARCHIVE -> "Archive" to FolderType.ARCHIVE
+            FolderKind.TRASH -> "Trash" to FolderType.TRASH
             else -> throw IllegalArgumentException("$kind")
         }
         // Some servers allow new folders only below the inbox.
@@ -275,9 +295,14 @@ private class ImapMailServer(config: ServerConfig, password: String, sockets: Tr
 private val usualNames = mapOf(
     FolderKind.SENT to listOf("sent", "sent items", "sent messages", "gesendet", "gesendete objekte", "gesendete elemente"),
     FolderKind.DRAFTS to listOf("drafts", "entwürfe"),
+    FolderKind.ARCHIVE to listOf("archive", "archives", "archiv"),
+    FolderKind.SPAM to listOf("spam", "junk", "junk e-mail", "junk mail", "spamverdacht", "unerwünscht"),
+    FolderKind.TRASH to listOf(
+        "trash", "deleted", "deleted items", "deleted messages", "papierkorb", "gelöscht", "gelöschte objekte", "gelöschte elemente",
+    ),
 )
 
-/** Many servers do not say which folder is for sent messages and which for drafts. Then the name decides, once for each kind. */
+/** Many servers do not say what a folder is for. Then the name decides, once for each kind. */
 internal fun guessKinds(folders: List<ServerFolder>): List<ServerFolder> {
     val guessed = usualNames.filterKeys { kind -> folders.none { it.kind == kind } }.mapNotNull { (kind, names) ->
         names.firstNotNullOfOrNull { name -> folders.find { it.kind == FolderKind.OTHER && it.plainName() == name } }?.let { it.serverId to kind }

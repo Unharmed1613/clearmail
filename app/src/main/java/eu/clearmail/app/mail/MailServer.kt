@@ -54,6 +54,9 @@ class AttachmentInfo(
 
 class LoadedBody(val html: String?, val text: String?, val attachments: List<AttachmentInfo>)
 
+/** [uids]: newest first. */
+class SearchHits(val uidValidity: Long?, val uids: List<Long>)
+
 /**
  * One account on its server. All functions throw [MailException] only.
  * uidValidity: what the caller knows the folder by. If the folder has been rebuilt since, its uids mean other messages: [MailProblem.MESSAGE_GONE].
@@ -73,7 +76,16 @@ interface MailServer : AutoCloseable {
     /** For good, and never touches other messages that are marked as deleted. */
     suspend fun delete(folder: String, uids: List<Long>, uidValidity: Long? = null)
 
-    /** Only for [FolderKind.SENT] and [FolderKind.DRAFTS]. False: the server does not want to. */
+    /**
+     * The new uids by the old ones, as far as the server names them. A message that is not there any more is no problem.
+     * On a server without MOVE a connection that breaks in the middle can leave a copy in [target].
+     */
+    suspend fun move(folder: String, uids: List<Long>, target: String, uidValidity: Long?): Map<Long, Long>
+
+    /** The messages that contain all [words] somewhere, without those marked as deleted. */
+    suspend fun search(folder: String, words: List<String>): SearchHits
+
+    /** Only for sent messages, drafts, archive and trash. False: the server does not want to. */
     suspend fun createFolder(kind: FolderKind): Boolean
 
     suspend fun setFlag(folder: String, uids: List<Long>, flag: MessageFlag, value: Boolean, uidValidity: Long? = null)

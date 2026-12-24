@@ -74,8 +74,8 @@ fun mail(name: String): MimeMessage =
 fun GreenMail.deliver(user: GreenMailUser, name: String, at: Long = 1_800_000_000_000) =
     managers.imapHostManager.getInbox(user).appendMessage(mail(name), MailFlags(), Date(at))
 
-/** Passes everything on to [target], but answers NO itself to the lines that [refuse] picks. */
-class RefusingServer(private val target: Int, private val refuse: (String) -> Boolean) : AutoCloseable {
+/** Passes everything on to [target], but answers NO itself to the lines that [refuse] picks and leaves the words of [hide] out of the answers. */
+class RefusingServer(private val target: Int, private val hide: Set<String> = emptySet(), private val refuse: (String) -> Boolean) : AutoCloseable {
     private val socket = TestServer.tls.sslContext().serverSocketFactory.createServerSocket(0)
     val port get() = socket.localPort
 
@@ -85,7 +85,7 @@ class RefusingServer(private val target: Int, private val refuse: (String) -> Bo
                 val client = try { socket.accept() } catch (_: java.io.IOException) { break }
                 val server = TestServer.tls.sslSocketFactory().createSocket("localhost", target)
                 thread(isDaemon = true) {
-                    runCatching { server.getInputStream().copyTo(client.getOutputStream()) }
+                    runCatching { if (hide.isEmpty()) server.getInputStream().copyTo(client.getOutputStream()) else copyWithoutHidden(server, client) }
                     runCatching { client.close() }
                 }
                 thread(isDaemon = true) {
@@ -105,6 +105,13 @@ class RefusingServer(private val target: Int, private val refuse: (String) -> Bo
             }
         }
     }
+
+    private fun copyWithoutHidden(server: java.net.Socket, client: java.net.Socket) =
+        server.getInputStream().bufferedReader(Charsets.ISO_8859_1).forEachLine { line ->
+            val text = line.split(' ').filter { it.trim('[', ']') !in hide }.joinToString(" ")
+            client.getOutputStream().write("$text\r\n".toByteArray(Charsets.ISO_8859_1))
+            client.getOutputStream().flush()
+        }
 
     override fun close() = socket.close()
 }

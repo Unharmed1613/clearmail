@@ -1,6 +1,9 @@
 package com.fsck.k9.mail.store.imap;
 
+// Changed for clearmail: text that is not ASCII goes as a literal, with its charset
 
+
+import java.nio.charset.StandardCharsets;
 import java.util.Set;
 
 import net.thunderbird.core.common.mail.Flag;
@@ -35,10 +38,17 @@ class UidSearchCommandBuilder {
 
     public String build() {
         StringBuilder builder = new StringBuilder(Commands.UID_SEARCH);
+        if (queryString != null && !isAscii(queryString)) {
+            builder.append(" CHARSET UTF-8");
+        }
         addQueryString(builder);
         addFlags(builder, requiredFlags, false);
         addFlags(builder, forbiddenFlags, true);
         return builder.toString();
+    }
+
+    private static boolean isAscii(String text) {
+        return text.chars().allMatch(c -> c < 128);
     }
 
     private void addQueryString(StringBuilder builder) {
@@ -46,7 +56,9 @@ class UidSearchCommandBuilder {
             return;
         }
 
-        String encodedQuery = ImapUtility.encodeString(queryString);
+        // Quoted strings may only hold ASCII. After the line break of a literal the server has to ask for the rest.
+        String encodedQuery = isAscii(queryString) ? ImapUtility.encodeString(queryString)
+                : "{" + queryString.getBytes(StandardCharsets.UTF_8).length + "}\r\n" + queryString;
         if (performFullTextSearch) {
             builder.append(" TEXT ").append(encodedQuery);
         } else {

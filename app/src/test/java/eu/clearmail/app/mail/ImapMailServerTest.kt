@@ -83,6 +83,14 @@ class ImapMailServerTest {
         assertEquals(1, kinds("Sent" to none, "Gesendet" to none, "INBOX.Sent" to none).values.count { it == FolderKind.SENT })
         assertEquals(FolderKind.TRASH, kinds("Sent" to FolderKind.TRASH).getValue("Sent"))
         assertEquals(none, kinds("Sent 2019" to none).getValue("Sent 2019"))
+        val names = mapOf(
+            FolderKind.ARCHIVE to listOf("Archive", "Archives", "Archiv", "INBOX.Archive"),
+            FolderKind.SPAM to listOf("Spam", "Junk", "Junk E-mail", "Junk Mail", "Spamverdacht", "Unerwünscht"),
+            FolderKind.TRASH to listOf(
+                "Trash", "Deleted", "Deleted Items", "Deleted Messages", "Papierkorb", "Gelöscht", "Gelöschte Objekte", "Gelöschte Elemente",
+            ),
+        )
+        for ((kind, all) in names) for (name in all) assertEquals(name, kind, kinds(name to none, "Other" to none).getValue(name))
     }
 
     @Test
@@ -91,6 +99,9 @@ class ImapMailServerTest {
         assertTrue(server.createFolder(FolderKind.DRAFTS))
         val kinds = server.folders().map { it.kind }
         assertTrue(kinds.containsAll(listOf(FolderKind.SENT, FolderKind.DRAFTS)))
+        assertTrue(server.createFolder(FolderKind.ARCHIVE))
+        assertTrue(server.createFolder(FolderKind.TRASH))
+        assertTrue(server.folders().map { it.kind }.containsAll(listOf(FolderKind.ARCHIVE, FolderKind.TRASH)))
     }
 
     @Test
@@ -437,5 +448,126 @@ class ImapMailServerTest {
         assertTrue(header.fromName!!.length <= 1_000)
         assertTrue(header.to.length <= 65_536)
         assertTrue(header.references!!.length <= 65_536)
+    }
+
+    private fun deliverText(subject: String, text: String, from: String = "Anna <anna@example.org>") {
+        val message = jakarta.mail.internet.MimeMessage(null as jakarta.mail.Session?).apply {
+            setFrom(jakarta.mail.internet.InternetAddress.parse(from).single())
+            setSubject(subject, "UTF-8")
+            setText(text, "UTF-8")
+            saveChanges()
+        }
+        greenMail.managers.imapHostManager.getInbox(user).appendMessage(message, jakarta.mail.Flags(), java.util.Date())
+    }
+
+    /** The same with a server that can move and with an old one that cannot. */
+    private fun movers(block: suspend (MailServer) -> Unit) {
+        runBlocking { block(server) }
+        RefusingServer(greenMail.imaps.port, hide = setOf("MOVE")) { "MOVE" in it }.use { proxy ->
+            connect(ServerConfig("localhost", proxy.port, Security.TLS, USER)).use { runBlocking { block(it) } }
+        }
+    }
+
+    private suspend fun uids(folder: String) = server.window(folder, 200).flags.keys
+
+    @Test
+    fun aMovedMessageLiesOnlyInTheTarget() = runBlocking {
+        server.createFolder(FolderKind.ARCHIVE)
+        movers { mover ->
+            greenMail.purgeEmailFromAllMailboxes()
+            repeat(3) { greenMail.deliver(user, "plain.eml") }
+            val (first, second, third) = uids(INBOX).sorted()
+            server.setFlag(INBOX, listOf(first), MessageFlag.SEEN, true)
+            server.setFlag(INBOX, listOf(first), MessageFlag.FLAGGED, true)
+
+            val moved = mover.move(INBOX, listOf(first, second), "Archive", server.window(INBOX, 1).uidValidity)
+
+            assertEquals(setOf(first, second), moved.keys)
+            assertEquals(setOf(third), uids(INBOX))
+            assertEquals(moved.values.toSet(), uids("Archive"))
+            val flags = server.window("Archive", 200).flags.getValue(moved.getValue(first))
+            assertEquals(listOf(true, true), listOf(flags.seen, flags.flagged))
+        }
+    }
+
+    @Test
+    fun movingLeavesOtherMarkedMessagesAlone() = runBlocking {
+        server.createFolder(FolderKind.ARCHIVE)
+        movers { mover ->
+            greenMail.purgeEmailFromAllMailboxes()
+            repeat(2) { greenMail.deliver(user, "plain.eml") }
+            val inbox = greenMail.managers.imapHostManager.getInbox(user)
+            val (first, second) = inbox.messageUids.sorted()
+            inbox.setFlags(jakarta.mail.Flags(jakarta.mail.Flags.Flag.DELETED), true, second, null, true)
+            mover.move(INBOX, listOf(first), "Archive", null)
+            assertEquals(listOf(second), inbox.messageUids.toList())
+        }
+    }
+
+    @Test
+    fun movingWhatIsNotThereAnyMoreIsNoProblem() = runBlocking {
+        server.createFolder(FolderKind.ARCHIVE)
+        movers { mover ->
+            greenMail.deliver(user, "plain.eml")
+            val uid = uids(INBOX).max()
+            mover.move(INBOX, listOf(uid), "Archive", null)
+            val before = uids("Archive")
+            assertEquals(emptyMap<Long, Long>(), mover.move(INBOX, listOf(uid), "Archive", null))
+            assertEquals(before, uids("Archive"))
+        }
+    }
+
+    @Test
+    fun aMoveThatCannotWorkChangesNothing() = runBlocking {
+        server.createFolder(FolderKind.ARCHIVE)
+        greenMail.deliver(user, "plain.eml")
+        val uid = onlyUid()
+        val other = server.window(INBOX, 200).uidValidity!! + 1
+        movers { mover ->
+            assertEquals(MailProblem.MESSAGE_GONE, fails { mover.move(INBOX, listOf(uid), "Archive", other) }.problem)
+            assertEquals(MailProblem.SERVER, fails { mover.move(INBOX, listOf(uid), "Nowhere", null) }.problem)
+        }
+        assertEquals(setOf(uid), uids(INBOX))
+        assertEquals(emptySet<Long>(), uids("Archive"))
+    }
+
+    @Test
+    fun theServerIsSearchedForAllWords() = runBlocking {
+        deliverText("Invoice", "for the bicycle")
+        deliverText("Trip", "with the bicycle to Hamburg")
+        deliverText("Greetings", "from here", from = "Eva Bicycle <eva@example.org>")
+        deliverText("From Müller", "Käse")
+        val (invoice, trip, greetings, umlaut) = uids(INBOX).sorted()
+
+        assertEquals(listOf(greetings, trip, invoice), server.search(INBOX, listOf("bicycle")).uids)
+        assertEquals(listOf(trip), server.search(INBOX, listOf("Hamburg", "bicycle")).uids)
+        assertEquals(listOf(invoice), server.search(INBOX, listOf("invoice")).uids)
+        assertEquals(listOf(umlaut), server.search(INBOX, listOf("Müller")).uids)
+        assertEquals(emptyList<Long>(), server.search(INBOX, listOf("bicycle", "nowhere")).uids)
+        assertEquals(emptyList<Long>(), server.search(INBOX, emptyList()).uids)
+        assertEquals(server.window(INBOX, 1).uidValidity, server.search(INBOX, listOf("invoice")).uidValidity)
+
+        val inbox = greenMail.managers.imapHostManager.getInbox(user)
+        inbox.setFlags(jakarta.mail.Flags(jakarta.mail.Flags.Flag.DELETED), true, trip, null, true)
+        assertEquals(listOf(greetings, invoice), server.search(INBOX, listOf("bicycle")).uids)
+    }
+
+    @Test
+    fun aServerMayRefuseToSearchForUmlauts() {
+        deliverText("From Müller", "Invoice")
+        RefusingServer(greenMail.imaps.port) { "CHARSET" in it }.use { proxy ->
+            connect(ServerConfig("localhost", proxy.port, Security.TLS, USER)).use {
+                assertEquals(MailProblem.SERVER, fails { it.search(INBOX, listOf("Müller")) }.problem)
+                assertEquals(1, runBlocking { it.search(INBOX, listOf("invoice")) }.uids.size)
+            }
+        }
+    }
+
+    @Test
+    fun aSearchWordIsNeverACommand() = runBlocking {
+        deliverText("Invoice", "for the bicycle")
+        assertEquals(emptyList<Long>(), server.search(INBOX, listOf("a\" OR ALL \"")).uids)
+        assertEquals(emptyList<Long>(), server.search(INBOX, listOf("x\r\nA1 LOGOUT")).uids)
+        assertEquals(1, server.search(INBOX, listOf("invoice")).uids.size)
     }
 }

@@ -360,7 +360,7 @@ class SyncEngine(
         val age = folderListAt[accountId]?.let { clock() - it }
         if (age != null && age in 0..FOLDER_LIST_AGE && db.folders().ofAccount(accountId).isNotEmpty()) return
         var onServer = server.folders()
-        val missing = listOf(FolderKind.SENT, FolderKind.DRAFTS).filter { kind -> onServer.none { it.kind == kind } }
+        val missing = listOf(FolderKind.SENT, FolderKind.DRAFTS, FolderKind.ARCHIVE, FolderKind.TRASH).filter { kind -> onServer.none { it.kind == kind } }
         if (missing.count { createFolder(server, it) } > 0) onServer = server.folders()
         deletingFiles {
             if (db.accounts().get(accountId) == null) return@deletingFiles emptyList()
