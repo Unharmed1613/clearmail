@@ -2,6 +2,8 @@ package eu.clearmail.app.ui
 
 import android.content.res.Resources
 import eu.clearmail.app.R
+import eu.clearmail.app.ai.AiProblem
+import eu.clearmail.app.ai.AiProvider
 import eu.clearmail.app.data.FolderKind
 import eu.clearmail.app.data.OutgoingRow
 import eu.clearmail.app.data.OutgoingState
@@ -67,6 +69,28 @@ fun movedText(res: Resources, kind: MoveKind, messages: Int): String = res.getQu
 
 /** [folder]: its name as the user knows it. */
 fun movedText(res: Resources, folder: String, messages: Int): String = res.getQuantityString(R.plurals.moved_to_folder, messages, messages, folder)
+
+/** What went wrong with the AI, in a sentence. The words of the provider are not shown, because they can contain parts of the key. */
+fun aiProblemText(res: Resources, problem: AiProblem): String = res.getString(
+    when (problem) {
+        AiProblem.NO_CONNECTION -> R.string.ai_problem_no_connection
+        AiProblem.TIMEOUT -> R.string.ai_problem_timeout
+        AiProblem.KEY -> R.string.ai_problem_key
+        AiProblem.CREDIT -> R.string.ai_problem_credit
+        AiProblem.LIMIT -> R.string.ai_problem_limit
+        AiProblem.MODEL -> R.string.ai_problem_model
+        AiProblem.TOO_LARGE -> R.string.ai_problem_too_large
+        AiProblem.REFUSED -> R.string.ai_problem_refused
+        AiProblem.PROVIDER -> R.string.ai_problem_provider
+    },
+)
+
+fun providerName(res: Resources, provider: AiProvider): String = when (provider) {
+    AiProvider.CLAUDE -> "Claude"
+    AiProvider.OPENAI -> "OpenAI"
+    AiProvider.MISTRAL -> "Mistral"
+    AiProvider.OWN -> res.getString(R.string.ai_own_server)
+}
 
 fun swipeName(res: Resources, action: SwipeAction): String = res.getString(
     when (action) {

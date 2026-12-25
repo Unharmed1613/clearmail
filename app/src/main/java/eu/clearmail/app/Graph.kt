@@ -9,6 +9,9 @@ import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room.Room
 import com.fsck.k9.mail.ssl.LocalKeyStore
 import com.fsck.k9.mail.ssl.TrustManagerFactory
+import eu.clearmail.app.ai.AiClient
+import eu.clearmail.app.ai.AiSettings
+import eu.clearmail.app.ai.HttpAiClient
 import eu.clearmail.app.compose.ContactSearch
 import eu.clearmail.app.compose.DraftMaker
 import eu.clearmail.app.compose.PhoneContacts
@@ -75,6 +78,7 @@ class Graph(
     val board: NoticeBoard,
     pushHost: PushHost,
     val limits: PhoneLimits,
+    val ai: AiClient,
     /** Begins to wait for new messages if an account wants that. False: Android does not allow it now. */
     val startPush: suspend () -> Boolean,
 ) {
@@ -88,6 +92,7 @@ class Graph(
     val scope: CoroutineScope = engine.scope
     val push = Push(db, engine, network, pushHost)
     val moves = engine.moves
+    val aiSettings = AiSettings(settings, credentials)
     val serverSearch = ServerSearch(db, engine)
 
     val drafts = Drafts(db, outgoingFiles, engine)
@@ -127,6 +132,7 @@ fun createGraph(context: Context): Graph {
     val outgoingFiles = OutgoingFiles(File(app.filesDir, "outgoing"))
     val credentials = KeystoreCredentialStore(PreferenceDataStoreFactory.create { app.preferencesDataStoreFile("credentials") })
     val servers = ImapMailServerFactory(sockets, File(app.cacheDir, "parts"), BuildConfig.VERSION_NAME)
+    val http = OkHttpClient()
     return Graph(
         db = db,
         files = files,
@@ -134,7 +140,7 @@ fun createGraph(context: Context): Graph {
         credentials = credentials,
         settings = Settings(PreferenceDataStoreFactory.create { app.preferencesDataStoreFile("settings") }),
         engine = SyncEngine(db, files, outgoingFiles, credentials, servers),
-        lookup = Autoconfig(OkHttpClient())::lookup,
+        lookup = Autoconfig(http)::lookup,
         sender = SmtpMailSender(sockets),
         contacts = PhoneContacts(app),
         context = app,
@@ -143,6 +149,7 @@ fun createGraph(context: Context): Graph {
         board = AndroidNoticeBoard(app),
         pushHost = PhonePushHost(app),
         limits = AndroidLimits(app),
+        ai = HttpAiClient(http),
         startPush = { startPush(app) },
     ).also { it.startBackground(app) }
 }

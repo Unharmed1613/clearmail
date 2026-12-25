@@ -6,6 +6,7 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import eu.clearmail.app.Graph
+import eu.clearmail.app.ai.AiProvider
 import eu.clearmail.app.data.AccountEntity
 import eu.clearmail.app.data.SwipeAction
 import eu.clearmail.app.mail.MailProblem
@@ -34,6 +35,9 @@ class SettingsViewModel(private val graph: Graph) : ViewModel() {
 
     /** So many senders whose images are always shown. */
     val imageSenders: StateFlow<Int> = graph.db.imageSenders().observeAll().map { it.size }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    /** Null: no AI is set up. */
+    val ai: StateFlow<AiProvider?> = graph.aiSettings.choice.map { it?.provider }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun setSeparateInboxes(on: Boolean) {
         viewModelScope.launch { graph.settings.setSeparateInboxes(on) }

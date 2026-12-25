@@ -44,18 +44,20 @@ import eu.clearmail.app.data.undoChoices
 import eu.clearmail.app.ui.ScreenFrame
 import eu.clearmail.app.ui.list.rememberTimes
 import eu.clearmail.app.ui.problemDetail
+import eu.clearmail.app.ui.providerName
 import eu.clearmail.app.ui.swipeName
 import eu.clearmail.app.ui.theme.clearColors
 
 @Composable
 fun SettingsScreen(
     graph: Graph, onBack: () -> Unit, onAccount: (Long) -> Unit, onAddAccount: () -> Unit, onNotifications: () -> Unit, onImageSenders: () -> Unit,
-    onAbout: () -> Unit,
+    onAi: () -> Unit, onAbout: () -> Unit,
 ) {
     val model = viewModel { SettingsViewModel(graph) }
     val res = LocalResources.current
     val current by model.state.collectAsStateWithLifecycle()
     val imageSenders by model.imageSenders.collectAsStateWithLifecycle()
+    val ai by model.ai.collectAsStateWithLifecycle()
     val notices = viewModel { NotificationsViewModel(graph) }
     val delivery by notices.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_START) { notices.lookAgain() }
@@ -73,21 +75,7 @@ fun SettingsScreen(
             val toCheck = delivery?.checks?.isNotEmpty() == true
             SettingsRow(stringResource(R.string.notifications), if (toCheck) stringResource(R.string.please_check) else null, onClick = onNotifications)
             SectionTitle(stringResource(R.string.inbox))
-            Row(
-                Modifier.fillMaxWidth().background(clearColors.raised)
-                    .toggleable(state.separateInboxes, role = Role.Switch, onValueChange = model::setSeparateInboxes)
-                    .heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f).padding(end = 16.dp)) {
-                    Text(stringResource(R.string.separate_inboxes))
-                    Text(
-                        stringResource(R.string.separate_inboxes_detail),
-                        color = clearColors.body, style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-                Switch(state.separateInboxes, onCheckedChange = null)
-            }
+            SwitchRow(stringResource(R.string.separate_inboxes), stringResource(R.string.separate_inboxes_detail), state.separateInboxes, model::setSeparateInboxes)
             SectionTitle(stringResource(R.string.swipe))
             fun swipe(action: SwipeAction) = swipeName(res, action)
             ChoiceRow(R.string.swipe_right, state.swipeRight, SwipeAction.entries, ::swipe, model::setSwipeRight)
@@ -97,6 +85,7 @@ fun SettingsScreen(
             SectionTitle(stringResource(R.string.write))
             fun seconds(choice: Int) = if (choice == 0) res.getString(R.string.off) else res.getQuantityString(R.plurals.seconds, choice, choice)
             ChoiceRow(R.string.undo_sending, state.undoSeconds, undoChoices, ::seconds, model::setUndoSeconds)
+            SettingsRow(stringResource(R.string.ai_writing), ai?.let { providerName(res, it) } ?: stringResource(R.string.off), onClick = onAi)
             SectionTitle(stringResource(R.string.app_name))
             SettingsRow(stringResource(R.string.about), onClick = onAbout)
         }
@@ -105,7 +94,7 @@ fun SettingsScreen(
 
 /** A setting with a few possible values. */
 @Composable
-private fun <T> ChoiceRow(title: Int, chosen: T, choices: List<T>, name: (T) -> String, onChoose: (T) -> Unit) {
+fun <T> ChoiceRow(title: Int, chosen: T, choices: List<T>, name: (T) -> String, onChoose: (T) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         SettingsRow(stringResource(title), name(chosen)) { open = true }
@@ -113,6 +102,19 @@ private fun <T> ChoiceRow(title: Int, chosen: T, choices: List<T>, name: (T) -> 
             for (choice in choices) DropdownMenuItem({ Text(name(choice)) }, { open = false; onChoose(choice) })
         }
     }
+}
+
+@Composable
+fun SwitchRow(text: String, detail: String?, on: Boolean, onChange: (Boolean) -> Unit) = Row(
+    Modifier.fillMaxWidth().background(clearColors.raised).toggleable(on, role = Role.Switch, onValueChange = onChange)
+        .heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Column(Modifier.weight(1f).padding(end = 16.dp)) {
+        Text(text)
+        if (detail != null) Text(detail, color = clearColors.body, style = MaterialTheme.typography.bodyMedium)
+    }
+    Switch(on, onCheckedChange = null)
 }
 
 @Composable

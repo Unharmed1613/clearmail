@@ -276,4 +276,13 @@ class FakeCredentials : CredentialStore {
     override suspend fun remove(accountId: Long) {
         passwords.remove(accountId)
     }
+
+    @Volatile private var aiKey: String? = null
+    override suspend fun putAiKey(key: String) {
+        aiKey = key
+    }
+    override suspend fun aiKey() = aiKey
+    override suspend fun removeAiKey() {
+        aiKey = null
+    }
 }

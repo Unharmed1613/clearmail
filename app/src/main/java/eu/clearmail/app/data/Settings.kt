@@ -7,6 +7,10 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import eu.clearmail.app.ai.AiChoice
+import eu.clearmail.app.ai.AiProvider
+import eu.clearmail.app.ai.AiTask
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -18,6 +22,11 @@ private val SWIPE_RIGHT = stringPreferencesKey("swipe_right")
 private val SWIPE_LEFT = stringPreferencesKey("swipe_left")
 private val NOTICES_ASKED = booleanPreferencesKey("notices_asked")
 private val BACKGROUND_FETCH_AT = longPreferencesKey("background_fetch_at")
+private val AI_PROVIDER = stringPreferencesKey("ai_provider")
+private val AI_URL = stringPreferencesKey("ai_url")
+private val AI_MODEL = stringPreferencesKey("ai_model")
+private val AI_TASKS = stringSetPreferencesKey("ai_tasks")
+private val AI_AGREED = booleanPreferencesKey("ai_agreed")
 val undoChoices = listOf(0, 5, 10, 20, 30)
 private const val UNDO_DEFAULT = 10
 
@@ -55,6 +64,29 @@ class Settings(private val store: DataStore<Preferences>) {
 
     suspend fun setBackgroundFetchAt(at: Long) {
         store.edit { it[BACKGROUND_FETCH_AT] = at }
+    }
+
+    /** Use [AiSettings][eu.clearmail.app.ai.AiSettings], which keeps it together with the key. Null: not set up. */
+    val ai: Flow<AiChoice?> = store.data.map { stored ->
+        AiChoice(
+            provider = AiProvider.entries.find { it.name == stored[AI_PROVIDER] } ?: return@map null,
+            baseUrl = stored[AI_URL] ?: return@map null,
+            model = stored[AI_MODEL] ?: return@map null,
+            tasks = AiTask.entries.filter { it.name in stored[AI_TASKS].orEmpty() }.toSet(),
+            agreed = stored[AI_AGREED] ?: false,
+        )
+    }
+
+    suspend fun setAi(choice: AiChoice?) {
+        store.edit {
+            for (key in listOf(AI_PROVIDER, AI_URL, AI_MODEL, AI_TASKS, AI_AGREED)) it.remove(key)
+            if (choice == null) return@edit
+            it[AI_PROVIDER] = choice.provider.name
+            it[AI_URL] = choice.baseUrl
+            it[AI_MODEL] = choice.model
+            it[AI_TASKS] = choice.tasks.map(AiTask::name).toSet()
+            it[AI_AGREED] = choice.agreed
+        }
     }
 
     /** The user was asked whether clearmail may show notifications. */
