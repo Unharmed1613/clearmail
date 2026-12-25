@@ -108,6 +108,8 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)
     testImplementation(libs.greenmail)
+    // Android has these classes itself. In tests on the computer they are only stubs.
+    testImplementation(libs.json)
     testImplementation(libs.mockwebserver)
     testImplementation(libs.okhttp.tls)
 

@@ -18,6 +18,7 @@ webkit = "1.18.0"
 okhttp = "5.5.1"
 jsoup = "1.24.1"
 greenmail = "2.1.18"
+json = "20261213"
 mime4j = "0.8.15"
 okio = "3.18.2"
 commonsIo = "2.22.0"
@@ -60,6 +61,7 @@ okhttp-tls = { group = "com.squareup.okhttp3", name = "okhttp-tls", version.ref 
 mockwebserver = { group = "com.squareup.okhttp3", name = "mockwebserver3", version.ref = "okhttp" }
 jsoup = { group = "org.jsoup", name = "jsoup", version.ref = "jsoup" }
 greenmail = { group = "com.icegreen", name = "greenmail", version.ref = "greenmail" }
+json = { group = "org.json", name = "json", version.ref = "json" }
 mime4j-core = { group = "org.apache.james", name = "apache-mime4j-core", version.ref = "mime4j" }
 mime4j-dom = { group = "org.apache.james", name = "apache-mime4j-dom", version.ref = "mime4j" }
 okio = { group = "com.squareup.okio", name = "okio", version.ref = "okio" }
