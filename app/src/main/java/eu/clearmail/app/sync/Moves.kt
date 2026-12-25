@@ -28,8 +28,11 @@ enum class MoveKind(val target: FolderKind?) {
     ARCHIVE(FolderKind.ARCHIVE), TRASH(FolderKind.TRASH), SPAM(FolderKind.SPAM), INBOX(FolderKind.INBOX), FOREVER(null)
 }
 
-/** [from]: message to the folder it was in. [left]: so many stayed, because their account has no such folder. */
-class Moved(val id: Long, val kind: MoveKind, val from: Map<Long, Long>, val left: Int)
+/**
+ * Either to a folder of a [kind] or to the one with [folderId]; the other is null.
+ * [from]: message to the folder it was in. [left]: so many stayed, because their account has no such folder.
+ */
+class Moved(val id: Long, val kind: MoveKind?, val folderId: Long?, val from: Map<Long, Long>, val left: Int)
 
 /**
  * Moving and deleting. Both count at once on the phone and wait in the table of pending moves until the server has them.
@@ -51,6 +54,24 @@ class Moves(private val db: MailDb, private val files: BodyFiles) {
      * [offerUndo] false: done in a notification. The app must not offer to undo it when it opens much later.
      */
     suspend fun move(messageIds: Set<Long>, kind: MoveKind, offerUndo: Boolean = true): Set<Long> {
+        val (from, left) = move(messageIds, forever = kind == MoveKind.FOREVER) { account ->
+            db.folders().ofAccount(account).firstOrNull { it.kind == kind.target }
+        }
+        if (offerUndo && from.isNotEmpty() && kind != MoveKind.FOREVER) undoable.value = Moved(ids.incrementAndGet(), kind, null, from, left.size)
+        return left
+    }
+
+    /** Returns the messages of other accounts, which stay where they are. */
+    suspend fun moveTo(messageIds: Set<Long>, folderId: Long): Set<Long> {
+        val (from, left) = move(messageIds, forever = false) { account -> db.folders().get(folderId)?.takeIf { it.accountId == account } }
+        if (from.isNotEmpty()) undoable.value = Moved(ids.incrementAndGet(), null, folderId, from, left.size)
+        return left
+    }
+
+    /** Returns what was moved from where, and what stayed. [target]: the folder in an account, null if it has none. */
+    private suspend fun move(
+        messageIds: Set<Long>, forever: Boolean, target: suspend (accountId: Long) -> FolderEntity?,
+    ): Pair<Map<Long, Long>, Set<Long>> {
         val from = mutableMapOf<Long, Long>()
         val left = mutableSetOf<Long>()
         db.withTransaction {
@@ -60,16 +81,14 @@ class Moves(private val db: MailDb, private val files: BodyFiles) {
                 val back = mutableListOf<Long>()
                 for (place in db.moves().places(block)) {
                     val shown = place.shownFolderId ?: continue // on its way out for good
-                    val target = kind.target?.let { wanted ->
-                        targets.getOrPut(place.accountId) { db.folders().ofAccount(place.accountId).firstOrNull { it.kind == wanted } }?.id
-                    }
+                    val goal = if (forever) null else targets.getOrPut(place.accountId) { target(place.accountId) }?.id
                     when {
-                        target == null && kind != MoveKind.FOREVER -> left += place.messageId
-                        target == shown -> Unit
+                        goal == null && !forever -> left += place.messageId
+                        goal == shown -> Unit
                         else -> {
                             from[place.messageId] = shown
-                            if (target == place.folderId && place.handedTo == null) back += place.messageId
-                            else moves += PendingMove(messageId = place.messageId, targetFolderId = target, handedTo = place.handedTo)
+                            if (goal == place.folderId && place.handedTo == null) back += place.messageId
+                            else moves += PendingMove(messageId = place.messageId, targetFolderId = goal, handedTo = place.handedTo)
                         }
                     }
                 }
@@ -77,8 +96,7 @@ class Moves(private val db: MailDb, private val files: BodyFiles) {
                 db.moves().forget(back)
             }
         }
-        if (offerUndo && from.isNotEmpty() && kind != MoveKind.FOREVER) undoable.value = Moved(ids.incrementAndGet(), kind, from, left.size)
-        return left
+        return from to left
     }
 
     /** Also when the server has moved the messages already. False: not all came back. */

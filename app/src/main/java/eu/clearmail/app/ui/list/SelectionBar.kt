@@ -30,10 +30,12 @@ import eu.clearmail.app.mail.MessageFlag
 import eu.clearmail.app.ui.theme.clearColors
 import java.text.NumberFormat
 
-/** Stands in the place of the title while [rows] are selected. */
+/** Stands in the place of the title while [rows] are selected. [onMove] null: they have no other folder in common. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SelectionBar(state: ListState, rows: List<ConversationRow>, onAction: (RowAction) -> Unit, onAll: () -> Unit, onClose: () -> Unit) {
+fun SelectionBar(
+    state: ListState, rows: List<ConversationRow>, onAction: (RowAction) -> Unit, onMove: (() -> Unit)?, onAll: () -> Unit, onClose: () -> Unit,
+) {
     val res = LocalResources.current
     val from = state.folder?.kind ?: FolderKind.INBOX
     val actions = remember(state.kinds, rows) {
@@ -66,6 +68,7 @@ fun SelectionBar(state: ListState, rows: List<ConversationRow>, onAction: (RowAc
             actions.delete?.let { Button(RowAction.Move(it)) }
             IconButton({ open = true }) { Icon(painterResource(R.drawable.ic_more), stringResource(R.string.more)) }
             DropdownMenu(open, { open = false }) {
+                if (onMove != null) DropdownMenuItem({ Text(stringResource(R.string.move)) }, { open = false; onMove() })
                 actions.spam?.let { Item(RowAction.Move(it)) }
                 Item(RowAction.Flag(MessageFlag.SEEN, rows.any { !it.seen }))
                 Item(RowAction.Flag(MessageFlag.FLAGGED, rows.any { !it.flagged }))

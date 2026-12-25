@@ -145,6 +145,15 @@ class ListViewModel(private val graph: Graph, private val saved: SavedStateHandl
         viewModelScope.launch { act(action, rows.flatMapTo(HashSet()) { it.messageIds }) }
     }
 
+    /** [rows]: as the user saw them. */
+    fun moveTo(rows: List<ConversationRow>, folderId: Long) {
+        clearSelection()
+        graph.scope.launch {
+            graph.moves.moveTo(rows.flatMapTo(HashSet()) { it.messageIds }, folderId)
+            graph.engine.sendSoon()
+        }
+    }
+
     /** The user knows that the server cannot do it. */
     fun withoutPush(accountId: Long) {
         viewModelScope.launch { graph.db.accounts().setPush(accountId, false) }

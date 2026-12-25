@@ -84,6 +84,8 @@
     <string name="to_spam">Als Spam</string>
     <string name="not_spam">Kein Spam</string>
     <string name="to_inbox">In den Posteingang</string>
+    <string name="move">Verschieben …</string>
+    <string name="move_to">Verschieben nach</string>
     <string name="mark_read">Als gelesen markieren</string>
     <string name="undo_failed">Das ließ sich nicht rückgängig machen.</string>
     <plurals name="archived">
@@ -101,6 +103,10 @@
     <plurals name="moved_to_inbox">
         <item quantity="one">In den Posteingang gelegt</item>
         <item quantity="other">%d Mails in den Posteingang gelegt</item>
+    </plurals>
+    <plurals name="moved_to_folder">
+        <item quantity="one">%1$d Mail in „%2$s“ verschoben</item>
+        <item quantity="other">%1$d Mails in „%2$s“ verschoben</item>
     </plurals>
     <plurals name="moves_returned">
         <item quantity="one">Der Server hat %d Mail nicht verschoben. Sie ist wieder da.</item>

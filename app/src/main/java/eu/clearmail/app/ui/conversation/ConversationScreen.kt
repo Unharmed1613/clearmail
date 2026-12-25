@@ -59,6 +59,7 @@ import eu.clearmail.app.Graph
 import eu.clearmail.app.R
 import eu.clearmail.app.ui.ScreenFrame
 import eu.clearmail.app.ui.list.DeleteQuestion
+import eu.clearmail.app.ui.list.FolderPicker
 import eu.clearmail.app.ui.list.InitialsBadge
 import eu.clearmail.app.ui.list.SmallIcon
 import eu.clearmail.app.ui.list.actionsIn
@@ -97,11 +98,14 @@ fun ConversationScreen(
 private fun Actions(state: ConversationState, model: ConversationViewModel) {
     val res = LocalResources.current
     var open by remember { mutableStateOf(false) }
+    var moving by rememberSaveable { mutableStateOf(false) }
+    if (moving) FolderPicker(state.targets, { moving = false; model.moveAllTo(it) }, { moving = false })
     for (kind in listOfNotNull(state.actions.archive, state.actions.delete)) {
         IconButton({ model.moveAll(kind) }) { Icon(painterResource(moveIcon(kind)), moveName(res, kind, state.from)) }
     }
     IconButton({ open = true }) { Icon(painterResource(R.drawable.ic_more), stringResource(R.string.more)) }
     DropdownMenu(open, { open = false }) {
+        if (state.targets.isNotEmpty()) DropdownMenuItem({ Text(stringResource(R.string.move)) }, { open = false; moving = true })
         state.actions.spam?.let { kind -> DropdownMenuItem({ Text(moveName(res, kind, state.from)) }, { open = false; model.moveAll(kind) }) }
         DropdownMenuItem({ Text(stringResource(R.string.mark_unread)) }, { open = false; model.markUnread() })
     }

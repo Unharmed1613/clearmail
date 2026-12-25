@@ -42,6 +42,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
@@ -116,6 +117,13 @@ fun ListScreen(graph: Graph, snackbar: SnackbarHostState, actions: ListActions) 
     val deleting by model.deleting.collectAsStateWithLifecycle()
     deleting?.let { DeleteQuestion(it.size, model::answerDeleting) }
 
+    val targets = remember(state.folders, selected) {
+        targetsFor(state.folders, selected.mapTo(HashSet()) { it.accountId }, selected.map { it.newest.folderId }.distinct().singleOrNull())
+    }
+    var moving by rememberSaveable { mutableStateOf(false) }
+    if (moving && targets.isEmpty()) moving = false // the messages have gone meanwhile
+    if (moving) FolderPicker(targets, { moving = false; model.moveTo(selected, it) }, { moving = false })
+
     ModalNavigationDrawer(
         drawerContent = {
             FolderDrawer(
@@ -136,7 +144,10 @@ fun ListScreen(graph: Graph, snackbar: SnackbarHostState, actions: ListActions) 
                 if (selected.isEmpty()) {
                     TitleBar(state, { scope.launch { drawer.open() } }, model::refresh, actions.settings, actions.search)
                 } else {
-                    SelectionBar(state, selected, { model.actOn(selected, it) }, model::selectAll, model::clearSelection)
+                    SelectionBar(
+                        state, selected, { model.actOn(selected, it) }, onMove = if (targets.isEmpty()) null else ({ moving = true }),
+                        onAll = model::selectAll, onClose = model::clearSelection,
+                    )
                 }
             },
             snackbarHost = { SnackbarHost(snackbar) },

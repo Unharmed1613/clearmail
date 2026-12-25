@@ -65,6 +65,9 @@ fun movedText(res: Resources, kind: MoveKind, messages: Int): String = res.getQu
     messages, messages,
 )
 
+/** [folder]: its name as the user knows it. */
+fun movedText(res: Resources, folder: String, messages: Int): String = res.getQuantityString(R.plurals.moved_to_folder, messages, messages, folder)
+
 fun swipeName(res: Resources, action: SwipeAction): String = res.getString(
     when (action) {
         SwipeAction.ARCHIVE -> R.string.archive

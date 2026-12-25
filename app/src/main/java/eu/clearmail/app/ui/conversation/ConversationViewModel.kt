@@ -5,12 +5,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import eu.clearmail.app.Graph
 import eu.clearmail.app.data.FolderKind
+import eu.clearmail.app.data.FolderRow
 import eu.clearmail.app.data.MessageEntity
 import eu.clearmail.app.data.MessageRow
 import eu.clearmail.app.mail.MessageFlag
 import eu.clearmail.app.sync.MoveKind
 import eu.clearmail.app.ui.list.FolderActions
 import eu.clearmail.app.ui.list.actionsIn
+import eu.clearmail.app.ui.list.targetsFor
 import eu.clearmail.app.ui.message.MessageModel
 import eu.clearmail.app.ui.message.ORIGINAL
 import eu.clearmail.app.ui.message.REMOTE_CONTENT
@@ -52,6 +54,8 @@ class ConversationState(
     val actions: FolderActions,
     val from: FolderKind,
     val availableFolders: Set<FolderKind>,
+    /** Where the same messages can be moved to. */
+    val targets: List<FolderRow>,
 ) {
     val open get() = mails.find { it.id == openId }
 
@@ -98,10 +102,12 @@ class ConversationViewModel(
 
     /** Null until the phone's storage has answered. */
     val state: StateFlow<ConversationState?> = combine(
-        rows, openId, graph.db.folders().withUnread().map { all -> all.associate { it.id to (it.accountId to it.kind) } }.distinctUntilChanged(),
+        rows, openId,
+        // Without what every fetch changes.
+        graph.db.folders().withUnread().map { all -> all.map { it.copy(complete = false, fetchedAt = null, unread = 0) } }.distinctUntilChanged(),
         graph.db.identities().observeAll(),
     ) { rows, open, folders, identities ->
-        fun kind(folder: Long?) = folders[folder]?.second ?: FolderKind.OTHER
+        fun kind(folder: Long?) = folders.find { it.id == folder }?.kind ?: FolderKind.OTHER
         val own = identities.mapTo(HashSet()) { it.accountId to it.address.lowercase(Locale.ROOT) }
         val mails = shown(rows, open, ::kind).map { row ->
             val copies = if (row.messageIdHeader == null) emptyList() else rows.filter { it.messageIdHeader == row.messageIdHeader && it.folderId == row.folderId }
@@ -109,10 +115,11 @@ class ConversationViewModel(
                 row, kind(row.folderId), copies.mapTo(hashSetOf(row.id)) { it.id }, own = (row.accountId to row.fromAddress?.lowercase(Locale.ROOT)) in own,
             )
         }
-        val from = folderId?.let(::kind) ?: mails.find { it.id == open }?.kind ?: FolderKind.OTHER
+        val place = folderId ?: mails.find { it.id == open }?.row?.folderId
+        val from = kind(place)
         val account = mails.firstOrNull()?.row?.accountId
-        val available = folders.values.filter { it.first == account }.mapTo(HashSet()) { it.second }
-        ConversationState(mails, open, actionsIn(from, available), from, available)
+        val available = folders.filter { it.accountId == account }.mapTo(HashSet()) { it.kind }
+        ConversationState(mails, open, actionsIn(from, available), from, available, targetsFor(folders, setOfNotNull(account), place))
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     init {
@@ -178,6 +185,8 @@ class ConversationViewModel(
 
     fun moveAll(kind: MoveKind) = move(Deleting(shownIds(), close = true), kind)
 
+    fun moveAllTo(folderId: Long) = begin(Deleting(shownIds(), close = true)) { graph.moves.moveTo(it, folderId) }
+
     fun move(messageId: Long, kind: MoveKind) {
         val mail = state.value?.mails?.find { it.id == messageId } ?: return
         move(Deleting(mail.ids, close = false), kind)
@@ -188,19 +197,19 @@ class ConversationViewModel(
             asked.value = what
             return
         }
-        begin(what, kind)
+        begin(what) { graph.moves.move(it, kind) }
     }
 
     fun answerDeleting(yes: Boolean) {
         val what = asked.value ?: return
         asked.value = null
-        if (yes) begin(what, MoveKind.FOREVER)
+        if (yes) begin(what) { graph.moves.move(it, MoveKind.FOREVER) }
     }
 
-    private fun begin(what: Deleting, kind: MoveKind) {
+    private fun begin(what: Deleting, move: suspend (Set<Long>) -> Unit) {
         removed.update { it + what.ids }
         graph.scope.launch {
-            graph.moves.move(what.ids, kind)
+            move(what.ids)
             graph.engine.sendSoon()
         }
         if (what.close) closing.trySend(Unit)

@@ -44,7 +44,12 @@ class NoticeViewModel(private val graph: Graph, private val resources: () -> Res
     private suspend fun offerUndo(moved: Moved) {
         host.currentSnackbarData?.dismiss()
         val res = resources()
-        val done = movedText(res, moved.kind, moved.from.size)
+        val done = if (moved.kind != null) {
+            movedText(res, moved.kind, moved.from.size)
+        } else {
+            val folder = moved.folderId?.let { graph.db.folders().get(it) } ?: return graph.moves.forget(moved)
+            movedText(res, folderName(res, folder.kind, folder.name), moved.from.size)
+        }
         val text = if (moved.left == 0) done else "$done\n${res.getQuantityString(R.plurals.no_suitable_folder, moved.left, moved.left)}"
         val answer = withTimeoutOrNull(patience(UNDO_MILLIS)) {
             host.showSnackbar(text, text(R.string.undo), duration = SnackbarDuration.Indefinite)

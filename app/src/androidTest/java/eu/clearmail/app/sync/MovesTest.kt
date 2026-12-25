@@ -6,6 +6,7 @@ import eu.clearmail.app.data.MessageRow
 import eu.clearmail.app.mail.MailException
 import eu.clearmail.app.mail.MailProblem
 import eu.clearmail.app.mail.MessageFlag
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.system.measureTimeMillis
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -383,5 +384,86 @@ class MovesTest {
         moves.move(ids(), MoveKind.ARCHIVE, offerUndo = false)
         assertEquals(0, shown(FolderKind.INBOX).size)
         assertNull(moves.last.value)
+    }
+
+    private fun withFolders(vararg names: String) = names.forEach { box.folders[it] = CopyOnWriteArrayList() }
+    private suspend fun folder(name: String) = db.folders().ofAccount(account).single { it.serverId == name }.id
+    private suspend fun shownIn(name: String) = db.messages().inFolder(folder(name)).first().map { it.id }
+
+    @Test
+    fun aMessageGoesToAnyFolderAndBack() {
+        withFolders("Bills")
+        test {
+            val id = ids().single()
+            assertEquals(emptySet<Long>(), moves.moveTo(setOf(id), folder("Bills")))
+            assertEquals(emptySet<Long>(), ids())
+            assertEquals(listOf(id), shownIn("Bills"))
+            val moved = moves.last.value!!
+            assertNull(moved.kind)
+            assertEquals(folder("Bills"), moved.folderId)
+            engine.sendChanges()
+            assertEquals(listOf("Subject 1"), onServer("Bills"))
+            assertTrue(moves.undo(moved))
+            assertEquals(setOf(id), ids())
+            engine.sendChanges()
+            assertEquals(listOf("Subject 1"), onServer("INBOX"))
+            assertEquals(emptyList<String>(), onServer("Bills"))
+        }
+    }
+
+    @Test
+    fun theLastFolderChosenCounts() {
+        withFolders("Bills", "Travel")
+        test {
+            val id = ids().single()
+            moves.moveTo(setOf(id), folder("Bills"))
+            moves.moveTo(setOf(id), folder("Travel"))
+            engine.sendChanges()
+            assertEquals(listOf("move INBOX [1] Travel"), moveRequests())
+            assertEquals(listOf(id), shownIn("Travel"))
+        }
+    }
+
+    @Test
+    fun aFolderDeletedOnTheServerGivesTheMessageBack() {
+        withFolders("Bills")
+        test {
+            val id = ids().single()
+            moves.moveTo(setOf(id), folder("Bills"))
+            box.folders.remove("Bills")
+            engine.refreshInbox(account)
+            assertEquals(setOf(id), ids())
+            assertEquals(0, db.moves().ofAccount(account).size)
+            assertEquals(1, returned())
+            assertEquals(listOf("Subject 1"), onServer("INBOX"))
+        }
+    }
+
+    @Test
+    fun aRefusedMoveToAFolderComesBack() {
+        withFolders("Bills")
+        test {
+            val id = ids().single()
+            moves.moveTo(setOf(id), folder("Bills"))
+            box.before = { if (it.startsWith("move")) throw MailException(MailProblem.SERVER) }
+            engine.sendChanges()
+            assertEquals(setOf(id), ids())
+            assertEquals(1, returned())
+        }
+    }
+
+    @Test
+    fun messagesOfAnotherAccountStay() {
+        withFolders("Bills")
+        test {
+            mail.servers.of("b@example.org").inbox += FakeMessage(1)
+            val other = mail.account("b@example.org")
+            val theirs = db.messages().idsOfAccount(other).single()
+            val mine = db.messages().idsOfAccount(account).single()
+            assertEquals(setOf(theirs), moves.moveTo(setOf(mine, theirs), folder("Bills")))
+            assertEquals(listOf(mine), shownIn("Bills"))
+            assertEquals(1, moves.last.value!!.left)
+            assertEquals(setOf(mine), moves.moveTo(setOf(mine), Long.MAX_VALUE))
+        }
     }
 }
