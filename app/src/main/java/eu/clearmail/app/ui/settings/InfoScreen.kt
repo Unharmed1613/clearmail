@@ -30,6 +30,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val SOURCE = "https://github.com/Unharmed1613/clearmail"
+private const val PRIVACY = "https://clearapps.eu/clearmail/privacy.html"
 
 @Composable
 fun InfoScreen(onBack: () -> Unit, onLicenses: () -> Unit) {
@@ -37,15 +38,18 @@ fun InfoScreen(onBack: () -> Unit, onLicenses: () -> Unit) {
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     val noApp = stringResource(R.string.no_app_for_link)
+    fun open(address: String) {
+        if (!openLink(context, address)) scope.launch { snackbar.showSnackbar(noApp) }
+    }
     ScreenFrame(stringResource(R.string.about), onBack, snackbar) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             Text(stringResource(R.string.version, BuildConfig.VERSION_NAME), Modifier.padding(16.dp))
-            SettingsRow(stringResource(R.string.source_visible), SOURCE) {
-                if (!openLink(context, SOURCE)) scope.launch { snackbar.showSnackbar(noApp) }
-            }
+            SettingsRow(stringResource(R.string.source_visible), SOURCE) { open(SOURCE) }
             SettingsRow(stringResource(R.string.licenses), onClick = onLicenses)
             SectionTitle(stringResource(R.string.your_data))
             Text(stringResource(R.string.your_data_text), Modifier.padding(horizontal = 16.dp), color = clearColors.body)
+            Text(stringResource(R.string.ai_data_text), Modifier.padding(horizontal = 16.dp, vertical = 12.dp), color = clearColors.body)
+            SettingsRow(stringResource(R.string.privacy), PRIVACY) { open(PRIVACY) }
         }
     }
 }

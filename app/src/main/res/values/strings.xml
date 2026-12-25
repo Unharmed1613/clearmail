@@ -281,8 +281,10 @@
     <string name="remove_account_question">Remove %1$s from this phone? The messages on the server stay.</string>
     <string name="remove">Remove</string>
     <string name="version">Version %1$s</string>
+    <string name="privacy">Privacy policy</string>
+    <string name="ai_data_text">If you use the AI for writing, your notes, your name and, for replies, the text of the message with its subject and the name of the sender go directly to the provider you have set up. Its rules apply there, also for how long it keeps them.</string>
     <string name="your_data">Your data</string>
-    <string name="your_data_text">clearmail connects only to the mail servers you enter, to your domain when you set up an account, and to image addresses when you load images. When it is closed, it fetches only from your mail servers, without a push service of Google. It sends only what you send with “Send”, never read receipts. What you search for goes to your mail servers only when you touch “Search on the server”, and it is not kept. Your contacts are searched only if you allow it and are not stored. Messages are stored on the phone and are not backed up to Google. On a new phone you set up your accounts again.</string>
+    <string name="your_data_text">clearmail connects only to the mail servers you enter, to your domain when you set up an account, to image addresses when you load images or always allow them for a sender, and to your AI provider if you use the AI. When it is closed, it fetches only from your mail servers, without a push service of Google. It sends only what you send with “Send”, never read receipts. What you search for goes to your mail servers only when you touch “Search on the server”, and it is not kept. Your contacts are searched only if you allow it and are not stored. Messages are stored on the phone and are not backed up to Google. On a new phone you set up your accounts again.</string>
     <string name="source_visible">Source code open to view, not open source</string>
     <string name="licenses">Licenses</string>
     <string name="swipe">Swiping</string>

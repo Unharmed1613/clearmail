@@ -1,5 +1,9 @@
 package eu.clearmail.app.ui
 
+import android.app.Instrumentation
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.PatternMatcher
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
@@ -19,6 +23,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import eu.clearmail.app.BuildConfig
 import eu.clearmail.app.R
 import eu.clearmail.app.data.ImageSender
@@ -178,6 +183,27 @@ class SettingsScreenTest {
         app.launch()
         openSettings()
         compose.onNodeWithText(app.text(R.string.separate_inboxes)).assertIsOn()
+    }
+
+    @Test
+    fun theInfoScreenSaysWhatTheAiReceivesAndOpensThePrivacyPolicy() {
+        // Catches the link, so that no browser opens.
+        val policy = IntentFilter(Intent.ACTION_VIEW).apply {
+            addCategory(Intent.CATEGORY_BROWSABLE)
+            addDataScheme("https")
+            addDataAuthority("clearapps.eu", null)
+            addDataPath("/clearmail/privacy.html", PatternMatcher.PATTERN_LITERAL)
+        }
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val monitor = instrumentation.addMonitor(policy, Instrumentation.ActivityResult(0, null), true)
+        app.addAccount(A)
+        app.launch()
+        openSettings()
+        click(R.string.about)
+        await(app.text(R.string.ai_data_text))
+        click(R.string.privacy)
+        compose.waitUntil(5_000) { monitor.hits == 1 }
+        instrumentation.removeMonitor(monitor)
     }
 
     @Test
