@@ -153,6 +153,7 @@
         <item quantity="other">%d more messages</item>
     </plurals>
     <string name="show_original">Show original colors</string>
+    <string name="show_original_message">Show original</string>
     <string name="show_dark">Show in dark colors</string>
     <string name="to">To: %1$s</string>
     <string name="cc">Cc: %1$s</string>
@@ -317,15 +318,15 @@
     <string name="ai_draft">Text from notes</string>
     <string name="ai_reply">Suggest replies</string>
     <string name="ai_remove">Remove AI</string>
-    <string name="ai_problem_no_connection">No connection to the provider.</string>
+    <string name="ai_problem_no_connection">No connection to the provider. Check your internet connection.</string>
     <string name="ai_problem_timeout">The provider did not answer in time. Try again.</string>
     <string name="ai_problem_key">The provider does not accept the key. Check it in the settings.</string>
-    <string name="ai_problem_credit">Your credit with the provider is used up.</string>
+    <string name="ai_problem_credit">Your credit with the provider is used up. Top it up there.</string>
     <string name="ai_problem_limit">Too many requests right now. Try again in a minute.</string>
     <string name="ai_problem_model">The provider no longer has this model. Choose another one.</string>
-    <string name="ai_problem_too_large">The text is too long for the provider.</string>
-    <string name="ai_problem_refused">The provider has declined this request.</string>
-    <string name="ai_problem_provider">The provider answered with an error.</string>
+    <string name="ai_problem_too_large">The text is too long for this model. Choose another one.</string>
+    <string name="ai_problem_refused">The provider has declined this request. Try it with other notes.</string>
+    <string name="ai_problem_provider">The provider answered with an error. Try again later.</string>
     <string name="off">Off</string>
     <string name="senders">Senders</string>
     <string name="senders_detail">Names and addresses you write from</string>

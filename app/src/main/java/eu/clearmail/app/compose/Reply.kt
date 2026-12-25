@@ -87,7 +87,7 @@ fun shownText(body: StoredBody): String {
     return htmlToText(html).withOwnBreaks()
 }
 
-private val hiding = Regex("(^|;)(display:none|visibility:hidden|(opacity|font-size):0*(\\.0*)?(?![\\d.]))")
+private val hiding = Regex("(^|;)(display:none|visibility:hidden|(opacity|font-size):(0+(\\.0*)?|\\.0+)(?![\\d.]))")
 
 private fun isHidden(element: Element) =
     element.hasAttr("hidden") || hiding.containsMatchIn(element.attr("style").replace(spaces, "").lowercase())

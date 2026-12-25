@@ -28,10 +28,12 @@ private val otherUses = listOf("audio", "realtime", "image", "transcribe", "tts"
 private val cutReasons = setOf("max_tokens", "model_context_window_exceeded", "length", "model_length")
 private val refusedReasons = setOf("refusal", "content_filter")
 private val creditCodes = setOf(
-    "billing_error", "insufficient_quota", "credit_balance_exhausted",
+    "insufficient_quota", "credit_balance_exhausted",
     "organization_spend_limit_exceeded", "project_spend_limit_exceeded", "api_key_spend_limit_exceeded", "organization_usage_limit_exceeded",
     "enforced_spend_limit_reached", "contract_spend_limit_reached",
 )
+private val modelCodes = setOf("model_not_found", "invalid_model")
+private val lengthCodes = setOf("context_length_exceeded", "invalid_request_prompt_too_long")
 
 private sealed interface Reply {
     class Json(val content: JSONObject) : Reply
@@ -117,7 +119,7 @@ private fun read(response: Response): Reply {
     val source = response.body.source()
     val content = if (source.request(MAX_BYTES + 1)) null else jsonOf(source.readUtf8())
     return when {
-        !response.isSuccessful -> Reply.Failed(problemOf(response.code, content?.optJSONObject("error")))
+        !response.isSuccessful -> Reply.Failed(problemOf(response.code, content?.let { it.optJSONObject("error") ?: it }))
         content == null -> Reply.Failed(AiProblem.PROVIDER)
         else -> Reply.Json(content)
     }
@@ -126,7 +128,9 @@ private fun read(response: Response): Reply {
 private fun problemOf(code: Int, error: JSONObject?): AiProblem {
     val names = listOfNotNull(error?.text("type"), error?.text("code"), error?.optJSONObject("details")?.text("error_code"))
     return when {
-        code == 402 || names.any { it in creditCodes } -> AiProblem.CREDIT
+        code == 402 || names.any { it in creditCodes || it.startsWith("billing_") } -> AiProblem.CREDIT
+        names.any { it in modelCodes } -> AiProblem.MODEL
+        names.any { it in lengthCodes } -> AiProblem.TOO_LARGE
         code == 401 || code == 403 -> AiProblem.KEY
         code == 429 -> AiProblem.LIMIT
         code == 404 -> AiProblem.MODEL

@@ -152,6 +152,7 @@
         <item quantity="other">%d weitere Mails</item>
     </plurals>
     <string name="show_original">Original zeigen</string>
+    <string name="show_original_message">Original zeigen</string>
     <string name="show_dark">Dunkel zeigen</string>
     <string name="to">An: %1$s</string>
     <string name="cc">Kopie: %1$s</string>
@@ -316,15 +317,15 @@
     <string name="ai_draft">Text aus Stichworten</string>
     <string name="ai_reply">Antwort vorschlagen</string>
     <string name="ai_remove">KI entfernen</string>
-    <string name="ai_problem_no_connection">Keine Verbindung zum Anbieter.</string>
+    <string name="ai_problem_no_connection">Keine Verbindung zum Anbieter. Prüfe deine Internetverbindung.</string>
     <string name="ai_problem_timeout">Der Anbieter hat nicht rechtzeitig geantwortet. Versuche es noch einmal.</string>
     <string name="ai_problem_key">Der Anbieter nimmt den Schlüssel nicht an. Prüfe ihn in den Einstellungen.</string>
-    <string name="ai_problem_credit">Dein Guthaben beim Anbieter ist aufgebraucht.</string>
+    <string name="ai_problem_credit">Dein Guthaben beim Anbieter ist aufgebraucht. Lade es dort auf.</string>
     <string name="ai_problem_limit">Gerade zu viele Anfragen. Versuche es in einer Minute noch einmal.</string>
     <string name="ai_problem_model">Dieses Modell gibt es beim Anbieter nicht mehr. Wähle ein anderes.</string>
-    <string name="ai_problem_too_large">Der Text ist dem Anbieter zu lang.</string>
-    <string name="ai_problem_refused">Der Anbieter hat diese Anfrage abgelehnt.</string>
-    <string name="ai_problem_provider">Der Anbieter hat mit einem Fehler geantwortet.</string>
+    <string name="ai_problem_too_large">Der Text ist für dieses Modell zu lang. Wähle ein anderes.</string>
+    <string name="ai_problem_refused">Der Anbieter hat diese Anfrage abgelehnt. Versuche es mit anderen Stichworten.</string>
+    <string name="ai_problem_provider">Der Anbieter hat mit einem Fehler geantwortet. Versuche es später noch einmal.</string>
     <string name="off">Aus</string>
     <string name="senders">Absender</string>
     <string name="senders_detail">Namen und Adressen, von denen du schreibst</string>

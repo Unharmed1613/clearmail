@@ -105,10 +105,14 @@ class ReplyTest {
         assertEquals("", shownText(StoredBody("<img src='x'>", "nobody has seen this")))
         val hidden = listOf(
             "hidden", "style='display:none'", "style='color:red; DISPLAY : none !important'", "style='visibility:hidden'", "style='font-size:0'",
-            "style='font-size:0px;color:red'", "style='opacity:0'", "style='opacity:0.0'",
+            "style='font-size:0px;color:red'", "style='opacity:0'", "style='opacity:0.0'", "style='opacity:.0'",
         )
         for (how in hidden) assertEquals(how, "a\nb", shownText(StoredBody("<div>a</div><div $how>secret<p>more</p></div><div>b</div>", null)))
-        for (how in listOf("style='opacity:0.5'", "style='font-size:0.9em'", "style='font-size:10px'")) assertEquals(how, "a", shownText(StoredBody("<p $how>a</p>", null)))
+        val seen = listOf(
+            "style='opacity:0.5'", "style='opacity:.5'", "style='opacity:inherit'", "style='font-size:0.9em'", "style='font-size:10px'",
+            "style='font-size:small'", "style='font-size: large; color:red'", "style='font-size:var(--size)'",
+        )
+        for (how in seen) assertEquals(how, "a", shownText(StoredBody("<p $how>a</p>", null)))
         // A quote still has the text of the message as it came.
         assertEquals("other text", plainText(StoredBody("<p>html</p>", "other text")))
     }

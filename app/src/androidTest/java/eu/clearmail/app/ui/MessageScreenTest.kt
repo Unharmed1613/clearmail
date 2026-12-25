@@ -306,7 +306,7 @@ class MessageScreenTest {
         val scenario = launchWith(FakeMessage(1, html = html, size = 5 * 1024 * 1024))
         open()
         await(app.text(R.string.only_as_text))
-        compose.onNodeWithText(app.text(R.string.show_original)).performClick()
+        compose.onNodeWithText(app.text(R.string.show_original_message)).performClick()
         awaitShown(scenario, whole = false)
         await(app.text(R.string.images_hidden))
         scenario.recreate()
@@ -331,8 +331,8 @@ class MessageScreenTest {
             backToTheList()
         }
         open()
-        await(app.text(R.string.show_original))
-        compose.onNodeWithText(app.text(R.string.show_original)).performClick()
+        await(app.text(R.string.show_original_message))
+        compose.onNodeWithText(app.text(R.string.show_original_message)).performClick()
         awaitShown(scenario, whole = false)
         compose.onAllNodesWithText(app.text(R.string.only_as_text)).assertCountEquals(0)
     }

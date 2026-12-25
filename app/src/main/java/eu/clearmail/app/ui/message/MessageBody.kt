@@ -224,7 +224,7 @@ private fun Note(content: @Composable ColumnScope.() -> Unit) =
 private fun PlainMessage(text: String, canTryOriginal: Boolean, model: MessageModel) {
     Note {
         Text(stringResource(R.string.only_as_text), style = MaterialTheme.typography.bodyMedium)
-        if (canTryOriginal) TextButton(model::showOriginal, Modifier.align(Alignment.End)) { Text(stringResource(R.string.show_original)) }
+        if (canTryOriginal) TextButton(model::showOriginal, Modifier.align(Alignment.End)) { Text(stringResource(R.string.show_original_message)) }
     }
     if (text.isEmpty()) {
         Text(stringResource(R.string.no_text), Modifier.padding(16.dp), color = clearColors.body)

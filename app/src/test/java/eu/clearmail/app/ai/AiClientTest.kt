@@ -259,7 +259,22 @@ class AiClientTest {
         assertEquals(AiProblem.LIMIT, problem(MISTRAL, "slow down", 429))
         assertEquals(AiProblem.MODEL, problem(OPENAI, """{"error":{"code":"model_not_found"}}""", 404))
         assertEquals(AiProblem.TOO_LARGE, problem(CLAUDE, """{"error":{"type":"request_too_large"}}""", 413))
+        assertEquals(AiProblem.MODEL, problem(OPENAI, """{"error":{"code":"model_not_found"}}""", 400))
+        assertEquals(AiProblem.TOO_LARGE, problem(OPENAI, """{"error":{"code":"context_length_exceeded"}}""", 400))
         for (code in listOf(302, 400, 422, 500, 529)) assertEquals(AiProblem.PROVIDER, problem(CLAUDE, "{}", code))
+    }
+
+    /** Mistral names a problem without "error" around it (error glossary of its documentation, 25.12.2026). */
+    @Test
+    fun theProblemsOfMistralHaveAName() {
+        fun mistral(type: String, code: Int) = problem(MISTRAL, """{"object":"error","message":"m","type":"$type","param":null,"code":"1"}""", code)
+        assertEquals(AiProblem.MODEL, mistral("invalid_model", 400))
+        assertEquals(AiProblem.TOO_LARGE, mistral("invalid_request_prompt_too_long", 400))
+        assertEquals(AiProblem.CREDIT, mistral("billing_wallet_depleted", 402))
+        assertEquals(AiProblem.CREDIT, mistral("billing_spend_check_denied", 403))
+        assertEquals(AiProblem.LIMIT, mistral("rate_limited", 429))
+        assertEquals(AiProblem.KEY, problem(MISTRAL, """{"detail":"Invalid API Key"}""", 401))
+        assertEquals(AiProblem.PROVIDER, problem(MISTRAL, """{"detail":[{"msg":"m"}]}""", 422))
     }
 
     @Test
