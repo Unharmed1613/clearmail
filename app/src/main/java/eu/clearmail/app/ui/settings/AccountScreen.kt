@@ -98,6 +98,7 @@ fun AccountScreen(graph: Graph, accountId: Long, onSenders: () -> Unit, onBack: 
                 Fields {
                     ServerForm(state.incoming, state.showServerErrors, model::setServer)
                     ServerForm(state.outgoing, state.showServerErrors, model::setServer)
+                    PasswordField(model.password, stringResource(R.string.new_password_if), state.error != null, model::saveServers)
                     SaveButton(state, model::saveServers)
                 }
             }

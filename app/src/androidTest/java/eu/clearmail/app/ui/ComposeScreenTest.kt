@@ -52,7 +52,7 @@ class ComposeScreenTest {
     private fun tapIcon(id: Int) = compose.onNodeWithContentDescription(app.text(id)).performClick()
     private fun to() = compose.onNodeWithTag("recipients ${app.text(R.string.to_label)}")
     private fun written(tag: String) = compose.onNodeWithTag(tag).fetchSemanticsNode().config[SemanticsProperties.EditableText].text
-    private fun rows() = runBlocking { dao.allIds().map { dao.get(it)!! } }
+    private fun rows() = runBlocking { dao.allIds().mapNotNull { dao.get(it) } }
 
     /** Opens the window for writing from the list. */
     private fun write() {
@@ -105,6 +105,43 @@ class ComposeScreenTest {
         await(R.string.send_without_subject)
         tap(R.string.cancel)
         assertEquals(OutgoingState.DRAFT, rows().single().state)
+    }
+
+    @Test
+    fun aForgottenAttachmentIsAskedForOnce() {
+        app.addAccount(A)
+        runBlocking { app.settings.setUndoSeconds(0) }
+        write()
+        to().performTextInput("anna@example.org,")
+        compose.onNodeWithTag("text").performTextInput("The list is attached.")
+        tapIcon(R.string.send)
+        await(R.string.send_without_subject)
+        tap(R.string.send)
+        await(R.string.attachment_forgotten)
+        tap(R.string.back)
+        compose.waitUntilDoesNotExist(hasText(app.text(R.string.attachment_forgotten)), 5_000)
+        assertEquals(OutgoingState.DRAFT, rows().single().state)
+        compose.onNodeWithTag("subject").performTextInput("List")
+        tapIcon(R.string.send)
+        await(R.string.attachment_forgotten)
+        tap(R.string.send_anyway)
+        compose.waitUntil(15_000) { app.sender.accepted.isNotEmpty() && rows().isEmpty() }
+        assertEquals("The list is attached.", app.sender.accepted.single().text)
+    }
+
+    @Test
+    fun withAFileNobodyIsAsked() {
+        app.addAccount(A)
+        runBlocking { app.settings.setUndoSeconds(0) }
+        write()
+        to().performTextInput("anna@example.org,")
+        compose.onNodeWithTag("subject").performTextInput("List")
+        compose.onNodeWithTag("text").performTextInput("The list is attached.")
+        val id = rows().single().id
+        runBlocking { app.graph.draftMaker.attach(id, "a.txt", "text/plain") { "x".byteInputStream() } }
+        await("a.txt")
+        tapIcon(R.string.send)
+        compose.waitUntil(15_000) { app.sender.accepted.isNotEmpty() }
     }
 
     @Test

@@ -33,6 +33,7 @@ import eu.clearmail.app.mail.toMailException
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -90,6 +91,7 @@ class SyncEngine(
     private val finishedFetches = ConcurrentHashMap<Long, Int>()
     private val folderListAt = ConcurrentHashMap<Long, Long>()
     private val storing = Mutex()
+    private val downloads = AtomicLong()
     private val links = ConversationLinks(db)
 
     /** For work that goes on when its screen closes. */
@@ -125,11 +127,11 @@ class SyncEngine(
         for (account in db.accounts().all()) launch { refreshInbox(account.id) }
     }
 
-    /** Without the accounts whose password was rejected, except now and then. */
-    suspend fun refreshInBackground() = coroutineScope {
-        for (account in db.accounts().all()) {
-            if (dueInBackground(account.problem, account.failures, account.triedAt, clock())) launch { refreshInbox(account.id) }
-        }
+    /** Without the accounts whose password was rejected, except now and then. False: no account could be fetched. */
+    suspend fun refreshInBackground(): Boolean {
+        val due = db.accounts().all().filter { dueInBackground(it.problem, it.failures, it.triedAt, clock()) }.map { it.id }.toSet()
+        coroutineScope { for (id in due) launch { refreshInbox(id) } }
+        return db.accounts().all().any { it.id in due && it.problem == null }
     }
 
     suspend fun refreshInbox(accountId: Long) {
@@ -173,9 +175,9 @@ class SyncEngine(
     }
 
     suspend fun loadOlder(folderId: Long) {
-        val folder = db.folders().get(folderId) ?: return
-        db.folders().setLimit(folderId, folder.messageLimit + FIRST_WINDOW)
-        refreshFolder(folderId)
+        val accountId = db.folders().get(folderId)?.accountId ?: return
+        exclusively(accountId) { fetch(accountId) { server -> syncFolder(server, folderId, more = FIRST_WINDOW) } }
+        fetched(accountId)
     }
 
     /** Null: the body is stored. The problem is not noted at the account. */
@@ -271,9 +273,12 @@ class SyncEngine(
         afterNewSignIn(accountId)
     }
 
-    /** With another host or user name it is another mailbox, so nothing of the old one may stay. */
-    suspend fun changeServers(accountId: Long, incoming: ServerConfig, outgoing: ServerConfig) {
-        withoutFetch(accountId) { storeServers(accountId, incoming, outgoing) }
+    /** With another host or user name it is another mailbox, so nothing of the old one may stay. [password] null: as before. */
+    suspend fun changeServers(accountId: Long, incoming: ServerConfig, outgoing: ServerConfig, password: String? = null) {
+        withoutFetch(accountId) {
+            if (password != null) credentials.put(accountId, password)
+            storeServers(accountId, incoming, outgoing)
+        }
         afterNewSignIn(accountId)
     }
 
@@ -466,12 +471,16 @@ class SyncEngine(
         false
     }
 
-    internal suspend fun syncFolder(server: MailServer, folderId: Long) {
+    /** [more]: so many more messages than before, from now on. */
+    internal suspend fun syncFolder(server: MailServer, folderId: Long, more: Int = 0) {
         val folder = db.folders().get(folderId) ?: return
-        val window = server.window(folder.serverId, folder.messageLimit)
+        val limit = folder.messageLimit + more
+        val window = server.window(folder.serverId, limit)
 
         lateinit var plan: SyncPlan
         deletingFiles {
+            // Not before the answer: without a connection, everything stays as it was.
+            if (more > 0) db.folders().setLimit(folderId, limit)
             // Read after the answer has come: the user may have changed flags meanwhile.
             val local = db.messages().flags(folderId).associateBy { it.uid }
             val pending = db.pending().inFolder(folderId).groupBy({ it.uid }, { it.flag }).mapValues { it.value.toSet() }
@@ -586,7 +595,8 @@ class SyncEngine(
 
     private suspend fun loadAttachment(server: MailServer, folder: FolderEntity, uid: Long, attachment: AttachmentEntity) {
         val target = files.attachment(attachment.messageId, attachment.id)
-        val temporary = File(target.path + ".tmp")
+        // One of its own: the same file may be on its way twice.
+        val temporary = File("${target.path}-${downloads.incrementAndGet()}.tmp")
         try {
             withContext(Dispatchers.IO) { target.parentFile?.mkdirs() }
             server.download(folder.serverId, uid, attachment.toInfo(), temporary, folder.uidValidity)

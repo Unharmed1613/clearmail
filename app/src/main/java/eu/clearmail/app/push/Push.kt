@@ -62,6 +62,9 @@ class Push(
     /** Only accounts with push, and only while [run] runs. */
     val states: StateFlow<Map<Long, PushState>> = current
 
+    private val runs = MutableStateFlow(false)
+    val running: StateFlow<Boolean> = runs
+
     /** Does not wait any longer where the last try failed. */
     fun retryNow() {
         retries.tryEmit(Unit)
@@ -69,6 +72,7 @@ class Push(
 
     /** Returns when no account uses push any more. */
     suspend fun run() = one.withLock {
+        runs.value = true
         try {
             coroutineScope {
                 val running = HashMap<Wanted, Job>()
@@ -83,6 +87,7 @@ class Push(
             }
         } finally {
             current.value = emptyMap()
+            runs.value = false
         }
     }
 

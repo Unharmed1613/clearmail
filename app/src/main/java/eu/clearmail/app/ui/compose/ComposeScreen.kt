@@ -102,6 +102,7 @@ fun ComposeScreen(graph: Graph, id: Long, snackbar: SnackbarHostState, onClosed:
             model.filesFailedShown()
         }
     }
+    val forwardTitle = stringResource(R.string.forward_title)
     val inserted = stringResource(R.string.suggestion_inserted)
     val incomplete = "$inserted ${stringResource(R.string.suggestion_cut)}"
     val undo = stringResource(R.string.undo)
@@ -140,7 +141,7 @@ fun ComposeScreen(graph: Graph, id: Long, snackbar: SnackbarHostState, onClosed:
                     noPicker = true
                 }
             }, enabled = model.ready) { Icon(painterResource(R.drawable.ic_attachment), stringResource(R.string.attach_file)) }
-            IconButton({ model.send() }, enabled = model.ready && !model.sending) {
+            IconButton({ model.send(forwardTitle) }, enabled = model.ready && !model.sending) {
                 Icon(painterResource(R.drawable.ic_send), stringResource(R.string.send))
             }
             DiscardMenu { model.discard(); onClosed(false) }
@@ -178,9 +179,21 @@ fun ComposeScreen(graph: Graph, id: Long, snackbar: SnackbarHostState, onClosed:
             onDismissRequest = { model.askingForSubject = false },
             text = { Text(stringResource(R.string.send_without_subject)) },
             confirmButton = {
-                TextButton({ model.askingForSubject = false; model.send(withoutSubject = true) }) { Text(stringResource(R.string.send)) }
+                TextButton({ model.askingForSubject = false; model.send(forwardTitle, withoutSubject = true) }) { Text(stringResource(R.string.send)) }
             },
             dismissButton = { TextButton({ model.askingForSubject = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+    if (model.askingForAttachment) {
+        AlertDialog(
+            onDismissRequest = { model.askingForAttachment = false },
+            text = { Text(stringResource(R.string.attachment_forgotten)) },
+            confirmButton = {
+                TextButton({ model.askingForAttachment = false; model.send(forwardTitle, withoutSubject = true, withoutAttachment = true) }) {
+                    Text(stringResource(R.string.send_anyway))
+                }
+            },
+            dismissButton = { TextButton({ model.askingForAttachment = false }) { Text(stringResource(R.string.back)) } },
         )
     }
 }

@@ -57,14 +57,18 @@ class NoticeReceiver : BroadcastReceiver() {
 
 /** First on the phone, so that nothing is lost when Android ends the app right after it. Scheduled work tells the server. */
 suspend fun Graph.act(context: Context, action: NoticeAction, id: Long) {
-    when (action) {
+    // It stays where the account has no such folder. Then its notification has to stay, too.
+    val left = when (action) {
         NoticeAction.ARCHIVE -> moves.move(setOf(id), MoveKind.ARCHIVE, offerUndo = false)
         NoticeAction.DELETE -> moves.move(setOf(id), MoveKind.TRASH, offerUndo = false)
-        NoticeAction.SEEN -> engine.setFlag(setOf(id), MessageFlag.SEEN, true)
-        NoticeAction.DISMISS -> Unit
-        NoticeAction.DISMISS_ACCOUNT -> db.announcements().accountDone(id)
+        else -> emptySet()
     }
-    if (action != NoticeAction.DISMISS_ACCOUNT) db.announcements().setDone(listOf(id))
+    when (action) {
+        NoticeAction.SEEN -> engine.setFlag(setOf(id), MessageFlag.SEEN, true)
+        NoticeAction.DISMISS_ACCOUNT -> db.announcements().accountDone(id)
+        else -> Unit
+    }
+    if (action != NoticeAction.DISMISS_ACCOUNT && id !in left) db.announcements().setDone(listOf(id))
     announcer.update()
     if (action in setOf(NoticeAction.ARCHIVE, NoticeAction.DELETE, NoticeAction.SEEN)) scheduleChanges(context)
 }

@@ -21,6 +21,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -64,6 +65,19 @@ class FetchWorkerTest {
         app.servers.of(B).inbox += FakeMessage(2, "in b")
         work()
         assertEquals(listOf("in b"), inbox())
+    }
+
+    @Test
+    fun theTimeStaysWhenNoAccountCouldBeFetched() = test {
+        app.addAccount(A)
+        app.addAccount(B)
+        app.settings.setBackgroundFetchAt(5)
+        for (name in listOf(A, B)) app.servers.of(name).failWith(MailProblem.NO_CONNECTION)
+        work()
+        assertEquals(5L, app.settings.backgroundFetchAt.first())
+        app.servers.of(B).failWith(null)
+        work()
+        assertTrue(app.settings.backgroundFetchAt.first()!! > 5)
     }
 
     @Test

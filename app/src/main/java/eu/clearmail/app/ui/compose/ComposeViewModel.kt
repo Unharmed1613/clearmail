@@ -23,6 +23,7 @@ import eu.clearmail.app.ai.promptFor
 import eu.clearmail.app.compose.Recipients
 import eu.clearmail.app.compose.Suggestion
 import eu.clearmail.app.compose.Suggestions
+import eu.clearmail.app.compose.announcesAttachment
 import eu.clearmail.app.compose.attachFiles
 import eu.clearmail.app.compose.plainText
 import eu.clearmail.app.data.IdentityEntity
@@ -83,8 +84,12 @@ class ComposeViewModel(private val graph: Graph, val id: Long) : ViewModel() {
     var error by mutableStateOf<ComposeError?>(null)
         private set
     var askingForSubject by mutableStateOf(false)
+    var askingForAttachment by mutableStateOf(false)
     var sender by mutableStateOf<IdentityEntity?>(null)
         private set
+
+    /** As it stands in the text, if the user has left it there. */
+    private var signature = ""
     var suggestions by mutableStateOf<List<Suggestion>>(emptyList())
         private set
 
@@ -199,10 +204,15 @@ class ComposeViewModel(private val graph: Graph, val id: Long) : ViewModel() {
         }
         text.undoState.clearHistory()
         subject.undoState.clearHistory()
-        sender = graph.db.senderOf(row)
+        readSender(row)
         source = row.sourceId.takeIf { row.kind == OutgoingKind.REPLY && it != null && original(it) != null }
         stored = content()
         ready = true
+    }
+
+    private suspend fun readSender(row: OutgoingEntity) {
+        sender = graph.db.senderOf(row)
+        signature = graph.db.accounts().get(row.accountId)?.signature.orEmpty().trimEnd()
     }
 
     fun recipients(kind: RecipientKind) = people[kind] ?: Recipients()
@@ -261,7 +271,7 @@ class ComposeViewModel(private val graph: Graph, val id: Long) : ViewModel() {
                 // Whoever goes on writing in this moment keeps the text and the old signature.
                 if (text.text.toString() == before && row.text != before) replaceChanged(before, row.text)
                 stored = stored?.copy(text = row.text)
-                sender = graph.db.senderOf(row)
+                readSender(row)
             }
         }
     }
@@ -384,7 +394,6 @@ class ComposeViewModel(private val graph: Graph, val id: Long) : ViewModel() {
         val server = graph.aiSettings.server() ?: return AiAnswer.Failed(AiProblem.KEY)
         if (server.provider != choice.provider || server.baseUrl != choice.baseUrl) return null
         if (!choice.agreed) graph.aiSettings.agree()
-        val signature = sender?.let { graph.db.accounts().get(it.accountId) }?.signature.orEmpty().trimEnd()
         val signed = signature.isNotEmpty() && "-- \n$signature" in text.text
         return graph.ai.write(server, choice.model, promptFor(notes.text.toString(), original, sender?.name.orEmpty(), signed))
     }
@@ -427,7 +436,8 @@ class ComposeViewModel(private val graph: Graph, val id: Long) : ViewModel() {
         }
     }
 
-    fun send(withoutSubject: Boolean = false) {
+    /** [forwardTitle]: R.string.forward_title. */
+    fun send(forwardTitle: String, withoutSubject: Boolean = false, withoutAttachment: Boolean = false) {
         if (!ready || sending || finished) return
         for (kind in RecipientKind.entries) finish(kind)
         val lines = RecipientKind.entries.map(::recipients)
@@ -441,6 +451,10 @@ class ComposeViewModel(private val graph: Graph, val id: Long) : ViewModel() {
         if (error != null) return
         if (subject.text.isBlank() && !withoutSubject) {
             askingForSubject = true
+            return
+        }
+        if (!withoutAttachment && files.value.isEmpty() && announcesAttachment(subject.text.toString(), text.text.toString(), signature, forwardTitle)) {
+            askingForAttachment = true
             return
         }
         cancelSuggestion()

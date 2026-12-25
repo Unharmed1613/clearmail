@@ -149,6 +149,25 @@ class SettingsScreenTest {
     }
 
     @Test
+    fun serversAndPasswordCanChangeTogether() {
+        val a = app.addAccount(A)
+        app.check = AccountCheck { incoming, _, password ->
+            CheckResult(MailProblem.SIGN_IN.takeIf { incoming.host != "new.example.org" || password != "new secret" }, false, null)
+        }
+        app.launch()
+        openAccount(A)
+        click(R.string.change_servers)
+        compose.onNodeWithTag("incoming-host").performTextReplacement("new.example.org")
+        click(R.string.save)
+        await(app.text(R.string.problem_sign_in))
+        assertEquals("mail.example.org", account(a)!!.incoming.host)
+        compose.onNodeWithTag("password").performTextInput("new secret")
+        click(R.string.save)
+        compose.waitUntil(5_000) { account(a)!!.incoming.host == "new.example.org" }
+        assertEquals("new secret", app.credentials.passwords[a])
+    }
+
+    @Test
     fun theSwitchForSeparateInboxesStays() {
         app.addAccount(A)
         app.launch().use {

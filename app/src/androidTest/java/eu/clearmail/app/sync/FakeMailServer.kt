@@ -157,11 +157,13 @@ private class FakeMailServer(private val mailbox: FakeMailbox) : MailServer {
     }
 
     override suspend fun download(folder: String, uid: Long, attachment: AttachmentInfo, target: File, uidValidity: Long?) {
-        target.writeText("half")
-        request("download $folder $uid ${attachment.section}")
-        check(uidValidity)
-        val content = message(folder, uid).content[attachment.section]
-        if (content != null) target.writeBytes(content) else target.writeText("content of ${attachment.section}")
+        target.outputStream().use {
+            it.write("half".toByteArray())
+            request("download $folder $uid ${attachment.section}")
+            check(uidValidity)
+            it.channel.truncate(0)
+            it.write(message(folder, uid).content[attachment.section] ?: "content of ${attachment.section}".toByteArray())
+        }
     }
 
     override suspend fun append(folder: String, mail: OutgoingMail, draft: Boolean): Long? {

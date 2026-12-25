@@ -5,9 +5,12 @@ import android.app.NotificationManager
 import android.content.pm.ServiceInfo
 import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import eu.clearmail.app.keepPushing
 import eu.clearmail.app.ui.TestApp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -65,6 +68,52 @@ class PushServiceTest {
             until { box.waiting.get() == 1 }
             accounts.setPush(a, false)
             until { service() == null }
+        }
+    }
+
+    @Test
+    fun turnedOffAndOnAgainItGoesOnWaiting() = runBlocking(Dispatchers.Default) {
+        app.use()
+        withTimeout(40_000) {
+            val a = app.addAccount(A)
+            app.engine.refreshInboxes()
+            app.launch()
+            accounts.setPush(a, true)
+            assertTrue(startPush(app.context))
+            until { box.waiting.get() == 1 }
+            repeat(25) {
+                accounts.setPush(a, false)
+                delay(it % 5L)
+                accounts.setPush(a, true)
+                assertTrue(startPush(app.context))
+            }
+            delay(1_500)
+            assertEquals(1, box.waiting.get())
+            assertTrue(service()!!.foreground)
+            accounts.setPush(a, false)
+            until { service() == null }
+        }
+    }
+
+    /** The two watch the accounts on their own, so one may miss what the other has seen. */
+    @Test
+    fun whenItEndsAlthoughAnAccountWantsItItBeginsAgain() = runBlocking(Dispatchers.Default) {
+        withTimeout(20_000) {
+            val keeping = app.graph.scope.launch { app.graph.keepPushing() }
+            val a = app.addAccount(A)
+            app.engine.refreshInboxes()
+            accounts.setPush(a, true)
+            until { app.pushStarts.get() == 1 }
+            val push = app.graph.scope.launch { app.graph.push.run() }
+            until { box.waiting.get() == 1 }
+            app.engine.refreshInboxes()
+            assertEquals(1, app.pushStarts.get())
+            push.cancelAndJoin()
+            until { app.pushStarts.get() == 2 }
+            accounts.setPush(a, false)
+            delay(300)
+            assertEquals(2, app.pushStarts.get())
+            keeping.cancelAndJoin()
         }
     }
 }

@@ -5,17 +5,21 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.ViewModel
 import eu.clearmail.app.ui.ClearMailScreens
 import kotlinx.coroutines.launch
 import eu.clearmail.app.ui.theme.ClearMailTheme
 
 class MainActivity : ComponentActivity() {
+    private val presence by viewModels<Presence>()
+
     /** What another app has handed over and no screen has taken yet. */
     private var shared by mutableStateOf<Intent?>(null)
 
@@ -33,7 +37,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         val graph = (application as App).graph
-        graph.inFront.value = true
+        presence.show(graph)
         // Android may have ended it, and now it certainly allows it again.
         graph.scope.launch { graph.startPush() }
     }
@@ -42,13 +46,30 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         if (isChangingConfigurations) return
-        val graph = (application as App).graph
-        graph.inFront.value = false
-        graph.engine.sendNow()
+        presence.hide()
+        (application as App).graph.engine.sendNow()
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         shared = intent
     }
+}
+
+/** Outlives turning the phone, so that a window counts once and never seems to be gone in between. */
+class Presence : ViewModel() {
+    private var graph: Graph? = null
+
+    fun show(graph: Graph) {
+        if (this.graph != null) return
+        this.graph = graph
+        graph.windowVisible(true)
+    }
+
+    fun hide() {
+        graph?.windowVisible(false)
+        graph = null
+    }
+
+    override fun onCleared() = hide()
 }

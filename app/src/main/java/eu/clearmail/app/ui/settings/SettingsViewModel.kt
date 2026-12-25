@@ -145,11 +145,12 @@ class AccountViewModel(private val graph: Graph, private val accountId: Long) : 
         val incoming = state.incoming.toConfig()
         val outgoing = state.outgoing.toConfig()
         viewModelScope.launch {
-            val stored = graph.credentials.get(accountId)
-            if (stored == null) {
+            val typed = password.text.withoutLineBreaks().ifEmpty { null }
+            val secret = typed ?: graph.credentials.get(accountId)
+            if (secret == null) {
                 current.value = state.copy(error = AccountError.PasswordMissing)
             } else {
-                check(state, incoming, outgoing, stored) { graph.engine.changeServers(accountId, incoming, outgoing) }
+                check(state, incoming, outgoing, secret) { graph.engine.changeServers(accountId, incoming, outgoing, typed) }
             }
         }
     }

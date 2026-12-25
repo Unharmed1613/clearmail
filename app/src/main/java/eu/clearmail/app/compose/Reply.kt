@@ -58,6 +58,9 @@ fun replySubject(subject: String?): String = marked(subject, "Re: ", replyMark)
 
 fun forwardSubject(subject: String?): String = marked(subject, "Fwd: ", forwardMark)
 
+/** A reply or a forwarded message: its subject comes from someone else. */
+fun isAnswer(subject: String) = subject.trim().let { replyMark.containsMatchIn(it) || forwardMark.containsMatchIn(it) }
+
 private fun marked(subject: String?, mark: String, known: Regex): String {
     val clean = subject.orEmpty().onOneLine()
     return if (known.containsMatchIn(clean)) clean else mark + clean

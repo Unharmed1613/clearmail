@@ -54,7 +54,9 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -84,8 +86,18 @@ class Graph(
 ) {
     val online: Flow<Boolean> = network.map { it != null }.distinctUntilChanged()
 
-    /** The user is looking at the app. */
-    val inFront = MutableStateFlow(false)
+    private var windows = 0
+    private val front = MutableStateFlow(false)
+
+    /** The user is looking at the app, in one window or more. */
+    val inFront: StateFlow<Boolean> = front
+
+    /** On the main thread, as often with false as with true. */
+    fun windowVisible(visible: Boolean) {
+        windows += if (visible) 1 else -1
+        front.value = windows > 0
+    }
+
     val announcer = Announcer(db, board, inFront)
 
     /** For work that goes on when its screen closes. */
@@ -106,8 +118,7 @@ class Graph(
 
     /** What Android starts about every 15 minutes. */
     suspend fun fetchInBackground() {
-        engine.refreshInBackground()
-        settings.setBackgroundFetchAt(System.currentTimeMillis())
+        if (engine.refreshInBackground()) settings.setBackgroundFetchAt(System.currentTimeMillis())
         // Before the work ends, because then Android may stop the app at any time.
         announcer.update()
         startPush()
@@ -160,11 +171,17 @@ private fun Graph.startBackground(app: Context) {
     scope.launch { engine.tidyUp() }
     scope.launch { keepFetching(app, db) }
     scope.launch { announcer.run() }
-    // Also when push is turned on. It ends by itself when no account uses it any more.
-    scope.launch {
-        db.accounts().observeAll().map { accounts -> accounts.filter { it.push && !it.pushRefused }.map { it.id } }.distinctUntilChanged()
-            .collect { if (it.isNotEmpty()) startPush() }
-    }
+    scope.launch { keepPushing() }
+}
+
+/**
+ * Also when push is turned on. It ends by itself when no account uses it any more. When it has ended and an account
+ * wants it, it was turned off and on faster than this could see. Never returns.
+ */
+suspend fun Graph.keepPushing() {
+    val wanted = db.accounts().observeAll().map { accounts -> accounts.filter { it.push && !it.pushRefused }.map { it.id } }
+    combine(wanted, push.running) { accounts, running -> accounts to running }.distinctUntilChanged()
+        .collect { (accounts, running) -> if (accounts.isNotEmpty() && !running) startPush() }
 }
 
 private fun network(manager: ConnectivityManager): Flow<Long?> = callbackFlow {

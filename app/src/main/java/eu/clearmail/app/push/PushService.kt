@@ -24,7 +24,7 @@ private const val WAITING = 2
 class PushService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var work: Job? = null
-    private var lastStart = 0
+    @Volatile private var lastStart = 0
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -47,12 +47,11 @@ class PushService : Service() {
     private fun begin() {
         val push = (application as App).graph.push
         work = scope.launch {
-            push.run()
-            launch(Dispatchers.Main) {
-                // Turned on again in this very moment: then a start has come that does not end with this one.
-                work = null
-                if (!stopSelfResult(lastStart)) begin()
-            }
+            // Turned on again in this very moment: then a start has come that does not end with this one.
+            do {
+                val start = lastStart
+                push.run()
+            } while (!stopSelfResult(start))
         }
     }
 

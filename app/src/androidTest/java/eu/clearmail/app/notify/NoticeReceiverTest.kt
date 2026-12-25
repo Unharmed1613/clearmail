@@ -104,6 +104,19 @@ class NoticeReceiverTest {
     }
 
     @Test
+    fun withoutAnArchiveTheNotificationStays() {
+        box.createsFolders = false
+        test(1) {
+            for (action in listOf(NoticeAction.ARCHIVE, NoticeAction.DELETE)) press(action, id(1))
+            delay(1_000)
+            assertEquals(listOf("Subject 1"), board())
+            assertEquals(1, shown().size)
+            press(NoticeAction.DISMISS, id(1))
+            until { board().isEmpty() }
+        }
+    }
+
+    @Test
     fun allOfAnAccountAreDismissedTogether() = test(3) {
         press(NoticeAction.DISMISS_ACCOUNT, account)
         until { board().isEmpty() }

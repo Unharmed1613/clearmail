@@ -16,9 +16,14 @@ import eu.clearmail.app.mail.MessageFlag
 import eu.clearmail.app.mail.Security
 import eu.clearmail.app.mail.ServerConfig
 import java.io.File
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -488,6 +493,47 @@ class SyncEngineTest {
         assertNull(engine.loadAttachment(attachment))
         assertEquals("content of 2", files.attachment(id, attachment).readText())
         assertTrue(db.messages().attachment(attachment)!!.loaded)
+    }
+
+    @Test
+    fun anAttachmentLoadedTwiceAtOnceIsWholeBothTimes() = test {
+        val a = add(A)
+        servers.of(A).inbox += FakeMessage(1, attachments = listOf(PDF))
+        engine.refreshInboxes()
+        val id = shared().single().id
+        val attachment = db.messages().attachments(id).single().id
+        val gates = List(2) { CompletableDeferred<Unit>() }
+        val begun = AtomicInteger()
+        servers.of(A).before = { if (it.startsWith("download")) gates[begun.getAndIncrement()].await() }
+        coroutineScope {
+            val loads = List(2) { async { engine.loadAttachment(attachment) } }
+            while (begun.get() < 2) delay(10)
+            for (gate in gates) {
+                gate.complete(Unit)
+                delay(200)
+                assertEquals("content of 2", files.attachment(id, attachment).readText())
+            }
+            assertEquals(listOf(null, null), loads.awaitAll())
+        }
+        assertEquals(2, filesOnDisk())
+    }
+
+    @Test
+    fun withoutAConnectionOlderMessagesAreNotAskedForLater() = test {
+        val a = add(A)
+        servers.of(A).inbox += (1L..450L).map { FakeMessage(it, size = 1_000_000) }
+        engine.refreshInboxes()
+        val limit = inbox(a).messageLimit
+        for (start in listOf("", "window")) {
+            servers.of(A).before = { if (it.startsWith(start)) throw MailException(MailProblem.NO_CONNECTION) }
+            engine.loadOlder(inbox(a).id)
+            assertEquals(limit, inbox(a).messageLimit)
+        }
+        servers.of(A).before = {}
+        engine.refreshInboxes()
+        assertEquals(200, shared().size)
+        engine.loadOlder(inbox(a).id)
+        assertEquals(400, shared().size)
     }
 
     @Test

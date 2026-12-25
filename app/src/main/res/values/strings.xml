@@ -213,6 +213,8 @@
     <string name="send">Send</string>
     <string name="no_recipient">Enter a recipient.</string>
     <string name="send_without_subject">Send without a subject?</string>
+    <string name="attachment_forgotten">Forgot the attachment?</string>
+    <string name="send_anyway">Send anyway</string>
     <string name="discard_draft">Discard draft</string>
     <string name="discard_question">Discard this draft? It is deleted on the server as well.</string>
     <string name="discard">Discard</string>
@@ -273,6 +275,7 @@
     <string name="about">About clearmail</string>
     <string name="change_servers">Change servers</string>
     <string name="new_password">New password</string>
+    <string name="new_password_if">New password, if it has changed</string>
     <string name="password_missing">Enter the password under “Change password” first.</string>
     <string name="remove_account">Remove account</string>
     <string name="remove_account_question">Remove %1$s from this phone? The messages on the server stay.</string>

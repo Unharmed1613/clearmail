@@ -54,7 +54,7 @@ class SuggestionTest {
     private fun awaitTag(tag: String) = compose.waitUntilAtLeastOneExists(hasTestTag(tag), 5_000)
     private fun tap(id: Int) = compose.onNodeWithText(app.text(id)).performClick()
     private fun written(tag: String) = compose.onNodeWithTag(tag).fetchSemanticsNode().config[SemanticsProperties.EditableText].text
-    private fun rows() = runBlocking { app.db.outgoing().run { allIds().map { get(it)!! } } }
+    private fun rows() = runBlocking { app.db.outgoing().run { allIds().mapNotNull { get(it) } } }
 
     private fun setUp(vararg tasks: AiTask = AiTask.entries.toTypedArray(), agreed: Boolean = true) = runBlocking {
         val settings = app.graph.aiSettings
