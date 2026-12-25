@@ -137,4 +137,20 @@ class FetchWorkerTest {
         manager.getWorkInfoByIdFlow(work.id).first { it!!.state == WorkInfo.State.SUCCEEDED }
         assertEquals(true, app.servers.of(A).inbox.single().flags.seen)
     }
+
+    @Test
+    fun withoutAConnectionARejectedPasswordStaysRejected() = test {
+        val a = app.addAccount(A)
+        val now = System.currentTimeMillis()
+        suspend fun note(problem: MailProblem?) = app.db.accounts().noteResult(a, problem, now)
+        repeat(2) { note(MailProblem.SIGN_IN) }
+        app.db.accounts().setProblemTold(a)
+        note(MailProblem.NO_CONNECTION)
+        note(MailProblem.SERVER)
+        val account = app.db.accounts().get(a)!!
+        assertEquals(listOf(MailProblem.SIGN_IN, 2, true), listOf(account.problem, account.failures, account.problemTold))
+        assertEquals(false, dueInBackground(account.problem, account.failures, account.triedAt, now + 1))
+        note(null)
+        assertNull(app.db.accounts().get(a)!!.problem)
+    }
 }

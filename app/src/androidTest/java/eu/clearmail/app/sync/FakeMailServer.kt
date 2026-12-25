@@ -77,12 +77,21 @@ class FakeMailbox {
 
     var canPush = true
 
+    /** Accepts to wait and breaks the connection right after that. */
+    var hangsUp = false
+
     /** So many connections are waiting for a change. */
     val waiting = AtomicInteger()
     val changes = MutableStateFlow(0)
 
     /** Whoever waits learns that something is different. */
     fun change() = changes.update { it + 1 }
+
+    /** The connections that wait break. */
+    fun breakWaiting() {
+        hangsUp = true
+        change()
+    }
 
     /** Runs when messages have been moved, before the phone learns of it. */
     var afterMove: suspend () -> Unit = {}
@@ -228,7 +237,9 @@ private class FakeMailServer(private val mailbox: FakeMailbox) : MailServer {
         mailbox.waiting.incrementAndGet()
         try {
             onWaiting()
+            if (mailbox.hangsUp) throw MailException(MailProblem.NO_CONNECTION)
             mailbox.changes.first { it != before }
+            if (mailbox.hangsUp) throw MailException(MailProblem.NO_CONNECTION)
         } finally {
             mailbox.waiting.decrementAndGet()
         }

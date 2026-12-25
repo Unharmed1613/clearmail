@@ -1,5 +1,6 @@
 package eu.clearmail.app.push
 
+import android.os.SystemClock
 import eu.clearmail.app.data.FolderKind
 import eu.clearmail.app.data.MailDb
 import eu.clearmail.app.mail.MailProblem
@@ -35,6 +36,9 @@ enum class PushState { CONNECTING, WAITING, NO_CONNECTION, SIGN_IN }
 private const val FIRST_PAUSE = 10_000L
 private const val LONGEST_PAUSE = 15 * 60 * 1000L
 
+/** A connection that has lasted this long works, even if it reported nothing. */
+private const val LASTING = 5 * 60 * 1000L
+
 /**
  * Keeps a connection for each account with push and fetches when its inbox changes.
  * [network]: another value means that old connections are dead; null: there is no network.
@@ -46,6 +50,7 @@ class Push(
     private val network: Flow<Long?>,
     private val host: PushHost,
     private val settleMillis: Long = 2_000,
+    private val clock: () -> Long = SystemClock::elapsedRealtime,
 ) {
     /** Whatever is different here needs a new connection. */
     private data class Wanted(val id: Long, val server: ServerConfig, val rejected: Boolean)
@@ -94,7 +99,25 @@ class Push(
         val changes = Channel<Unit>(Channel.CONFLATED)
         launch {
             // In the scope of the engine, so that a new network does not cut a fetch in two.
-            for (change in changes) engine.scope.launch { awake { engine.refreshAfterChange(id) } }.join()
+            var pause = FIRST_PAUSE
+            var again: AutoCloseable? = null
+            try {
+                for (change in changes) {
+                    again?.close()
+                    again = null
+                    engine.scope.launch { awake { engine.refreshAfterChange(id) } }.join()
+                    val problem = db.accounts().get(id)?.problem
+                    // The server reports a message only once. Without a connection, the next one brings a fetch anyway.
+                    if (problem != null && problem != MailProblem.SIGN_IN && current.value[id] == PushState.WAITING) {
+                        again = host.startTimer(pause) { changes.trySend(Unit) }
+                        pause = (pause * 2).coerceAtMost(LONGEST_PAUSE)
+                    } else {
+                        pause = FIRST_PAUSE
+                    }
+                }
+            } finally {
+                again?.close()
+            }
         }
         network.distinctUntilChanged().collectLatest { network ->
             if (network == null) show(id, PushState.NO_CONNECTION) else connect(id, changes)
@@ -106,19 +129,23 @@ class Push(
         while (true) {
             show(id, PushState.CONNECTING)
             var supported = true
+            var waitingSince: Long? = null
             val problem = awake { inbox(id) }?.let { inbox ->
                 engine.withConnection(id) { server ->
                     while (supported) {
                         val end = server.awaitChange(inbox, host) {
                             // Listen first and fetch then: what arrived before is never reported.
-                            changes.trySend(Unit)
-                            pause = FIRST_PAUSE
                             show(id, PushState.WAITING)
+                            waitingSince = waitingSince ?: clock()
+                            changes.trySend(Unit)
                         }
+                        // Not before: a server may accept to wait and then hang up at once, each time.
+                        pause = FIRST_PAUSE
                         if (end == WaitEnd.NOT_SUPPORTED) supported = false else awake { delay(settleMillis) }
                     }
                 }
             } ?: MailProblem.NO_CONNECTION.takeIf { supported }
+            if (waitingSince?.let { clock() - it >= LASTING } == true) pause = FIRST_PAUSE
             if (!supported) {
                 db.accounts().setPushRefused(id)
                 awaitCancellation()

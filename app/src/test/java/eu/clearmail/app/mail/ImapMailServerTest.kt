@@ -4,8 +4,11 @@ import com.icegreen.greenmail.store.FolderException
 import com.icegreen.greenmail.user.GreenMailUser
 import com.icegreen.greenmail.util.GreenMail
 import eu.clearmail.app.data.FolderKind
+import com.fsck.k9.mail.ssl.TrustedSocketFactory
 import java.io.File
+import java.net.Socket
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.system.measureTimeMillis
@@ -663,5 +666,37 @@ class ImapMailServerTest {
             assertEquals(MailProblem.SIGN_IN, fails { other.awaitChange(INBOX, host) { host.waited.incrementAndGet() } }.problem)
         }
         assertEquals(listOf(0, 0), listOf(host.waited.get(), host.awake.get()))
+    }
+
+    /** The mail core does not notice that it was cancelled and would listen until something arrives. */
+    @Test
+    fun theWaitingCanBeCancelledWhileItConnects() = runBlocking {
+        val host = TestHost()
+        val connecting = CountDownLatch(1)
+        val goOn = CountDownLatch(1)
+        val slow = object : TrustedSocketFactory {
+            private val sockets = TestServer.sockets()
+            override fun createSocket(socket: Socket?, host: String, port: Int, clientCertificateAlias: String?): Socket {
+                connecting.countDown()
+                goOn.await()
+                return sockets.createSocket(socket, host, port, clientCertificateAlias)
+            }
+        }
+        ImapMailServerFactory(slow, TestServer.parts, "test").open(greenMail.imapConfig(), PASSWORD).use { other ->
+            supervisorScope {
+                val end = async { other.awaitChange(INBOX, host) { host.waited.incrementAndGet() } }
+                until { connecting.count == 0L }
+                end.cancel()
+                delay(200)
+                goOn.countDown()
+                try {
+                    withTimeout(5_000) { end.join() }
+                } finally {
+                    other.close()
+                }
+            }
+            assertEquals(listOf(0, 0), listOf(host.waited.get(), host.awake.get()))
+            assertEquals(0, other.window(INBOX, 10).flags.size)
+        }
     }
 }

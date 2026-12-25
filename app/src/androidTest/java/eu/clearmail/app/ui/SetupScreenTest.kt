@@ -1,5 +1,6 @@
 package eu.clearmail.app.ui
 
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.Parcel
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -32,6 +33,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -280,5 +282,15 @@ class SetupScreenTest {
         enterPassword()
         passDelivery()
         assertEquals(listOf("Max Berg" to "max@gmx.net"), runBlocking { app.db.identities().ofAccount(accounts().single().id) }.map { it.name to it.address })
+    }
+
+    /** Only with the permission taken away beforehand; the question itself is a window of Android. */
+    @Test
+    fun whoWasAskedForNotificationsIsNotAskedAgain() {
+        assumeTrue(app.context.checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED)
+        runBlocking { app.settings.setNoticesAsked() }
+        addGmx()
+        passDelivery()
+        assertEquals(1, accounts().size)
     }
 }

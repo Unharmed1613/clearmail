@@ -33,12 +33,15 @@ interface AccountDao {
     @Query("SELECT COUNT(*) FROM accounts")
     fun count(): Flow<Int>
 
-    /** How a fetch or another sign-in went; null: well. Only the same problem in a row counts up. A rejected password is always told anew. */
+    /**
+     * How a fetch or another sign-in went; null: well. Only the same problem in a row counts up. A rejected password is always told anew,
+     * and it stays rejected until a sign-in works: no other problem says anything about it.
+     */
     @Query(
         """UPDATE accounts SET problem = :problem, triedAt = :at,
            failures = CASE WHEN :problem IS NULL THEN 0 WHEN problem = :problem THEN failures + 1 ELSE 1 END,
            problemTold = CASE WHEN :problem IS NULL OR (:problem = 'SIGN_IN' AND problem IS NOT 'SIGN_IN') THEN 0 ELSE problemTold END
-           WHERE id = :id""",
+           WHERE id = :id AND NOT (problem IS 'SIGN_IN' AND :problem IS NOT NULL AND :problem <> 'SIGN_IN')""",
     )
     suspend fun noteResult(id: Long, problem: MailProblem?, at: Long)
 
@@ -86,6 +89,10 @@ interface FolderDao {
 
     @Query("UPDATE folders SET uidValidity = :uidValidity WHERE id = :id")
     suspend fun setUidValidity(id: Long, uidValidity: Long?)
+
+    /** The next fetch then counts as the first one. */
+    @Query("UPDATE folders SET newestUid = NULL WHERE id = :id")
+    suspend fun forgetNewest(id: Long)
 
     @Query("UPDATE folders SET complete = :complete, fetchedAt = :at, newestUid = :newestUid WHERE id = :id")
     suspend fun setFetched(id: Long, complete: Boolean, at: Long, newestUid: Long)

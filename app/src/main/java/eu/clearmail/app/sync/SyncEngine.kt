@@ -485,6 +485,8 @@ class SyncEngine(
             }
             db.messages().setInStep(folderId, plan.lowest)
             if (window.uidValidity != null) db.folders().setUidValidity(folderId, window.uidValidity)
+            // The old uids mean nothing any more, also if this fetch breaks off below.
+            if (plan.reset) db.folders().forgetNewest(folderId)
             delete.map { it.id }
         }
 

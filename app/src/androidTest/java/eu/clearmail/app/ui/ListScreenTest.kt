@@ -3,6 +3,7 @@ package eu.clearmail.app.ui
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -44,7 +45,10 @@ class ListScreenTest {
     private fun awaitGone(text: String) = compose.waitUntilDoesNotExist(hasText(text, substring = true), 10_000)
     private fun awaitFetched() = compose.waitUntil(10_000) { app.engine.running.value.isEmpty() }
     private fun fetch() = runBlocking { app.engine.refreshInboxes() }
-    private fun openDrawer() = compose.onNodeWithTag("menu").performClick()
+    private fun openDrawer() {
+        compose.waitUntilAtLeastOneExists(hasTestTag("menu"), 10_000)
+        compose.onNodeWithTag("menu").performClick()
+    }
 
     @Test
     fun twoAccountsShareOneInbox() {

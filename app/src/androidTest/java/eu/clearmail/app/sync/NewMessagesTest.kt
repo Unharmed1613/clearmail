@@ -147,4 +147,22 @@ class NewMessagesTest {
         engine.tidyUp()
         assertEquals(0, entries())
     }
+
+    @Test
+    fun aRebuiltMailboxWhoseFirstFetchBreaksIsNotSilentForever() = test(0) {
+        for (uid in 501L..503) box.inbox += FakeMessage(uid)
+        engine.refreshInbox(account)
+        db.announcements().allDone()
+        box.uidValidity = 8
+        box.inbox.clear()
+        for (uid in 1L..3) box.inbox += FakeMessage(uid)
+        box.before = { if (it.startsWith("headers INBOX")) throw MailException(MailProblem.NO_CONNECTION) }
+        engine.refreshInbox(account)
+        box.failWith(null)
+        engine.refreshInbox(account)
+        assertEquals(emptyList<String>(), open())
+        box.inbox += FakeMessage(4)
+        engine.refreshInbox(account)
+        assertEquals(listOf("Subject 4"), open())
+    }
 }

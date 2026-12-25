@@ -1,6 +1,7 @@
 package eu.clearmail.app.push
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import eu.clearmail.app.mail.MailException
 import eu.clearmail.app.mail.MailProblem
 import eu.clearmail.app.mail.Security
 import eu.clearmail.app.mail.ServerConfig
@@ -33,7 +34,8 @@ class PushTest {
     private val box = mail.servers.of(A)
     private val network = MutableStateFlow<Long?>(1)
     private val host = FakePushHost()
-    private val push = Push(db, engine, network, host, settleMillis = 200)
+    @Volatile private var now = 0L
+    private val push = Push(db, engine, network, host, settleMillis = 200, clock = { now })
     private var account = 0L
     private lateinit var running: Job
 
@@ -149,7 +151,7 @@ class PushTest {
         host.timers.clear()
         fail(1)
         assertEquals(10_000L, host.timers.single().millis)
-        assertEquals(0, host.awake.get())
+        until { host.awake.get() == 0 } // a fetch may still be running
     }
 
     @Test
@@ -234,5 +236,51 @@ class PushTest {
         db.accounts().setPush(account, true)
         running = engine.scope.launch { push.run() }
         awaitState(PushState.WAITING)
+    }
+
+    @Test
+    fun aServerThatHangsUpAtOnceIsNotAskedAgainAndAgain() = test {
+        box.hangsUp = true
+        box.change()
+        repeat(4) { i ->
+            until { host.timers.size == i + 1 && host.timers.last().open }
+            if (i < 3) host.timeIsOver()
+        }
+        assertEquals(listOf(10L, 20L, 40L, 80L), host.timers.map { it.millis / 1000 })
+    }
+
+    @Test
+    fun afterALongWaitThePauseIsShortAgain() = test {
+        box.failWith(MailProblem.NO_CONNECTION)
+        box.change()
+        repeat(3) { i ->
+            until { host.timers.size == i + 1 && host.timers.last().open }
+            if (i < 2) host.timeIsOver()
+        }
+        box.failWith(null)
+        host.timeIsOver()
+        awaitQuiet()
+        now += 10 * 60 * 1000L
+        host.timers.clear()
+        box.breakWaiting()
+        until { host.timers.size == 1 }
+        assertEquals(10_000L, host.timers.single().millis)
+    }
+
+    @Test
+    fun aFetchThatFailsIsTriedAgainWhileTheServerIsStillHeard() = test {
+        box.before = { if (it.startsWith("window INBOX")) throw MailException(MailProblem.NO_CONNECTION) }
+        arrive(1)
+        until { host.timers.size == 1 }
+        host.timeIsOver()
+        until { host.timers.size == 2 }
+        assertEquals(listOf(10_000L, 20_000L), host.timers.map { it.millis })
+        assertEquals(1, box.waiting.get())
+        assertEquals(PushState.WAITING, push.states.value[account])
+        box.failWith(null)
+        host.timeIsOver()
+        until { open() == listOf("Subject 1") }
+        until { host.timers.none { it.open } }
+        assertEquals(2, host.timers.size)
     }
 }

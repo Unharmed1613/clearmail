@@ -34,6 +34,7 @@ import com.fsck.k9.mail.store.imap.ImapStoreConfig
 import com.fsck.k9.mail.store.imap.OpenMode
 import eu.clearmail.app.data.FolderKind
 import java.io.File
+import java.io.IOException
 import java.net.Socket
 import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
@@ -41,10 +42,12 @@ import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.math.max
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import net.thunderbird.core.common.mail.Flag
 
 fun ServerConfig.toServerSettings(type: String, password: String) = ServerSettings(
@@ -80,9 +83,21 @@ class ImapMailServerFactory(
 private class ImapMailServer(config: ServerConfig, password: String, sockets: TrustedSocketFactory, appVersion: String) : MailServer {
     private val openSockets = ConcurrentLinkedQueue<Socket>()
     private val rememberingSockets = object : TrustedSocketFactory {
-        override fun createSocket(socket: Socket?, host: String, port: Int, clientCertificateAlias: String?): Socket =
-            sockets.createSocket(socket, host, port, clientCertificateAlias).also(openSockets::add)
+        override fun createSocket(socket: Socket?, host: String, port: Int, clientCertificateAlias: String?): Socket {
+            if (cancelling) throw IOException("cancelled")
+            val new = sockets.createSocket(socket, host, port, clientCertificateAlias)
+            openSockets += new
+            // Cancelled in between: whoever closed the sockets may not have seen this one.
+            if (cancelling) {
+                new.close()
+                throw IOException("cancelled")
+            }
+            return new
+        }
     }
+
+    /** The mail core would go on with the next address of the server, or sign in and wait. */
+    @Volatile private var cancelling = false
     private val storeConfig = object : ImapStoreConfig {
         override val logLabel = "account"
         override fun isSubscribedFoldersOnly() = false
@@ -288,7 +303,7 @@ private class ImapMailServer(config: ServerConfig, password: String, sockets: Tr
             val socket = openSockets.poll() ?: return
             try {
                 socket.close()
-            } catch (_: java.io.IOException) {
+            } catch (_: IOException) {
                 // It is of no use any more either way.
             }
         }
@@ -318,7 +333,10 @@ private class ImapMailServer(config: ServerConfig, password: String, sockets: Tr
             try {
                 work.await()
             } catch (e: CancellationException) {
+                cancelling = true
                 closeSockets()
+                withContext(NonCancellable) { work.join() }
+                cancelling = false
                 throw e
             }
         }

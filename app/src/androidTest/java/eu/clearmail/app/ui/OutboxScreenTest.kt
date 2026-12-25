@@ -44,7 +44,10 @@ class OutboxScreenTest {
     private fun await(id: Int) = await(app.text(id))
     private fun awaitList() = compose.waitUntilAtLeastOneExists(hasContentDescription(app.text(R.string.write)), 10_000)
     private fun tap(text: String) = compose.onNodeWithText(text).performClick()
-    private fun openDrawer() = compose.onNodeWithTag("menu").performClick()
+    private fun openDrawer() {
+        compose.waitUntilAtLeastOneExists(hasTestTag("menu"), 10_000)
+        compose.onNodeWithTag("menu").performClick()
+    }
     private suspend fun row(account: Long, state: OutgoingState, problem: SendProblem? = null, subject: String = "$state $problem") = dao.insert(
         OutgoingEntity(
             accountId = account, state = state, problem = problem, subject = subject, toList = "Anna <anna@example.org>", text = "Text",
