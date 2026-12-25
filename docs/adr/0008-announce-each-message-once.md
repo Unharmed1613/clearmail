@@ -2,7 +2,7 @@
 
 A new message in an inbox is announced exactly once, no matter who fetched it: the open app, the regular fetch or push. What has been announced is kept in a table of its own, written in the same transaction as the message. The announcer only brings the notifications of Android in step with that table.
 
-A message counts as new if its uid is higher than the highest one of the last fetch that went through, it is unread, and it arrived within a day of that fetch. Its key is the `Message-ID`, or folder and uid if it has none.
+A message counts as new if its uid is higher than the highest one of the last fetch that went through, it is unread, and it is dated no earlier than a day before that fetch. Its key is the `Message-ID`, or UIDVALIDITY and uid if it has none.
 
 ## Considered Options
 
