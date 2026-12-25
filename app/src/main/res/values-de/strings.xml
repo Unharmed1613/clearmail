@@ -153,6 +153,7 @@
     <string name="hide_recipients">Weniger Empfänger zeigen</string>
     <string name="images_hidden">Bilder aus dem Internet sind ausgeblendet. Der Absender sieht sonst, dass du die Mail geöffnet hast.</string>
     <string name="load_images">Bilder laden</string>
+    <string name="load_images_always">Immer von diesem Absender</string>
     <string name="not_on_phone">Diese Mail ist noch nicht auf dem Handy.</string>
     <string name="no_text">Diese Mail hat keinen Text.</string>
     <string name="only_as_text">Diese Mail lässt sich nur als Text zeigen.</string>
@@ -266,6 +267,13 @@
     <string name="swipe">Wischen</string>
     <string name="swipe_right">Nach rechts wischen</string>
     <string name="swipe_left">Nach links wischen</string>
+    <string name="reading">Lesen</string>
+    <string name="images_always">Bilder immer zeigen</string>
+    <plurals name="senders_count">
+        <item quantity="one">%d Absender</item>
+        <item quantity="other">%d Absender</item>
+    </plurals>
+    <string name="no_image_senders">Noch kein Absender. Du fügst Absender in einer geöffneten Mail hinzu.</string>
     <string name="read_or_unread">Gelesen oder ungelesen</string>
     <string name="nothing">Nichts</string>
     <string name="undo_sending">Senden rückgängig</string>

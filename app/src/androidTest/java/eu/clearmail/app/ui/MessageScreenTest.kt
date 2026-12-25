@@ -16,6 +16,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.Lifecycle
@@ -23,6 +24,8 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import eu.clearmail.app.MainActivity
 import eu.clearmail.app.R
+import eu.clearmail.app.data.FolderKind
+import eu.clearmail.app.data.ImageSender
 import eu.clearmail.app.mail.AttachmentInfo
 import eu.clearmail.app.mail.MailProblem
 import eu.clearmail.app.mail.MessageFlag
@@ -129,8 +132,8 @@ class MessageScreenTest {
         }
     }
 
-    private fun remoteMail() = FakeMessage(
-        1, text = "x", html = """<html><head><link rel="prefetch" href="${knocks.url}/prefetch"><link rel="preconnect" href="${knocks.url}">
+    private fun remoteMail(uid: Long = 1, fromName: String? = "Anna Berg", fromAddress: String? = "anna@example.org") = FakeMessage(
+        uid, fromName = fromName, fromAddress = fromAddress, text = "x", html = """<html><head><link rel="prefetch" href="${knocks.url}/prefetch"><link rel="preconnect" href="${knocks.url}">
             <link rel="stylesheet" href="${knocks.url}/a.css"><style>@import url(${knocks.url}/b.css); p{background:url(${knocks.url}/c.png)}</style></head>
             <body background="${knocks.url}/d.png"><p>Hello</p><img src="${knocks.url}/e.png" srcset="${knocks.url}/f.png 2x" width="20" height="20">
             <video src="${knocks.url}/g.mp4" poster="${knocks.url}/h.png"></video><div style="background-image:url('${knocks.url}/i.png')">Text</div></body></html>""",
@@ -156,6 +159,63 @@ class MessageScreenTest {
         compose.onNodeWithContentDescription(app.text(R.string.back)).performClick()
         open()
         await(app.text(R.string.images_hidden))
+    }
+
+    private fun opensWithImages(scenario: ActivityScenario<MainActivity>, subject: String) {
+        knocks.count.set(0)
+        open(subject)
+        compose.waitUntil(45_000) { knocks.count.get() > 0 }
+        awaitShown(scenario)
+        compose.onAllNodesWithText(app.text(R.string.images_hidden)).assertCountEquals(0)
+        backToTheList()
+    }
+
+    private fun opensWithoutImages(scenario: ActivityScenario<MainActivity>, subject: String, canAllow: Boolean) {
+        knocks.count.set(0)
+        open(subject)
+        awaitShown(scenario)
+        await(app.text(R.string.images_hidden))
+        compose.onNodeWithText(app.text(R.string.load_images)).assertIsDisplayed()
+        compose.onAllNodesWithText(app.text(R.string.load_images_always)).assertCountEquals(if (canAllow) 1 else 0)
+        SystemClock.sleep(1_000)
+        assertEquals(0, knocks.count.get())
+    }
+
+    @Test
+    fun imagesOfAChosenSenderAppearAlways() {
+        app.addAccount(A)
+        app.servers.of(A).inbox += listOf(
+            remoteMail(1), remoteMail(2, fromAddress = "Anna@Example.org"), remoteMail(3, fromAddress = "anna@example.com"), remoteMail(4, fromAddress = null),
+        )
+        runBlocking { app.engine.refreshInboxes() }
+        val scenario = app.launch()
+        opensWithoutImages(scenario, "Subject 1", canAllow = true)
+        compose.onNodeWithText(app.text(R.string.load_images_always)).performClick()
+        compose.waitUntil(15_000) { knocks.count.get() > 0 }
+        backToTheList()
+        opensWithImages(scenario, "Subject 2")
+        opensWithoutImages(scenario, "Subject 3", canAllow = true) // the same name, but somebody else
+        backToTheList()
+        opensWithoutImages(scenario, "Subject 4", canAllow = false)
+    }
+
+    @Test
+    fun inSpamImagesStayHiddenAlsoOfAChosenSender() {
+        app.addAccount(A)
+        app.servers.of(A).kinds["Spam"] = FolderKind.SPAM
+        app.servers.of(A).folders["Spam"] = mutableListOf(remoteMail())
+        runBlocking {
+            app.engine.refreshInboxes()
+            app.engine.refreshFolder(app.db.folders().ofAccount(1).single { it.kind == FolderKind.SPAM }.id)
+            app.db.imageSenders().allow(ImageSender("anna@example.org"))
+        }
+        val scenario = app.launch()
+        await(app.text(R.string.no_messages))
+        compose.onNodeWithTag("menu").performClick()
+        compose.onNodeWithText(app.text(R.string.folder_spam)).performClick()
+        opensWithoutImages(scenario, "Subject 1", canAllow = false)
+        compose.onNodeWithText(app.text(R.string.load_images)).performClick()
+        compose.waitUntil(15_000) { knocks.count.get() > 0 }
     }
 
     @Test

@@ -10,6 +10,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -244,9 +245,12 @@ private fun Loaded(content: Content.Loaded, dark: Boolean, model: MessageModel, 
     }
 
     if (mail.hasRemoteContent && !content.remoteContent) {
-        Column(Modifier.fillMaxWidth().background(clearColors.soft).padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
+        Note {
             Text(stringResource(R.string.images_hidden), style = MaterialTheme.typography.bodyMedium)
-            TextButton(model::loadImages, Modifier.align(Alignment.End)) { Text(stringResource(R.string.load_images)) }
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                if (content.canLoadAlways) TextButton(model::loadImagesAlways) { Text(stringResource(R.string.load_images_always)) }
+                TextButton(model::loadImages) { Text(stringResource(R.string.load_images)) }
+            }
         }
     }
     if (mail.html.isEmpty()) {

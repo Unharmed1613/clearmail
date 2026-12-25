@@ -134,6 +134,7 @@ class MigrationTest {
             assertEquals(listOf("5|7|3|9"), rows("SELECT id, uidValidity, fetchedAt, newestUid FROM folders"))
             assertEquals(listOf("9|S|1|0"), rows("SELECT id, subject, bodyLoaded, bodyCut FROM messages"))
             assertEquals(listOf("k"), rows("SELECT messageKey FROM announcements"))
+            assertEquals(0, rows("SELECT address FROM image_senders").size)
         }
     }
 }

@@ -9,6 +9,8 @@ import eu.clearmail.app.compose.parseMailto
 import eu.clearmail.app.compose.plainText
 import eu.clearmail.app.compose.replyRecipients
 import eu.clearmail.app.data.AttachmentEntity
+import eu.clearmail.app.data.FolderKind
+import eu.clearmail.app.data.ImageSender
 import eu.clearmail.app.data.MessageEntity
 import eu.clearmail.app.data.StoredBody
 import eu.clearmail.app.mail.MailProblem
@@ -40,8 +42,10 @@ sealed interface Content {
     data object Loading : Content
     class Failed(val problem: MailProblem) : Content
 
-    /** [text]: when only that can be shown. */
-    class Loaded(val showing: Showing, val images: Map<String, EmbeddedImage>, val remoteContent: Boolean, val text: String) : Content
+    /** [text]: when only that can be shown. [canLoadAlways]: the images of this sender can be allowed for good. */
+    class Loaded(
+        val showing: Showing, val images: Map<String, EmbeddedImage>, val remoteContent: Boolean, val canLoadAlways: Boolean, val text: String,
+    ) : Content
 }
 
 data class MessageState(
@@ -130,6 +134,23 @@ class MessageModel(private val graph: Graph, val messageId: Long, private val sa
         scope.launch { render() }
     }
 
+    /** Also for all other messages of this sender, until the user removes them in the settings. */
+    fun loadImagesAlways() {
+        scope.launch {
+            val address = senderToAllow() ?: return@launch
+            graph.scope.launch { graph.db.imageSenders().allow(ImageSender(address)) }.join()
+            loadImages()
+        }
+    }
+
+    /** Null in spam: there the address in "From" is worth nothing. */
+    private suspend fun senderToAllow(): String? {
+        val message = graph.db.messages().get(messageId) ?: return null
+        val folder = graph.db.moves().places(listOf(messageId)).firstOrNull()?.shownFolderId ?: message.folderId
+        if (graph.db.folders().get(folder)?.kind == FolderKind.SPAM) return null
+        return message.fromAddress?.trim()?.ifEmpty { null }
+    }
+
     /** The HTML of a message that is shown as text because it is so long. For this message and only until it is closed. */
     fun showOriginal() {
         saved[ORIGINAL] = true
@@ -143,14 +164,15 @@ class MessageModel(private val graph: Graph, val messageId: Long, private val sa
 
     private suspend fun render() {
         val body = body ?: return
-        val remoteContent = saved[REMOTE_CONTENT] ?: false
+        val sender = senderToAllow()
+        val remoteContent = saved[REMOTE_CONTENT] ?: false || sender != null && graph.db.imageSenders().allowed(sender)
         val original = saved[ORIGINAL] ?: false
         val images = graph.db.messages().attachments(messageId)
             .filter { it.contentId != null && graph.files.attachment(messageId, it.id).exists() }
             .associate { it.contentId.orEmpty() to EmbeddedImage(graph.files.attachment(messageId, it.id), it.mimeType) }
         content.value = withContext(Dispatchers.Default) {
             val showing = if (failed) Showing.Plain(canTryOriginal = false) else showing(body, original) { renderer.render(body, remoteContent) }
-            Content.Loaded(showing, images, remoteContent, if (showing is Showing.Plain) body.plain() else "")
+            Content.Loaded(showing, images, remoteContent, sender != null, if (showing is Showing.Plain) body.plain() else "")
         }
     }
 

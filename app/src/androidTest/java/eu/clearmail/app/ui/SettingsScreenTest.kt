@@ -21,6 +21,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import eu.clearmail.app.BuildConfig
 import eu.clearmail.app.R
+import eu.clearmail.app.data.ImageSender
 import eu.clearmail.app.data.SwipeAction
 import eu.clearmail.app.mail.MailProblem
 import eu.clearmail.app.setup.AccountCheck
@@ -276,5 +277,22 @@ class SettingsScreenTest {
         await(app.text(R.string.problem_server))
         click(R.string.notifications)
         await(app.text(R.string.check_not_allowed))
+    }
+
+    @Test
+    fun aSenderWhoseImagesAlwaysAppearCanBeRemoved() {
+        app.addAccount(A)
+        runBlocking { for (address in listOf("news@example.org", "shop@example.org")) app.db.imageSenders().allow(ImageSender(address)) }
+        app.launch()
+        openSettings()
+        await(app.context.resources.getQuantityString(R.plurals.senders_count, 2, 2))
+        click(R.string.images_always)
+        await("news@example.org")
+        for (address in listOf("news@example.org", "shop@example.org")) {
+            compose.onNodeWithContentDescription(app.text(R.string.remove_item, address)).performClick()
+            compose.waitUntilDoesNotExist(hasText(address), 5_000)
+        }
+        await(app.text(R.string.no_image_senders))
+        assertTrue(runBlocking { app.db.imageSenders().observeAll().first() }.isEmpty())
     }
 }

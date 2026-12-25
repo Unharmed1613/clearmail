@@ -87,10 +87,11 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
     }
 }
 
-/** Stage 5: huge messages. */
+/** Stage 5: huge messages, and senders whose images are always shown. */
 val MIGRATION_4_5 = object : Migration(4, 5) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE `messages` ADD COLUMN `bodyCut` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("CREATE TABLE IF NOT EXISTS `image_senders` (`address` TEXT NOT NULL COLLATE NOCASE, PRIMARY KEY(`address`))")
     }
 }
 

@@ -32,6 +32,9 @@ class SettingsViewModel(private val graph: Graph) : ViewModel() {
         ::SettingsState,
     ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** So many senders whose images are always shown. */
+    val imageSenders: StateFlow<Int> = graph.db.imageSenders().observeAll().map { it.size }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
     fun setSeparateInboxes(on: Boolean) {
         viewModelScope.launch { graph.settings.setSeparateInboxes(on) }
     }

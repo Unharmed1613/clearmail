@@ -35,6 +35,7 @@ import eu.clearmail.app.ui.outbox.OutboxScreen
 import eu.clearmail.app.ui.search.SearchScreen
 import eu.clearmail.app.ui.settings.AccountScreen
 import eu.clearmail.app.ui.settings.IdentitiesScreen
+import eu.clearmail.app.ui.settings.ImageSendersScreen
 import eu.clearmail.app.ui.settings.InfoScreen
 import eu.clearmail.app.ui.settings.LicensesScreen
 import eu.clearmail.app.ui.settings.NotificationsScreen
@@ -53,6 +54,7 @@ private const val LICENSES = "licenses"
 private const val COMPOSE = "compose"
 private const val OUTBOX = "outbox"
 private const val SENDERS = "senders"
+private const val IMAGE_SENDERS = "imageSenders"
 private const val ID = "id"
 private const val FOLDER = "folder"
 private const val CONVERSATION_ROUTE = "$CONVERSATION/{$ID}?$FOLDER={$FOLDER}"
@@ -144,6 +146,7 @@ fun ClearMailScreens(graph: Graph, shared: Intent? = null, onSharedTaken: () -> 
                 onAccount = { nav.navigate("$ACCOUNT/$it") },
                 onAddAccount = { nav.navigate(SETUP) },
                 onNotifications = { nav.navigate(NOTIFICATIONS) },
+                onImageSenders = { nav.navigate(IMAGE_SENDERS) },
                 onAbout = { nav.navigate(INFO) },
             )
         }
@@ -158,6 +161,7 @@ fun ClearMailScreens(graph: Graph, shared: Intent? = null, onSharedTaken: () -> 
             IdentitiesScreen(graph, entry.arguments!!.getLong(ID), onBack = { nav.popBackStack("$SENDERS/{$ID}", inclusive = true) })
         }
         composable(NOTIFICATIONS) { NotificationsScreen(graph, onBack = { nav.popBackStack(NOTIFICATIONS, inclusive = true) }) }
+        composable(IMAGE_SENDERS) { ImageSendersScreen(graph, onBack = { nav.popBackStack(IMAGE_SENDERS, inclusive = true) }) }
         composable(INFO) { InfoScreen(onBack = { nav.popBackStack(SETTINGS, inclusive = false) }, onLicenses = { nav.navigate(LICENSES) }) }
         composable(LICENSES) { LicensesScreen(onBack = { nav.popBackStack(INFO, inclusive = false) }) }
     }

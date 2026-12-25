@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 5,
-    "identityHash": "b27e4612a664eb89961fc77b5135a3a9",
+    "identityHash": "883dfc85dda2c51b8eb9fc3d5a3df340",
     "entities": [
       {
         "tableName": "accounts",
@@ -1389,11 +1389,29 @@
             ]
           }
         ]
+      },
+      {
+        "tableName": "image_senders",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`address` TEXT NOT NULL COLLATE NOCASE, PRIMARY KEY(`address`))",
+        "fields": [
+          {
+            "fieldPath": "address",
+            "columnName": "address",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "address"
+          ]
+        }
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'b27e4612a664eb89961fc77b5135a3a9')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '883dfc85dda2c51b8eb9fc3d5a3df340')"
     ]
   }
 }

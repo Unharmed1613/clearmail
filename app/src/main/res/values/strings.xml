@@ -154,6 +154,7 @@
     <string name="hide_recipients">Show fewer recipients</string>
     <string name="images_hidden">Images from the internet are hidden. Otherwise the sender sees that you have opened the message.</string>
     <string name="load_images">Load images</string>
+    <string name="load_images_always">Always from this sender</string>
     <string name="not_on_phone">This message is not on the phone yet.</string>
     <string name="no_text">This message has no text.</string>
     <string name="only_as_text">This message can only be shown as text.</string>
@@ -267,6 +268,13 @@
     <string name="swipe">Swiping</string>
     <string name="swipe_right">Swipe right</string>
     <string name="swipe_left">Swipe left</string>
+    <string name="reading">Reading</string>
+    <string name="images_always">Always show images</string>
+    <plurals name="senders_count">
+        <item quantity="one">%d sender</item>
+        <item quantity="other">%d senders</item>
+    </plurals>
+    <string name="no_image_senders">No senders yet. You add senders in an open message.</string>
     <string name="read_or_unread">Read or unread</string>
     <string name="nothing">Nothing</string>
     <string name="undo_sending">Undo sending</string>

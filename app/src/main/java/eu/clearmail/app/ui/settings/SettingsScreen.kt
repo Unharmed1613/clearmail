@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -47,10 +48,14 @@ import eu.clearmail.app.ui.swipeName
 import eu.clearmail.app.ui.theme.clearColors
 
 @Composable
-fun SettingsScreen(graph: Graph, onBack: () -> Unit, onAccount: (Long) -> Unit, onAddAccount: () -> Unit, onNotifications: () -> Unit, onAbout: () -> Unit) {
+fun SettingsScreen(
+    graph: Graph, onBack: () -> Unit, onAccount: (Long) -> Unit, onAddAccount: () -> Unit, onNotifications: () -> Unit, onImageSenders: () -> Unit,
+    onAbout: () -> Unit,
+) {
     val model = viewModel { SettingsViewModel(graph) }
     val res = LocalResources.current
     val current by model.state.collectAsStateWithLifecycle()
+    val imageSenders by model.imageSenders.collectAsStateWithLifecycle()
     val notices = viewModel { NotificationsViewModel(graph) }
     val delivery by notices.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_START) { notices.lookAgain() }
@@ -87,6 +92,8 @@ fun SettingsScreen(graph: Graph, onBack: () -> Unit, onAccount: (Long) -> Unit, 
             fun swipe(action: SwipeAction) = swipeName(res, action)
             ChoiceRow(R.string.swipe_right, state.swipeRight, SwipeAction.entries, ::swipe, model::setSwipeRight)
             ChoiceRow(R.string.swipe_left, state.swipeLeft, SwipeAction.entries, ::swipe, model::setSwipeLeft)
+            SectionTitle(stringResource(R.string.reading))
+            SettingsRow(stringResource(R.string.images_always), pluralStringResource(R.plurals.senders_count, imageSenders, imageSenders), onClick = onImageSenders)
             SectionTitle(stringResource(R.string.write))
             fun seconds(choice: Int) = if (choice == 0) res.getString(R.string.off) else res.getQuantityString(R.plurals.seconds, choice, choice)
             ChoiceRow(R.string.undo_sending, state.undoSeconds, undoChoices, ::seconds, model::setUndoSeconds)
