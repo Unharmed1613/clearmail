@@ -69,7 +69,7 @@ A **Message** that only a **Search** on the server has brought to the phone. It 
 _Avoid_: old message, cached message
 
 **Remote content**:
-Images and other parts of a **Message** that would be loaded from the internet. clearmail loads them only on request.
+Images and other parts of a **Message** that would be loaded from the internet. clearmail loads them only on request, or always for a sender the user has chosen.
 _Avoid_: attachment, inline image
 
 **Clean link**:

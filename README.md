@@ -1,8 +1,8 @@
 # clearmail
 
-A plain email client for Android with several accounts. It talks only to the servers you enter. No ads, no tracking, no clearapps account, no server of our own in between.
+A plain email client for Android with several accounts. It talks only to the servers you enter: your mail servers and, if you want, your AI provider. No ads, no tracking, no clearapps account, no server of our own in between.
 
-**Status:** in development, nothing to install yet. The app can already read and write mail:
+**Status:** version 1.0 is built and about to be tested, nothing to install yet. What the app can do:
 
 - Several IMAP accounts with a password or app password, over TLS or STARTTLS only
 - One shared inbox or one per account, and all folders
@@ -15,15 +15,15 @@ A plain email client for Android with several accounts. It talks only to the ser
 - Search on the phone while you type, and on your mail servers when you ask for it
 - Write, reply and forward as plain text, also offline: an outbox sends each message once, even when the app is closed
 - Undo sending, drafts on the phone and the server, several sender addresses and a signature per account
-- Suggestions from earlier mail and, only if you allow it, from the phone's contacts
+- Move messages to any folder of the account
+- Images of a sender you choose can always load, and very large messages are shown shortened instead of failing
+- A question before sending when a message mentions an attachment but has none
+- Optional writing help from an AI provider of your choice, with your own API key
+- Recipients suggested from earlier mail and, only if you allow it, from the phone's contacts
 - Take text and files that other apps share
 - New messages every 15 minutes or so, or at once over IMAP IDLE for the accounts you choose, without Google's push service
 - Notifications per account with buttons to archive, delete and mark as read, and a screen that says whether fetching works
 - English and German
-
-Still planned for version 1.0:
-
-- Optional writing help from an AI provider of your choice, with your own API key
 
 ## Building
 
