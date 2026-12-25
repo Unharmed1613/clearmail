@@ -3,7 +3,7 @@ package eu.clearmail.app.ai
 import eu.clearmail.app.compose.shortened
 
 private const val MESSAGE_LENGTH = 20_000
-private const val NOTES_LENGTH = 4_000
+const val NOTES_LENGTH = 4_000
 private const val LINE_LENGTH = 200
 private const val ANSWER_LENGTH = 20_000
 

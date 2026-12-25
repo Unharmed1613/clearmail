@@ -32,7 +32,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -82,6 +84,8 @@ fun ComposeScreen(graph: Graph, id: Long, snackbar: SnackbarHostState, onClosed:
     val context = LocalContext.current
     val files by model.files.collectAsStateWithLifecycle()
     val attaching by model.attaching.collectAsStateWithLifecycle()
+    val aiTask by model.aiTask.collectAsStateWithLifecycle()
+    val ai by model.ai.collectAsStateWithLifecycle()
     fun close() {
         model.close()?.let(onClosed)
     }
@@ -97,6 +101,16 @@ fun ComposeScreen(graph: Graph, id: Long, snackbar: SnackbarHostState, onClosed:
             snackbar.showSnackbar(notAttached)
             model.filesFailedShown()
         }
+    }
+    val inserted = stringResource(R.string.suggestion_inserted)
+    val incomplete = "$inserted ${stringResource(R.string.suggestion_cut)}"
+    val undo = stringResource(R.string.undo)
+    val undoFailed = stringResource(R.string.undo_failed)
+    LaunchedEffect(model.suggested) {
+        val cut = model.suggested ?: return@LaunchedEffect
+        val result = snackbar.showSnackbar(if (cut) incomplete else inserted, undo, duration = SnackbarDuration.Long)
+        if (result == SnackbarResult.ActionPerformed && !model.undoSuggestion()) snackbar.showSnackbar(undoFailed)
+        model.suggestionReported()
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) {
         if (it.isNotEmpty()) model.attach(it, context.applicationContext.contentResolver, "${context.packageName}.files")
@@ -142,6 +156,7 @@ fun ComposeScreen(graph: Graph, id: Long, snackbar: SnackbarHostState, onClosed:
                 val body = remember { FocusRequester() }
                 RecipientLines(model, first)
                 SubjectLine(model.subject)
+                aiTask?.let { SuggestionLine(it, model::openSuggestion) }
                 // As high as the window at most and then scrolling in itself: long quotes would be higher than Compose can handle.
                 TextArea(model.text, Modifier.focusRequester(body).heightIn(min = 160.dp, max = maxOf(height, 160.dp)))
                 AttachmentList(files, attaching, model::loadFiles, model::removeFile)
@@ -152,6 +167,11 @@ fun ComposeScreen(graph: Graph, id: Long, snackbar: SnackbarHostState, onClosed:
                 }
             }
         }
+    }
+    if (model.askingForSuggestion) {
+        val task = aiTask
+        val choice = ai
+        if (task != null && choice != null) SuggestionSheet(model, task, choice)
     }
     if (model.askingForSubject) {
         AlertDialog(

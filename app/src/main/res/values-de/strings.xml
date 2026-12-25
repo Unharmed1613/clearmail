@@ -216,6 +216,17 @@
     <string name="discard_question">Diesen Entwurf verwerfen? Er wird auch auf dem Server gelöscht.</string>
     <string name="discard">Verwerfen</string>
     <string name="draft_saved">Entwurf gespeichert</string>
+    <string name="suggest_reply">Antwort vorschlagen</string>
+    <string name="suggest_text">Text vorschlagen</string>
+    <string name="notes">Stichworte</string>
+    <string name="notes_optional">Stichworte (freiwillig)</string>
+    <string name="suggestion_goes_reply">Geht an %1$s: deine Stichworte, dein Name und diese Mail mit Betreff, Name des Absenders und Text.</string>
+    <string name="suggestion_goes_text">Geht an %1$s: deine Stichworte und dein Name.</string>
+    <string name="get_suggestion">Vorschlag holen</string>
+    <string name="agree_and_get">Einverstanden und Vorschlag holen</string>
+    <string name="suggesting">Vorschlag wird geschrieben …</string>
+    <string name="suggestion_inserted">Vorschlag eingefügt. Bitte prüfen.</string>
+    <string name="suggestion_cut">Der Text ist unvollständig.</string>
     <string name="account_first">Richte zuerst ein Konto ein. Danach teilst du noch einmal.</string>
 
     <!-- Outbox -->

@@ -3,6 +3,7 @@ package eu.clearmail.app.ui.compose
 import android.content.ContentResolver
 import android.net.Uri
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.delete
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -12,18 +13,28 @@ import androidx.compose.ui.text.TextRange
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import eu.clearmail.app.Graph
+import eu.clearmail.app.ai.AiAnswer
+import eu.clearmail.app.ai.AiChoice
+import eu.clearmail.app.ai.AiProblem
+import eu.clearmail.app.ai.AiTask
+import eu.clearmail.app.ai.Original
+import eu.clearmail.app.ai.cleanAnswer
+import eu.clearmail.app.ai.promptFor
 import eu.clearmail.app.compose.Recipients
 import eu.clearmail.app.compose.Suggestion
 import eu.clearmail.app.compose.Suggestions
 import eu.clearmail.app.compose.attachFiles
+import eu.clearmail.app.compose.plainText
 import eu.clearmail.app.data.IdentityEntity
 import eu.clearmail.app.data.OutgoingAttachmentEntity
 import eu.clearmail.app.data.OutgoingEntity
 import eu.clearmail.app.data.OutgoingKind
 import eu.clearmail.app.data.OutgoingState
+import eu.clearmail.app.data.TEXT_LENGTH
 import eu.clearmail.app.mail.MailAddress
 import eu.clearmail.app.sync.SubmitError
 import eu.clearmail.app.sync.senderOf
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -37,6 +48,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 private const val SAVE_AFTER = 1_000L
 
@@ -106,6 +118,35 @@ class ComposeViewModel(private val graph: Graph, val id: Long) : ViewModel() {
     /** Files are on their way that may not even have a name yet. */
     val attaching: StateFlow<Boolean> = graph.draftMaker.attaching.map { id in it }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
+    /** What the user has set up; null: no AI. */
+    val ai: StateFlow<AiChoice?> = graph.aiSettings.choice.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** The message this answers, as long as its text is on the phone. */
+    private var source by mutableStateOf<Long?>(null)
+
+    /** Null: not offered. */
+    val aiTask: StateFlow<AiTask?> = combine(ai, snapshotFlow { source }) { choice, source ->
+        when {
+            choice == null -> null
+            source != null && AiTask.REPLY in choice.tasks -> AiTask.REPLY
+            AiTask.DRAFT in choice.tasks -> AiTask.DRAFT
+            else -> null
+        }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val notes = TextFieldState()
+    var askingForSuggestion by mutableStateOf(false)
+        private set
+    var suggesting by mutableStateOf(false)
+        private set
+    var aiProblem by mutableStateOf<AiProblem?>(null)
+        private set
+
+    /** A suggestion stands in the text that has not been reported yet. Its value: it is not complete. */
+    var suggested by mutableStateOf<Boolean?>(null)
+        private set
+    private var inserted: Inserted? = null
+    private var suggestion: Job? = null
+
     private val known = Suggestions(graph.db.suggestions(), graph.contacts)
     private var searching: Job? = null
     private val saving = Mutex()
@@ -159,6 +200,7 @@ class ComposeViewModel(private val graph: Graph, val id: Long) : ViewModel() {
         text.undoState.clearHistory()
         subject.undoState.clearHistory()
         sender = graph.db.senderOf(row)
+        source = row.sourceId.takeIf { row.kind == OutgoingKind.REPLY && it != null && original(it) != null }
         stored = content()
         ready = true
     }
@@ -256,6 +298,7 @@ class ComposeViewModel(private val graph: Graph, val id: Long) : ViewModel() {
     fun discard() = finish(discard = true)
 
     private fun finish(discard: Boolean) {
+        cancelSuggestion()
         if (finished) return
         finished = true
         graph.scope.launch {
@@ -282,6 +325,95 @@ class ComposeViewModel(private val graph: Graph, val id: Long) : ViewModel() {
         error = null
         written = true
         graph.scope.launch { graph.draftMaker.removeAttachment(file.attachment) }
+    }
+
+    fun openSuggestion() {
+        aiProblem = null
+        askingForSuggestion = true
+    }
+
+    fun closeSuggestion() {
+        cancelSuggestion()
+        askingForSuggestion = false
+    }
+
+    fun cancelSuggestion() {
+        suggestion?.cancel()
+        suggesting = false
+    }
+
+    private suspend fun original(messageId: Long): Original? {
+        val message = graph.db.messages().get(messageId) ?: return null
+        val body = withContext(Dispatchers.IO) { graph.files.read(messageId) } ?: return null
+        // Some programs write the address where the name belongs. It is not needed for an answer.
+        val name = message.fromName?.takeIf { '@' !in it }
+        return Original(message.subject.orEmpty(), name, withContext(Dispatchers.Default) { plainText(body) })
+    }
+
+    /** With this the user also agrees to what the sheet says about the provider. */
+    fun suggest() {
+        val task = aiTask.value ?: return
+        val choice = ai.value ?: return
+        if (!ready || suggesting || sending || finished) return
+        if (task == AiTask.DRAFT && notes.text.isBlank()) return
+        suggesting = true
+        aiProblem = null
+        suggestion = viewModelScope.launch {
+            val answer = ask(task, choice) ?: run {
+                suggesting = false
+                return@launch
+            }
+            when (answer) {
+                is AiAnswer.Failed -> aiProblem = answer.problem
+                is AiAnswer.Text -> insert(cleanAnswer(answer.text), answer.cut)
+            }
+            suggesting = false
+        }
+    }
+
+    /** Null: the sheet no longer says what would be sent, so nothing was. */
+    private suspend fun ask(task: AiTask, choice: AiChoice): AiAnswer? {
+        val original = if (task == AiTask.REPLY) {
+            source?.let { original(it) } ?: run {
+                source = null // the message was deleted meanwhile
+                return null
+            }
+        } else {
+            null
+        }
+        val server = graph.aiSettings.server() ?: return AiAnswer.Failed(AiProblem.KEY)
+        if (server.provider != choice.provider || server.baseUrl != choice.baseUrl) return null
+        if (!choice.agreed) graph.aiSettings.agree()
+        val signature = sender?.let { graph.db.accounts().get(it.accountId) }?.signature.orEmpty().trimEnd()
+        val signed = signature.isNotEmpty() && "-- \n$signature" in text.text
+        return graph.ai.write(server, choice.model, promptFor(notes.text.toString(), original, sender?.name.orEmpty(), signed))
+    }
+
+    /** What was typed meanwhile stays. */
+    private fun insert(suggestion: String, cut: Boolean) {
+        val room = TEXT_LENGTH - text.text.length - 3 // for the line breaks around it
+        if (suggestion.isEmpty() || room < suggestion.length) {
+            aiProblem = if (suggestion.isEmpty()) AiProblem.PROVIDER else AiProblem.TOO_LARGE
+            return
+        }
+        val (_, new) = withSuggestion(text.text.toString(), text.selection.end, suggestion)
+        text.edit { replace(new.at, new.at, new.text) }
+        inserted = new
+        suggested = cut
+        askingForSuggestion = false
+    }
+
+    fun suggestionReported() {
+        suggested = null
+    }
+
+    /** False: the user has changed the suggestion, so it stays. */
+    fun undoSuggestion(): Boolean {
+        val old = inserted ?: return false
+        if (withoutSuggestion(text.text.toString(), old) == null) return false
+        text.edit { delete(old.at, old.at + old.text.length) }
+        inserted = null
+        return true
     }
 
     fun loadFiles() {
@@ -311,6 +443,7 @@ class ComposeViewModel(private val graph: Graph, val id: Long) : ViewModel() {
             askingForSubject = true
             return
         }
+        cancelSuggestion()
         sending = true
         viewModelScope.launch {
             // Goes on when the screen closes.

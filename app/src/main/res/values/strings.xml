@@ -217,6 +217,17 @@
     <string name="discard_question">Discard this draft? It is deleted on the server as well.</string>
     <string name="discard">Discard</string>
     <string name="draft_saved">Draft saved</string>
+    <string name="suggest_reply">Suggest reply</string>
+    <string name="suggest_text">Suggest text</string>
+    <string name="notes">Notes</string>
+    <string name="notes_optional">Notes (optional)</string>
+    <string name="suggestion_goes_reply">Goes to %1$s: your notes, your name and this message with its subject, the name of the sender and the text.</string>
+    <string name="suggestion_goes_text">Goes to %1$s: your notes and your name.</string>
+    <string name="get_suggestion">Get suggestion</string>
+    <string name="agree_and_get">Agree and get suggestion</string>
+    <string name="suggesting">Writing a suggestion …</string>
+    <string name="suggestion_inserted">Suggestion inserted. Please check it.</string>
+    <string name="suggestion_cut">The text is incomplete.</string>
     <string name="account_first">Set up an account first. Then share once more.</string>
 
     <!-- Outbox -->
