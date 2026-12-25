@@ -155,6 +155,8 @@
     <string name="load_images">Bilder laden</string>
     <string name="not_on_phone">Diese Mail ist noch nicht auf dem Handy.</string>
     <string name="no_text">Diese Mail hat keinen Text.</string>
+    <string name="only_as_text">Diese Mail lässt sich nur als Text zeigen.</string>
+    <string name="message_cut">Diese Mail ist sehr groß und wird gekürzt gezeigt.</string>
     <string name="loading_message">Mail wird geladen …</string>
     <string name="open">Öffnen</string>
     <string name="copy">Kopieren</string>

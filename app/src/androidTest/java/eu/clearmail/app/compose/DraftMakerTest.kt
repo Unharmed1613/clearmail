@@ -107,6 +107,14 @@ class DraftMakerTest {
     }
 
     @Test
+    fun nobodyPassesOnHalfAMessageUnawares() = mail.test {
+        val a = mail.account(A)
+        val message = received(a, FakeMessage(1, cut = true))
+        assertTrue(mail.dao.get(maker.reply(message, all = false)!!)!!.text.endsWith("> Text 1\n> […]"))
+        assertTrue(mail.dao.get(maker.forward(message)!!)!!.text.endsWith("Text 1\n[…]"))
+    }
+
+    @Test
     fun nothingIsForwardedWithoutItsText() = mail.test {
         val a = mail.account(A)
         val message = received(a, FakeMessage(1, size = 10_000_000))

@@ -72,6 +72,11 @@ class MailRendererTest {
     }
 
     @Test
+    fun plainTextRunsInTheDirectionOfItsWords() {
+        assertEquals("auto", Jsoup.parse(text("مرحبا بك").html).selectFirst(".clearmail-text")!!.attr("dir"))
+    }
+
+    @Test
     fun anEmptyHtmlPartGivesWayToTheText() {
         for (empty in listOf("", " ", "<html><body><br></body></html>")) {
             val mail = renderer.render(StoredBody(empty, "The text"), false)

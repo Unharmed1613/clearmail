@@ -67,8 +67,9 @@ class ImapMailServerTest {
 
     private fun onlyUid(): Long = runBlocking { server.window(INBOX, 200).flags.keys.single() }
 
-    private fun load(name: String): LoadedBody = runBlocking {
-        greenMail.deliver(user, name)
+    /** The newest message. [name] null: it is there already. */
+    private fun load(name: String?): LoadedBody = runBlocking {
+        if (name != null) greenMail.deliver(user, name)
         server.body(INBOX, server.window(INBOX, 200).flags.keys.max())
     }
 
@@ -468,6 +469,82 @@ class ImapMailServerTest {
             saveChanges()
         }
         greenMail.managers.imapHostManager.getInbox(user).appendMessage(message, jakarta.mail.Flags(), java.util.Date())
+    }
+
+    private fun deliverRaw(source: String) {
+        val message = jakarta.mail.internet.MimeMessage(jakarta.mail.Session.getInstance(java.util.Properties()), source.byteInputStream())
+        greenMail.managers.imapHostManager.getInbox(user).appendMessage(message, jakarta.mail.Flags(), java.util.Date())
+    }
+
+    private fun encoded(text: String, encoding: String) = java.io.ByteArrayOutputStream().also { out ->
+        jakarta.mail.internet.MimeUtility.encode(out, encoding).use { it.write(text.toByteArray()) }
+    }.toString(Charsets.US_ASCII)
+
+    /** One text part that stands alone or beside an attachment. */
+    private fun textMail(text: String, encoding: String, beside: String? = null): String {
+        val part = "Content-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: $encoding\r\n\r\n${encoded(text, encoding)}\r\n"
+        if (beside == null) return "Subject: Big\r\nMIME-Version: 1.0\r\n$part"
+        return "Subject: Big\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=xx\r\n\r\n--xx\r\n$part--xx\r\n" +
+            "Content-Type: application/pdf; name=a.pdf\r\nContent-Disposition: attachment; filename=a.pdf\r\n" +
+            "Content-Transfer-Encoding: base64\r\n\r\n${encoded(beside, "base64")}\r\n--xx--\r\n"
+    }
+
+    @Test
+    fun aHugeTextIsLoadedUpToALimit() = runBlocking {
+        val line = "Grüße aus Köln, schönes Wetter ü\r\n"
+        val text = line.repeat(5 * 1024 * 1024 / line.toByteArray().size)
+        for (encoding in listOf("base64", "quoted-printable")) for (beside in listOf(null, "x")) {
+            val body = run { deliverRaw(textMail(text, encoding, beside)); load(null) }
+            val shown = body.text!!
+            val case = "$encoding $beside"
+            assertTrue(case, body.cut)
+            assertTrue("$case ${shown.length}", shown.length in 1_000_000..2 * 1024 * 1024)
+            assertEquals(case, text.take(shown.length - 10), shown.dropLast(10))
+        }
+    }
+
+    @Test
+    fun anOrdinaryTextIsNotCut() = runBlocking {
+        deliverRaw(textMail("Grüße\r\n".repeat(15_000), "base64"))
+        val body = load(null)
+        assertFalse(body.cut)
+        assertEquals(15_000, body.text!!.trim().lines().size)
+    }
+
+    @Test
+    fun aHugeAttachmentStaysWhole() = runBlocking {
+        val content = "0123456789".repeat(512 * 1024)
+        deliverRaw(textMail("Hi", "base64", content))
+        val body = load(null)
+        assertFalse(body.cut)
+        val target = File.createTempFile("download", null)
+        server.download(INBOX, onlyUid(), body.attachments.single(), target)
+        assertEquals(content, target.readText())
+        target.delete()
+        Unit
+    }
+
+    @Test
+    fun ofAMessageWithAnUnreadableStructureTheBeginningIsLoaded() = runBlocking {
+        val inner = "From: b@example.org\r\nSubject: Inner\r\n\r\nInner text"
+        deliverRaw(
+            "Subject: Big\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=xx\r\n\r\n--xx\r\nContent-Type: text/plain\r\n\r\nFirst\r\n" +
+                "--xx\r\nContent-Type: message/rfc822\r\n\r\n$inner\r\n--xx\r\nContent-Type: text/plain\r\nContent-Disposition: inline\r\n\r\n" +
+                "Some more words.\r\n".repeat(12 * 1024 * 1024 / 18) + "\r\n--xx--\r\n",
+        )
+        val body = load(null)
+        assertTrue(body.cut)
+        assertTrue(body.text!!.startsWith("First"))
+        assertTrue("${body.text.length}", body.text.length <= 2 * 1024 * 1024 + 100)
+    }
+
+    @Test
+    fun manyHugeTextsAreNotLoadedAll() = runBlocking {
+        val part = "--xx\r\nContent-Type: text/plain\r\n\r\n${"Some more words.\r\n".repeat(3 * 1024 * 1024 / 18)}\r\n"
+        deliverRaw("Subject: Big\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=xx\r\n\r\n${part.repeat(8)}--xx--\r\n")
+        val body = load(null)
+        assertTrue(body.cut)
+        assertTrue("${body.text!!.length}", body.text.length <= 10 * 1024 * 1024 + 100)
     }
 
     /** The same with a server that can move and with an old one that cannot. */

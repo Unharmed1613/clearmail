@@ -91,6 +91,8 @@ data class MessageEntity(
     val conversationId: Long? = null,
     /** When a search on the server brought it. It lies outside the part of the folder that is kept in step; null for all others. */
     val foundAt: Long? = null,
+    /** The stored text is only the beginning, because the message is huge. */
+    @ColumnInfo(defaultValue = "0") val bodyCut: Boolean = false,
 ) {
     override fun toString() = "MessageEntity($id)"
 }

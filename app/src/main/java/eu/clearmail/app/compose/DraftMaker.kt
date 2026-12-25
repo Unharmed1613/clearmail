@@ -43,6 +43,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 private const val FORWARD_LENGTH = 300_000
+private const val CUT_MARK = "\n[…]"
 
 private fun signatureBlock(signature: String) = if (signature.isBlank()) "" else "\n\n-- \n${signature.trimEnd()}"
 
@@ -90,7 +91,7 @@ class DraftMaker(
         val source = source(messageId) ?: return null
         val message = source.message
         val recipients = replyRecipients(message, all, source.identities.map { it.address }.toSet())
-        val quote = source.body?.let { "\n\n" + quote(intro(message), plain(it)) }.orEmpty()
+        val quote = source.body?.let { "\n\n" + quote(intro(message), plain(it) + source.cutMark) }.orEmpty()
         return dao.insert(
             source.draft(OutgoingKind.REPLY, quote).copy(
                 toList = recipients.to.toText(), ccList = recipients.cc.toText(), subject = replySubject(message.subject),
@@ -107,7 +108,7 @@ class DraftMaker(
         val source = source(messageId) ?: return null
         val message = source.message
         val text = plain(source.body ?: return null)
-        val shown = shortened(text, FORWARD_LENGTH)?.plus("\n[…]") ?: text
+        val shown = shortened(text, FORWARD_LENGTH)?.plus(CUT_MARK) ?: (text + source.cutMark)
         val id = db.withTransaction {
             dao.insert(source.draft(OutgoingKind.FORWARD, "\n\n${heading(message)}\n\n$shown").copy(subject = forwardSubject(message.subject)))
                 .also { takeAttachments(it, messageId) }
@@ -217,6 +218,9 @@ class DraftMaker(
     }
 
     private class Source(val message: MessageEntity, val body: StoredBody?, val accountId: Long, val identities: List<IdentityEntity>, val signature: String) {
+        /** Goes below the text, so that nobody passes on half a message unawares. */
+        val cutMark = if (message.bodyCut) CUT_MARK else ""
+
         fun draft(kind: OutgoingKind, below: String): OutgoingEntity {
             val address = answeringAddress(message, identities.map { it.address })
             return OutgoingEntity(

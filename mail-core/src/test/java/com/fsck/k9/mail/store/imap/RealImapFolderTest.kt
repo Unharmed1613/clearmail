@@ -1158,6 +1158,21 @@ class RealImapFolderTest {
         verify(imapConnection).sendCommand("UID FETCH 1 (UID BODY.PEEK[1.1])", false)
     }
 
+    // Added for clearmail
+    @Test
+    fun fetchPart_withNonTextSectionAndLimit_shouldAskForTheBeginning() {
+        val folder = createFolder("Folder")
+        prepareImapFolderForOpen(OpenMode.READ_ONLY)
+        folder.open(OpenMode.READ_ONLY)
+        val message = createImapMessage("1")
+        val part = createPart("1.2")
+        whenever(imapConnection.readResponse(anyOrNull())).thenReturn(createImapResponse("x OK"))
+
+        folder.fetchPart(message, part, mock(), 2097152)
+
+        verify(imapConnection).sendCommand("UID FETCH 1 (UID BODY.PEEK[1.2]<0.2097152>)", false)
+    }
+
     @Test
     fun fetchPart_withTextSection_shouldProcessImapResponses() {
         val folder = createFolder("Folder")

@@ -52,7 +52,8 @@ class AttachmentInfo(
     val inline: Boolean,
 )
 
-class LoadedBody(val html: String?, val text: String?, val attachments: List<AttachmentInfo>)
+/** [cut]: the texts are longer on the server. */
+class LoadedBody(val html: String?, val text: String?, val attachments: List<AttachmentInfo>, val cut: Boolean = false)
 
 /** [uids]: newest first. */
 class SearchHits(val uidValidity: Long?, val uids: List<Long>)

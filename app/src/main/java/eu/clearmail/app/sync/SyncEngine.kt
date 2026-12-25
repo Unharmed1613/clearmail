@@ -573,7 +573,7 @@ class SyncEngine(
                 db.messages().deleteAttachments(messageId)
                 db.messages().insertAttachments(attachments)
             }
-            db.messages().setBodyLoaded(messageId, preview, attachments.any { !it.inline })
+            db.messages().setBodyLoaded(messageId, preview, attachments.any { !it.inline }, body.cut)
             db.search().put(listOf(message.toText(plain)))
             true
         }

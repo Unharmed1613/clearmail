@@ -87,6 +87,13 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
     }
 }
 
+/** Stage 5: huge messages. */
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `messages` ADD COLUMN `bodyCut` INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
 /** Stage 4: in the background. */
 val MIGRATION_3_4 = object : Migration(3, 4) {
     override fun migrate(db: SupportSQLiteDatabase) {

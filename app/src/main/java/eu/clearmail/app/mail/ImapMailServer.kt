@@ -37,7 +37,7 @@ import java.io.File
 import java.io.IOException
 import java.net.Socket
 import java.nio.ByteBuffer
-import java.nio.charset.CharacterCodingException
+import java.nio.CharBuffer
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.math.max
 import kotlinx.coroutines.CancellationException
@@ -78,6 +78,12 @@ class ImapMailServerFactory(
 
     override fun open(config: ServerConfig, password: String): MailServer = ImapMailServer(config, password, sockets, appVersion)
 }
+
+/** So much is loaded of one text part at most. */
+const val PART_BYTES = 2 * 1024 * 1024
+
+/** So much of a message whose structure the mail core cannot read, and of all texts of a message together. */
+const val WHOLE_BYTES = 10 * 1024 * 1024
 
 /** The only place where the app speaks IMAP. Connects at the first call and keeps the connection until [close]. */
 private class ImapMailServer(config: ServerConfig, password: String, sockets: TrustedSocketFactory, appVersion: String) : MailServer {
@@ -143,7 +149,7 @@ private class ImapMailServer(config: ServerConfig, password: String, sockets: Tr
         val whole = message.serverExtra == null && message.body !is Multipart
         if (whole) {
             // The mail core does not read structures with a forwarded message in them: take the message as a whole.
-            fetch(listOf(message), FetchProfile().apply { add(FetchProfile.Item.BODY) }, null, 0)
+            fetch(listOf(message), FetchProfile().apply { add(FetchProfile.Item.BODY_SANE) }, null, WHOLE_BYTES)
             message.numberParts()
         }
 
@@ -158,16 +164,28 @@ private class ImapMailServer(config: ServerConfig, password: String, sockets: Tr
         val viewables = mutableListOf<Viewable>()
         val others = mutableListOf<Part>()
         MessageExtractor.findViewablesAndAttachments(message, viewables, others)
+        var left = WHOLE_BYTES
+        var cut = whole && message.size >= WHOLE_BYTES
         val text = BodyText { part ->
+            if (left == 0) {
+                cut = true
+                return@BodyText null
+            }
+            val limit = minOf(left, PART_BYTES)
             if (!whole) {
                 part.requireEncoding()
-                fetchPart(message, part, DefaultBodyFactory(), Int.MAX_VALUE)
+                fetchPart(message, part, DefaultBodyFactory(), limit)
                 if (part.body == null) throw MailException(MailProblem.MESSAGE_GONE)
             }
-            part.readText()
+            // The size as it was sent, before it is decoded.
+            val size = (part.body as? BinaryTempFileBody)?.file?.length() ?: 0
+            left -= minOf(size, limit.toLong()).toInt()
+            if (size < limit) return@BodyText part.readText(cut = false)
+            cut = true
+            part.readText(cut = true)?.take(limit)
         }
         for (viewable in viewables) text.add(viewable)
-        return LoadedBody(text.html, text.text, others.map { it.toAttachment() })
+        return LoadedBody(text.html, text.text, others.map { it.toAttachment() }, cut)
     }
 
     override suspend fun download(folder: String, uid: Long, attachment: AttachmentInfo, target: File, uidValidity: Long?) = inFolder(folder, uidValidity) {
@@ -520,7 +538,8 @@ private val charsetParameter = Regex(";\\s*charset\\s*=\\s*(\"[^\"]*\"|[^;\\s]*)
 /** Charsets that are often named although the text uses another one. */
 private val doubtfulCharsets = setOf(null, "us-ascii", "ascii", "utf-8", "utf8")
 
-private fun Part.readText(): String? {
+/** [cut]: the end is missing, perhaps in the middle of an encoded character. */
+private fun Part.readText(cut: Boolean): String? {
     if (body == null) return null
     val named = charset?.lowercase()
     if (named in doubtfulCharsets) {
@@ -531,19 +550,20 @@ private fun Part.readText(): String? {
             MimeUtility.closeInputStreamWithoutDeletingTemporaryFiles(input)
         }
         if (bytes.any { it < 0 }) {
-            val actual = if (bytes.isUtf8()) "utf-8" else "windows-1252"
+            val actual = if (bytes.isUtf8(cut)) "utf-8" else "windows-1252"
             // An HTML message may name its charset inside; the mail core looks there when the header names none.
             if (named != null || actual == "utf-8" || !isMimeType("text/html")) {
                 setHeader(MimeHeader.HEADER_CONTENT_TYPE, contentType.replace(charsetParameter, "") + "; charset=$actual")
             }
         }
     }
-    return MessageExtractor.getTextFromPart(this)
+    return MessageExtractor.getTextFromPart(this)?.dropLast(if (cut) CUT_REST else 0)
 }
 
-private fun ByteArray.isUtf8() = try {
-    Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(this))
-    true
-} catch (_: CharacterCodingException) {
-    false
+/** Of "ü" as "=C3=BC" up to this many bytes or characters may be left at the end that mean nothing. */
+private const val CUT_REST = 4
+
+private fun ByteArray.isUtf8(cut: Boolean): Boolean {
+    val whole = if (cut) maxOf(0, size - CUT_REST) else size
+    return !Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(this, 0, whole), CharBuffer.allocate(whole), !cut).isError
 }

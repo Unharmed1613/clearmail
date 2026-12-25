@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -58,6 +59,7 @@ import eu.clearmail.app.R
 import eu.clearmail.app.data.MessageEntity
 import eu.clearmail.app.mail.MailProblem
 import eu.clearmail.app.mail.MessageFlag
+import eu.clearmail.app.reader.Showing
 import eu.clearmail.app.reader.cleanLink
 import eu.clearmail.app.ui.list.InitialsBadge
 import eu.clearmail.app.ui.problemDetail
@@ -98,6 +100,7 @@ fun MessageBody(
                 AttachmentRow(attachment, attachment.id in state.loadingAttachments) { model.use(attachment, it) }
             }
         }
+        if (state.message.bodyCut && state.content is Content.Loaded) Note { Text(stringResource(R.string.message_cut), style = MaterialTheme.typography.bodyMedium) }
         MessageContent(state.content, darkTheme && !original, model, snackbar)
         Answers(state.canReplyAll, model)
     }
@@ -210,29 +213,51 @@ private fun Failure(problem: MailProblem, onRetry: () -> Unit) = Column(
     }
 }
 
+/** Says something about the message, above its text. */
+@Composable
+private fun Note(content: @Composable ColumnScope.() -> Unit) =
+    Column(Modifier.fillMaxWidth().background(clearColors.soft).padding(horizontal = 16.dp, vertical = 12.dp), content = content)
+
+/** What the phone cannot show as it was sent. */
+@Composable
+private fun PlainMessage(text: String, canTryOriginal: Boolean, model: MessageModel) {
+    Note {
+        Text(stringResource(R.string.only_as_text), style = MaterialTheme.typography.bodyMedium)
+        if (canTryOriginal) TextButton(model::showOriginal, Modifier.align(Alignment.End)) { Text(stringResource(R.string.show_original)) }
+    }
+    if (text.isEmpty()) {
+        Text(stringResource(R.string.no_text), Modifier.padding(16.dp), color = clearColors.body)
+    } else {
+        SelectionContainer { Text(text, Modifier.fillMaxWidth().padding(16.dp)) }
+    }
+}
+
 @Composable
 private fun Loaded(content: Content.Loaded, dark: Boolean, model: MessageModel, snackbar: SnackbarHostState) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val noApp = stringResource(R.string.no_app_for_link)
     var link by rememberSaveable { mutableIntStateOf(-1) }
-    var failed by remember { mutableStateOf(false) }
+    val mail = when (val showing = content.showing) {
+        is Showing.Html -> showing.mail
+        is Showing.Plain -> return PlainMessage(content.text, showing.canTryOriginal, model)
+    }
 
-    if (content.mail.hasRemoteContent && !content.remoteContent) {
+    if (mail.hasRemoteContent && !content.remoteContent) {
         Column(Modifier.fillMaxWidth().background(clearColors.soft).padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
             Text(stringResource(R.string.images_hidden), style = MaterialTheme.typography.bodyMedium)
             TextButton(model::loadImages, Modifier.align(Alignment.End)) { Text(stringResource(R.string.load_images)) }
         }
     }
-    when {
-        content.mail.html.isEmpty() -> Text(stringResource(R.string.no_text), Modifier.padding(16.dp), color = clearColors.body)
-        failed -> SelectionContainer { Text(content.text, Modifier.fillMaxWidth().padding(16.dp)) }
-        else -> MailWebView(
-            content.mail, content.images, content.remoteContent, dark,
-            onLink = { link = it }, onFailed = { failed = true }, modifier = Modifier.fillMaxWidth(),
+    if (mail.html.isEmpty()) {
+        Text(stringResource(R.string.no_text), Modifier.padding(16.dp), color = clearColors.body)
+    } else {
+        MailWebView(
+            mail, content.images, content.remoteContent, dark,
+            onLink = { link = it }, onFailed = model::showingFailed, modifier = Modifier.fillMaxWidth(),
         )
     }
-    val target = content.mail.links.getOrNull(link)?.let { cleanLink(it.href, it.shownText) } ?: return
+    val target = mail.links.getOrNull(link)?.let { cleanLink(it.href, it.shownText) } ?: return
     LinkDialog(
         target,
         onOpen = {

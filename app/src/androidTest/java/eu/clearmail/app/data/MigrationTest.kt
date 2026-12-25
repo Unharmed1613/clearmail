@@ -65,7 +65,7 @@ class MigrationTest {
         helper.runMigrationsAndValidate(NAME, 3, true, MIGRATION_2_3).close()
 
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val db = Room.databaseBuilder(context, MailDb::class.java, NAME).addMigrations(MIGRATION_3_4).build()
+        val db = Room.databaseBuilder(context, MailDb::class.java, NAME).addMigrations(MIGRATION_3_4, MIGRATION_4_5).build()
         try {
             runBlocking {
                 assertEquals("Regards", db.accounts().get(1)!!.signature)
@@ -109,6 +109,31 @@ class MigrationTest {
             assertEquals(listOf("9|S"), rows("SELECT id, subject FROM messages"))
             assertEquals(1, rows("SELECT id FROM pending_moves").size)
             assertEquals(0, rows("SELECT id FROM announcements").size)
+        }
+    }
+
+    @Test
+    fun fromStage4() {
+        helper.createDatabase(NAME, 4).use { db ->
+            db.execSQL(
+                "INSERT INTO accounts (id, email, position, signature, push, in_host, in_port, in_security, in_username, out_host, out_port, " +
+                    "out_security, out_username) VALUES (1, 'a@example.org', 0, 'Regards', 1, 'imap', 993, 'TLS', 'u', 'smtp', 465, 'TLS', 'u')",
+            )
+            db.execSQL("INSERT INTO folders VALUES (5, 1, 'INBOX', 'INBOX', 'INBOX', 7, 200, 1, 3, 9)")
+            db.execSQL(
+                "INSERT INTO messages (id, folderId, uid, messageIdHeader, subject, toList, ccList, replyTo, receivedAt, size, seen, flagged, " +
+                    "answered, hasAttachments, bodyLoaded) VALUES (9, 5, 1, '<1@x>', 'S', '', '', '', 1, 1, 0, 0, 0, 0, 1)",
+            )
+            db.execSQL("INSERT INTO announcements (accountId, messageKey, messageId, state, at) VALUES (1, 'k', 9, 'WAITING', 1)")
+        }
+        helper.runMigrationsAndValidate(NAME, 5, true, MIGRATION_4_5).use { db ->
+            fun rows(query: String) = db.query(query).use { cursor ->
+                buildList { while (cursor.moveToNext()) add((0 until cursor.columnCount).joinToString("|") { cursor.getString(it) ?: "null" }) }
+            }
+            assertEquals(listOf("1|Regards|1"), rows("SELECT id, signature, push FROM accounts"))
+            assertEquals(listOf("5|7|3|9"), rows("SELECT id, uidValidity, fetchedAt, newestUid FROM folders"))
+            assertEquals(listOf("9|S|1|0"), rows("SELECT id, subject, bodyLoaded, bodyCut FROM messages"))
+            assertEquals(listOf("k"), rows("SELECT messageKey FROM announcements"))
         }
     }
 }

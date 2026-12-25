@@ -12,6 +12,7 @@ import eu.clearmail.app.sync.MoveKind
 import eu.clearmail.app.ui.list.FolderActions
 import eu.clearmail.app.ui.list.actionsIn
 import eu.clearmail.app.ui.message.MessageModel
+import eu.clearmail.app.ui.message.ORIGINAL
 import eu.clearmail.app.ui.message.REMOTE_CONTENT
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
@@ -157,6 +158,7 @@ class ConversationViewModel(
     fun open(messageId: Long) {
         if (messageId == openId.value) return
         saved[REMOTE_CONTENT] = false
+        saved[ORIGINAL] = false
         saved[OPEN] = messageId
         start(messageId)
     }

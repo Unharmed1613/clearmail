@@ -156,6 +156,8 @@
     <string name="load_images">Load images</string>
     <string name="not_on_phone">This message is not on the phone yet.</string>
     <string name="no_text">This message has no text.</string>
+    <string name="only_as_text">This message can only be shown as text.</string>
+    <string name="message_cut">This message is very large and is shown shortened.</string>
     <string name="loading_message">Loading message …</string>
     <string name="open">Open</string>
     <string name="copy">Copy</string>

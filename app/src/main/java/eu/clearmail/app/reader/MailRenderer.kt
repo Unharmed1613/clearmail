@@ -80,7 +80,7 @@ class MailRenderer {
             document.select("style").any { remoteInCss.containsMatchIn(it.data()) }
 
     private fun textAsHtml(text: String) = buildString {
-        append("<div class=\"clearmail-text\">")
+        append("<div class=\"clearmail-text\" dir=\"auto\">")
         var end = 0
         for (match in addressInText.findAll(text)) {
             val address = match.value.trimEnd('.', ',', ';', ':', '!', '?', ')', ']', '\'')

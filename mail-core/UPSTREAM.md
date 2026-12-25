@@ -27,6 +27,7 @@ Every changed file says so in a line `// Changed for clearmail: …` below its p
 - `Log`: rewritten without the external logging library. It writes nothing unless a sink is set.
 - `Message`: the field `accountId` is gone, the only use of the account module.
 - `RealImapFolder`: the body id of a structure is kept as `Content-ID`, so that embedded images can be matched. A FETCH the server refuses fails instead of looking like an empty message, and headers that cannot be parsed no longer fail the messages beside them.
+- `RealImapFolder`: `fetchPart` with a limit asks for the beginning of numbered parts too, not only of `TEXT`. Its test is marked in `RealImapFolderTest`.
 - `ImapFolder` and `RealImapFolder`: `expungeOnlyUids` never falls back to a full EXPUNGE. Its test is the one marked in `RealImapFolderTest`.
 - `UidSearchCommandBuilder` and `RealImapFolder`: text to search for that is not ASCII goes as a literal with its charset, because quoted strings may only hold ASCII. With a test of its own.
 - Tests that set a test logger no longer do.

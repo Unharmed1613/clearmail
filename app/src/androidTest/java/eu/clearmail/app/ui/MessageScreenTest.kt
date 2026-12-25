@@ -245,12 +245,58 @@ class MessageScreenTest {
         val html = "<p>Some words that fill the page.</p>".repeat(5 * 1024 * 1024 / 36) + "<img src=\"${knocks.url}/a.png\">"
         val scenario = launchWith(FakeMessage(1, html = html, size = 5 * 1024 * 1024))
         open()
+        await(app.text(R.string.only_as_text))
+        compose.onNodeWithText(app.text(R.string.show_original)).performClick()
         awaitShown(scenario, whole = false)
         await(app.text(R.string.images_hidden))
         scenario.recreate()
         awaitShown(scenario, whole = false)
         compose.onNodeWithText("Subject 1").assertIsDisplayed()
         assertEquals(0, knocks.count.get())
+    }
+
+    private fun backToTheList() {
+        compose.onNodeWithContentDescription(app.text(R.string.back)).performClick()
+        await(app.text(R.string.inbox))
+    }
+
+    @Test
+    fun aHugeMessageIsShownAsTextUntilTheOriginalIsWanted() {
+        val scenario = launchWith(FakeMessage(1, text = null, html = "<p>Some words that fill the page.</p>".repeat(1_500_000 / 36)))
+        repeat(2) {
+            open()
+            await(app.text(R.string.only_as_text))
+            compose.waitUntilAtLeastOneExists(hasText("Some words that fill the page.\n\nSome", substring = true), 15_000)
+            assertEquals(null, webView(scenario))
+            backToTheList()
+        }
+        open()
+        await(app.text(R.string.show_original))
+        compose.onNodeWithText(app.text(R.string.show_original)).performClick()
+        awaitShown(scenario, whole = false)
+        compose.onAllNodesWithText(app.text(R.string.only_as_text)).assertCountEquals(0)
+    }
+
+    @Test
+    fun deeplyNestedHtmlDoesNotEndTheApp() {
+        val scenario = launchWith(FakeMessage(1, text = null, html = "<div>".repeat(50_000) + "Deep words" + "</div>".repeat(50_000)))
+        repeat(2) {
+            open()
+            compose.waitUntil(45_000) {
+                var shown = false
+                val view = webView(scenario)
+                scenario.onActivity { shown = view != null && view.progress == 100 && view.contentHeight > 0 && view.height > 0 }
+                shown || compose.onAllNodes(hasText("Deep words", substring = true)).fetchSemanticsNodes().isNotEmpty()
+            }
+            backToTheList()
+        }
+    }
+
+    @Test
+    fun aCutMessageSaysSo() {
+        launchWith(FakeMessage(1, cut = true))
+        open()
+        await(app.text(R.string.message_cut))
     }
 
     @Test

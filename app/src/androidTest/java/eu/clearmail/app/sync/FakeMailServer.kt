@@ -47,10 +47,12 @@ class FakeMessage(
     val draft: Boolean = false,
     val inReplyTo: String? = null,
     val references: String? = null,
+    /** The texts are only the beginning. */
+    val cut: Boolean = false,
 ) {
     fun withUid(uid: Long) = FakeMessage(
         uid, subject, html, text, attachments, size, flags, fromName, fromAddress, receivedAt, messageId, to, cc, bcc, replyTo, content, draft,
-        inReplyTo, references,
+        inReplyTo, references, cut,
     )
 }
 
@@ -151,7 +153,7 @@ private class FakeMailServer(private val mailbox: FakeMailbox) : MailServer {
     override suspend fun body(folder: String, uid: Long, uidValidity: Long?): LoadedBody {
         request("body $folder $uid")
         check(uidValidity)
-        return message(folder, uid).let { LoadedBody(it.html, it.text, it.attachments) }
+        return message(folder, uid).let { LoadedBody(it.html, it.text, it.attachments, it.cut) }
     }
 
     override suspend fun download(folder: String, uid: Long, attachment: AttachmentInfo, target: File, uidValidity: Long?) {

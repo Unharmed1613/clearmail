@@ -191,8 +191,8 @@ interface MessageDao {
     @Query("SELECT id FROM messages WHERE folderId = :folderId AND uid = :uid")
     suspend fun idOf(folderId: Long, uid: Long): Long?
 
-    @Query("UPDATE messages SET bodyLoaded = 1, preview = :preview, hasAttachments = :hasAttachments WHERE id = :id")
-    suspend fun setBodyLoaded(id: Long, preview: String, hasAttachments: Boolean)
+    @Query("UPDATE messages SET bodyLoaded = 1, preview = :preview, hasAttachments = :hasAttachments, bodyCut = :cut WHERE id = :id")
+    suspend fun setBodyLoaded(id: Long, preview: String, hasAttachments: Boolean, cut: Boolean)
 
     /** Of the newest [newest] messages those without a body, up to [maxSize] bytes, newest first. */
     @Query(

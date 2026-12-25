@@ -1,7 +1,7 @@
 package com.fsck.k9.mail.store.imap
 // Changed for clearmail: parseBodyStructure keeps the body id as Content-ID, needed for embedded images;
 // a refused FETCH fails instead of looking like an empty message; headers that cannot be parsed do not fail the others;
-// expungeOnlyUids; search sends text that is not ASCII as a literal
+// expungeOnlyUids; search sends text that is not ASCII as a literal; fetchPart keeps its limit for numbered parts too
 
 import com.fsck.k9.mail.Body
 import com.fsck.k9.mail.BodyFactory
@@ -708,6 +708,8 @@ internal class RealImapFolder(
 
         val fetch = if ("TEXT".equals(partId, ignoreCase = true)) {
             String.format(Locale.US, "BODY.PEEK[TEXT]<0.%d>", maxDownloadSize)
+        } else if (maxDownloadSize in 1 until Int.MAX_VALUE) {
+            String.format(Locale.US, "BODY.PEEK[%s]<0.%d>", partId, maxDownloadSize)
         } else {
             String.format("BODY.PEEK[%s]", partId)
         }

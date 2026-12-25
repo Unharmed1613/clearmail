@@ -6,6 +6,7 @@ import android.provider.DocumentsContract
 import androidx.lifecycle.SavedStateHandle
 import eu.clearmail.app.Graph
 import eu.clearmail.app.compose.parseMailto
+import eu.clearmail.app.compose.plainText
 import eu.clearmail.app.compose.replyRecipients
 import eu.clearmail.app.data.AttachmentEntity
 import eu.clearmail.app.data.MessageEntity
@@ -13,7 +14,8 @@ import eu.clearmail.app.data.StoredBody
 import eu.clearmail.app.mail.MailProblem
 import eu.clearmail.app.mail.MessageFlag
 import eu.clearmail.app.reader.MailRenderer
-import eu.clearmail.app.reader.RenderedMail
+import eu.clearmail.app.reader.Showing
+import eu.clearmail.app.reader.showing
 import java.io.FileNotFoundException
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
@@ -31,7 +33,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.jsoup.Jsoup
 
 enum class AttachmentUse { OPEN, SAVE, SHARE }
 
@@ -39,8 +40,8 @@ sealed interface Content {
     data object Loading : Content
     class Failed(val problem: MailProblem) : Content
 
-    /** [text]: for phones that cannot show [mail]. */
-    class Loaded(val mail: RenderedMail, val images: Map<String, EmbeddedImage>, val remoteContent: Boolean, val text: String) : Content
+    /** [text]: when only that can be shown. */
+    class Loaded(val showing: Showing, val images: Map<String, EmbeddedImage>, val remoteContent: Boolean, val text: String) : Content
 }
 
 data class MessageState(
@@ -67,6 +68,7 @@ sealed interface MessageEvent {
 }
 
 const val REMOTE_CONTENT = "remoteContent"
+const val ORIGINAL = "original"
 private const val PLAIN_TEXT_LENGTH = 100_000
 
 /** The message that is open. It lives until another one is opened, also while the phone is turned. */
@@ -76,6 +78,9 @@ class MessageModel(private val graph: Graph, val messageId: Long, private val sa
     private val eventChannel = Channel<MessageEvent>(Channel.BUFFERED)
     private val renderer = MailRenderer()
     private var body: StoredBody? = null
+
+    /** The phone cannot show the HTML of this message. */
+    private var failed = false
 
     val events: Flow<MessageEvent> = eventChannel.receiveAsFlow()
 
@@ -125,21 +130,39 @@ class MessageModel(private val graph: Graph, val messageId: Long, private val sa
         scope.launch { render() }
     }
 
+    /** The HTML of a message that is shown as text because it is so long. For this message and only until it is closed. */
+    fun showOriginal() {
+        saved[ORIGINAL] = true
+        scope.launch { render() }
+    }
+
+    fun showingFailed() {
+        failed = true
+        scope.launch { render() }
+    }
+
     private suspend fun render() {
         val body = body ?: return
         val remoteContent = saved[REMOTE_CONTENT] ?: false
+        val original = saved[ORIGINAL] ?: false
         val images = graph.db.messages().attachments(messageId)
             .filter { it.contentId != null && graph.files.attachment(messageId, it.id).exists() }
             .associate { it.contentId.orEmpty() to EmbeddedImage(graph.files.attachment(messageId, it.id), it.mimeType) }
         content.value = withContext(Dispatchers.Default) {
-            val mail = renderer.render(body, remoteContent)
-            Content.Loaded(mail, images, remoteContent, body.plain())
+            val showing = if (failed) Showing.Plain(canTryOriginal = false) else showing(body, original) { renderer.render(body, remoteContent) }
+            Content.Loaded(showing, images, remoteContent, if (showing is Showing.Plain) body.plain() else "")
         }
     }
 
-    private fun StoredBody.plain(): String {
-        val plain = text?.takeIf(String::isNotBlank) ?: html?.takeIf { it.length < PLAIN_TEXT_LENGTH * 10 }?.let { Jsoup.parse(it).body().wholeText() }
-        return plain.orEmpty().trim().take(PLAIN_TEXT_LENGTH)
+    /** Empty when not even this works. */
+    private fun StoredBody.plain(): String = try {
+        plainText(this).trim().take(PLAIN_TEXT_LENGTH)
+    } catch (_: RuntimeException) {
+        ""
+    } catch (_: StackOverflowError) {
+        ""
+    } catch (_: OutOfMemoryError) {
+        ""
     }
 
     private var account: Long? = null
