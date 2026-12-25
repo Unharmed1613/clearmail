@@ -11,6 +11,7 @@ import eu.clearmail.app.mail.Account
 import eu.clearmail.app.mail.AttachmentInfo
 import eu.clearmail.app.mail.Flags
 import eu.clearmail.app.mail.MailException
+import eu.clearmail.app.data.CredentialStore
 import eu.clearmail.app.mail.MailProblem
 import eu.clearmail.app.mail.MessageFlag
 import eu.clearmail.app.mail.Security
@@ -334,6 +335,28 @@ class SyncEngineTest {
         assertEquals(0, filesOnDisk())
         engine.refreshInboxes()
         assertEquals(listOf("New mailbox"), shared().map { it.subject })
+    }
+
+    /** Whatever interrupts it: the new password never stands beside the old server. */
+    @Test
+    fun theNewPasswordComesAfterTheNewServer() = test {
+        val a = add(A)
+        val steps = mutableListOf<String>()
+        val watched = object : CredentialStore by credentials {
+            override suspend fun put(accountId: Long, password: String) {
+                steps += "put at ${db.accounts().get(accountId)!!.incoming.host}"
+                credentials.put(accountId, password)
+            }
+            override suspend fun remove(accountId: Long) {
+                steps += "remove at ${db.accounts().get(accountId)!!.incoming.host}"
+                credentials.remove(accountId)
+            }
+        }
+        val old = db.accounts().get(a)!!
+        SyncEngine(db, files, outgoingFiles, watched, servers) { now }
+            .changeServers(a, old.incoming.copy(host = "new.example.org"), old.outgoing, "new password")
+        assertEquals(listOf("remove at ${old.incoming.host}", "put at new.example.org"), steps)
+        assertEquals("new password", credentials.passwords[a])
     }
 
     @Test

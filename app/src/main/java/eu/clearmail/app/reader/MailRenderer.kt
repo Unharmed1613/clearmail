@@ -52,8 +52,6 @@ class MailRenderer {
         return RenderedMail(document.compact(), links, hasRemoteContent(document))
     }
 
-    private fun showsSomething(document: Document) = document.body().hasText() || document.selectFirst("img, [background]") != null
-
     private fun Document.compact(): String {
         outputSettings().prettyPrint(false)
         return outerHtml()
@@ -104,3 +102,6 @@ class MailRenderer {
         }
     }
 }
+
+/** Otherwise the plain text of the message is shown. */
+fun showsSomething(document: Document) = document.body().hasText() || document.selectFirst("img, [background]") != null

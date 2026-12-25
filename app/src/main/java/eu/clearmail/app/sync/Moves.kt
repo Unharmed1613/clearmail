@@ -182,8 +182,11 @@ class Moves(private val db: MailDb, private val files: BodyFiles) {
     private suspend fun moveOnServer(server: MailServer, folder: FolderEntity, target: FolderEntity, rows: List<MoveRow>) {
         db.moves().setHandedTo(rows.map { it.id }, target.id)
         val known = server.move(folder.serverId, rows.map { it.uid }, target.serverId, folder.uidValidity)
-        for (row in rows) {
-            val uid = known[row.uid] ?: find(server, target, row)
+        val (told, untold) = rows.partition { it.uid in known }
+        // Together: every change makes an open list read its folder again.
+        if (told.isNotEmpty()) deletingFiles(db, files) { told.flatMap { arrived(it, target, known[it.uid]) } }
+        for (row in untold) {
+            val uid = find(server, target, row)
             deletingFiles(db, files) { arrived(row, target, uid) }
         }
     }

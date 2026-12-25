@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -54,6 +55,12 @@ fun ImageSendersScreen(graph: Graph, onBack: () -> Unit) {
             return@ScreenFrame
         }
         LazyColumn(Modifier.fillMaxSize().padding(padding)) {
+            item {
+                Text(
+                    stringResource(R.string.image_senders_hint), Modifier.padding(16.dp),
+                    color = clearColors.body, style = MaterialTheme.typography.bodyMedium,
+                )
+            }
             items(senders, key = { it.address }) { sender ->
                 Row(
                     Modifier.fillMaxWidth().background(clearColors.raised).heightIn(min = 56.dp).padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),

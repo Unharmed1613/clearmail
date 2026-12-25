@@ -295,6 +295,7 @@
         <item quantity="other">%d senders</item>
     </plurals>
     <string name="no_image_senders">No senders yet. You add senders in an open message.</string>
+    <string name="image_senders_hint">A stranger can forge a sender address. Then loading the images shows them that you have opened the message.</string>
     <string name="read_or_unread">Read or unread</string>
     <string name="nothing">Nothing</string>
     <string name="undo_sending">Undo sending</string>

@@ -276,8 +276,12 @@ class SyncEngine(
     /** With another host or user name it is another mailbox, so nothing of the old one may stay. [password] null: as before. */
     suspend fun changeServers(accountId: Long, incoming: ServerConfig, outgoing: ServerConfig, password: String? = null) {
         withoutFetch(accountId) {
-            if (password != null) credentials.put(accountId, password)
-            storeServers(accountId, incoming, outgoing)
+            withContext(NonCancellable) {
+                // In this order, so that the new password never goes to the old server.
+                if (password != null) credentials.remove(accountId)
+                storeServers(accountId, incoming, outgoing)
+                if (password != null) credentials.put(accountId, password)
+            }
         }
         afterNewSignIn(accountId)
     }

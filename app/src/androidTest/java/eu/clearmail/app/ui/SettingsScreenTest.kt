@@ -307,6 +307,7 @@ class SettingsScreenTest {
         await(app.context.resources.getQuantityString(R.plurals.senders_count, 2, 2))
         click(R.string.images_always)
         await("news@example.org")
+        await(app.text(R.string.image_senders_hint))
         for (address in listOf("news@example.org", "shop@example.org")) {
             compose.onNodeWithContentDescription(app.text(R.string.remove_item, address)).performClick()
             compose.waitUntilDoesNotExist(hasText(address), 5_000)

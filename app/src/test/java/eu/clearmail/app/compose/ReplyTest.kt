@@ -96,6 +96,23 @@ class ReplyTest {
         text("<div>".repeat(20_000) + "deep")
     }
 
+    /** What only the sender knows of must not reach the AI. */
+    @Test
+    fun theShownTextIsWhatTheReaderShows() {
+        assertEquals("html", shownText(StoredBody("<p>html</p>", "other text")))
+        assertEquals("plain", shownText(StoredBody(null, "plain")))
+        assertEquals("plain", shownText(StoredBody("<p> </p>", "plain")))
+        assertEquals("", shownText(StoredBody("<img src='x'>", "nobody has seen this")))
+        val hidden = listOf(
+            "hidden", "style='display:none'", "style='color:red; DISPLAY : none !important'", "style='visibility:hidden'", "style='font-size:0'",
+            "style='font-size:0px;color:red'", "style='opacity:0'", "style='opacity:0.0'",
+        )
+        for (how in hidden) assertEquals(how, "a\nb", shownText(StoredBody("<div>a</div><div $how>secret<p>more</p></div><div>b</div>", null)))
+        for (how in listOf("style='opacity:0.5'", "style='font-size:0.9em'", "style='font-size:10px'")) assertEquals(how, "a", shownText(StoredBody("<p $how>a</p>", null)))
+        // A quote still has the text of the message as it came.
+        assertEquals("other text", plainText(StoredBody("<p>html</p>", "other text")))
+    }
+
     @Test
     fun references() {
         assertEquals("<1@x> <2@example.org>", replyReferences(message(references = "<1@x>")))

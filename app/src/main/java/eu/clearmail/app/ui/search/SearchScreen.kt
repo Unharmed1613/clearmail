@@ -22,7 +22,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -57,6 +56,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import eu.clearmail.app.Graph
 import eu.clearmail.app.R
 import eu.clearmail.app.data.FolderKind
+import eu.clearmail.app.ui.Notices
 import eu.clearmail.app.ui.folderName
 import eu.clearmail.app.ui.list.MessageRowItem
 import eu.clearmail.app.ui.list.rememberTimes
@@ -81,7 +81,7 @@ fun SearchScreen(graph: Graph, snackbar: SnackbarHostState, onBack: () -> Unit, 
                 },
             )
         },
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { Notices(snackbar) },
     ) { padding -> Hits(state, onOpen, model::askServer, Modifier.padding(padding)) }
 }
 

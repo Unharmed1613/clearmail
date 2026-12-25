@@ -6,7 +6,9 @@ import eu.clearmail.app.mail.MailAddress
 import eu.clearmail.app.mail.normalAddress
 import eu.clearmail.app.mail.onOneLine
 import eu.clearmail.app.mail.parseAddresses
+import eu.clearmail.app.reader.showsSomething
 import org.jsoup.Jsoup
+import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
 import org.jsoup.nodes.TextNode
@@ -68,16 +70,34 @@ private fun marked(subject: String?, mark: String, known: Regex): String {
 
 /** The text of a message, else its HTML as text with its line breaks. */
 fun plainText(body: StoredBody): String {
-    val text = body.text?.takeIf(String::isNotBlank) ?: body.html?.let(::htmlToText).orEmpty()
-    return text.replace("\r\n", "\n").replace('\r', '\n').trim('\n')
+    val text = body.text?.takeIf(String::isNotBlank) ?: body.html?.let { htmlToText(Jsoup.parse(it)) }.orEmpty()
+    return text.withOwnBreaks()
 }
+
+private fun String.withOwnBreaks() = replace("\r\n", "\n").replace('\r', '\n').trim('\n')
+
+/**
+ * The text the reader shows. The plain text beside the HTML can say something else, and HTML can hide text: only the
+ * sender would know that it goes along. Rules in a style sheet are not followed.
+ */
+fun shownText(body: StoredBody): String {
+    val html = body.html?.takeIf(String::isNotBlank)?.let(Jsoup::parse)?.takeIf(::showsSomething)
+        ?: return body.text.orEmpty().withOwnBreaks()
+    html.body().allElements.filter(::isHidden).forEach { it.remove() }
+    return htmlToText(html).withOwnBreaks()
+}
+
+private val hiding = Regex("(^|;)(display:none|visibility:hidden|(opacity|font-size):0*(\\.0*)?(?![\\d.]))")
+
+private fun isHidden(element: Element) =
+    element.hasAttr("hidden") || hiding.containsMatchIn(element.attr("style").replace(spaces, "").lowercase())
 
 private val paragraphs = setOf("p", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "ul", "ol", "table", "pre")
 private val cells = setOf("td", "th")
 private val unseen = setOf("style", "script", "head", "title", "template", "noscript")
 private val spaces = Regex("[\\s\\u00A0]+")
 
-private fun htmlToText(html: String): String {
+private fun htmlToText(html: Document): String {
     val out = StringBuilder()
     var breaks = 0 // line breaks due before the next word
     var space = false
@@ -95,7 +115,7 @@ private fun htmlToText(html: String): String {
         space = false
         out.append(text)
     }
-    Jsoup.parse(html).body().traverse(object : NodeVisitor {
+    html.body().traverse(object : NodeVisitor {
         override fun head(node: Node, depth: Int) {
             if (node is Element) {
                 val name = node.normalName()

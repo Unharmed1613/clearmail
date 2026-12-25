@@ -27,7 +27,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -58,7 +57,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -75,6 +73,8 @@ import eu.clearmail.app.data.MessageRow
 import eu.clearmail.app.data.OutgoingRow
 import eu.clearmail.app.mail.MailProblem
 import eu.clearmail.app.mail.onOneLine
+import eu.clearmail.app.ui.Notices
+import eu.clearmail.app.ui.ScreenTitle
 import eu.clearmail.app.ui.TimeWords
 import eu.clearmail.app.ui.folderName
 import eu.clearmail.app.ui.listTime
@@ -150,7 +150,7 @@ fun ListScreen(graph: Graph, snackbar: SnackbarHostState, actions: ListActions) 
                     )
                 }
             },
-            snackbarHost = { SnackbarHost(snackbar) },
+            snackbarHost = { Notices(snackbar) },
             floatingActionButton = {
                 if (selected.isEmpty()) ExtendedFloatingActionButton(
                     text = { Text(stringResource(R.string.write)) },
@@ -182,7 +182,7 @@ private fun TitleBar(state: ListState, onMenu: () -> Unit, onFetch: () -> Unit, 
     TopAppBar(
         title = {
             Column {
-                Text(title, Modifier.semantics { heading() }, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                ScreenTitle(title)
                 val account = state.accounts.find { it.id == folder?.accountId }
                 if (account != null && state.accounts.size > 1) {
                     Text(

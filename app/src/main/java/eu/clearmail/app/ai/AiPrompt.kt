@@ -45,9 +45,11 @@ private val gaps = Regex("[\\s\\p{Cc}]+")
 
 private fun oneLine(text: String) = cut(text.replace(gaps, " ").trim(), LINE_LENGTH)
 
+private const val FILLER = "\\s\\p{Z}\\p{C}\\p{M}"
+
 /** The beginning of one of our marks, also when it is disguised with spaces or invisible characters. */
 private val mark = listOf("message", "notes")
-    .joinToString("|", "<(?=[\\s\\p{Z}\\p{Cf}/]*(?:", "))") { it.toList().joinToString("[\\s\\p{Z}\\p{Cf}]*") }
+    .joinToString("|", "[<\uFE64\uFF1C](?=[$FILLER/]*(?:", "))") { it.toList().joinToString("[$FILLER]*") }
     .toRegex(RegexOption.IGNORE_CASE)
 
 /** No text of others can end its part of the request and begin another one. */
@@ -55,10 +57,14 @@ private fun harmless(text: String) = text.replace(mark, "‹")
 
 private val fence = Regex("```[^\\n`]*\\n(.*?)\\n?```", RegexOption.DOT_MATCHES_ALL)
 
+/** Nobody sees them, and they can carry a whole text. The joiners of emoji and of some scripts stay. */
+private val invisible = Regex("[\\x{E0000}-\\x{E0FFF}\\u200B\\u2060-\\u2064\\uFEFF\\u00AD]")
+
 /** What the AI wrote, as if the user had typed it. */
 fun cleanAnswer(text: String): String {
     val plain = text.replace("\r\n", "\n").replace('\r', '\n')
         .filterNot { (it.isISOControl() && it != '\n' && it != '\t') || it in '\u202A'..'\u202E' || it in '\u2066'..'\u2069' }
+        .replace(invisible, "")
     val inside = fence.matchEntire(plain.trim())?.groupValues?.get(1)?.takeIf { "```" !in it } ?: plain
     return cut(inside.withoutEmptyEdges(), ANSWER_LENGTH)
 }

@@ -294,6 +294,7 @@
         <item quantity="other">%d Absender</item>
     </plurals>
     <string name="no_image_senders">Noch kein Absender. Du fügst Absender in einer geöffneten Mail hinzu.</string>
+    <string name="image_senders_hint">Fremde können eine Absenderadresse fälschen. Dann sehen sie durch die Bilder, dass du die Mail geöffnet hast.</string>
     <string name="read_or_unread">Gelesen oder ungelesen</string>
     <string name="nothing">Nichts</string>
     <string name="undo_sending">Senden rückgängig</string>

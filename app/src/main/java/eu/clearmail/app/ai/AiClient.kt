@@ -105,13 +105,17 @@ private suspend fun Call.reply(): Reply = suspendCancellableCoroutine { waiting 
 
 private fun problemOf(e: IOException) = if (e is InterruptedIOException) AiProblem.TIMEOUT else AiProblem.NO_CONNECTION
 
+internal fun jsonOf(text: String): JSONObject? = try {
+    JSONObject(text)
+} catch (_: JSONException) {
+    null
+} catch (_: StackOverflowError) {
+    null // nested without end
+}
+
 private fun read(response: Response): Reply {
     val source = response.body.source()
-    val content = if (source.request(MAX_BYTES + 1)) null else try {
-        JSONObject(source.readUtf8())
-    } catch (_: JSONException) {
-        null
-    }
+    val content = if (source.request(MAX_BYTES + 1)) null else jsonOf(source.readUtf8())
     return when {
         !response.isSuccessful -> Reply.Failed(problemOf(response.code, content?.optJSONObject("error")))
         content == null -> Reply.Failed(AiProblem.PROVIDER)

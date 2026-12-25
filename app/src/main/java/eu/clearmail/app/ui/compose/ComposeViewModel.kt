@@ -25,7 +25,7 @@ import eu.clearmail.app.compose.Suggestion
 import eu.clearmail.app.compose.Suggestions
 import eu.clearmail.app.compose.announcesAttachment
 import eu.clearmail.app.compose.attachFiles
-import eu.clearmail.app.compose.plainText
+import eu.clearmail.app.compose.shownText
 import eu.clearmail.app.data.IdentityEntity
 import eu.clearmail.app.data.OutgoingAttachmentEntity
 import eu.clearmail.app.data.OutgoingEntity
@@ -357,7 +357,7 @@ class ComposeViewModel(private val graph: Graph, val id: Long) : ViewModel() {
         val body = withContext(Dispatchers.IO) { graph.files.read(messageId) } ?: return null
         // Some programs write the address where the name belongs. It is not needed for an answer.
         val name = message.fromName?.takeIf { '@' !in it }
-        return Original(message.subject.orEmpty(), name, withContext(Dispatchers.Default) { plainText(body) })
+        return Original(message.subject.orEmpty(), name, withContext(Dispatchers.Default) { shownText(body) })
     }
 
     /** With this the user also agrees to what the sheet says about the provider. */

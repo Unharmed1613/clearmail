@@ -3,6 +3,7 @@ package eu.clearmail.app.ui.compose
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -112,13 +113,7 @@ fun SuggestionSheet(model: ComposeViewModel, task: AiTask, choice: AiChoice) = M
         )
         Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
             model.aiProblem?.let { Text(aiProblemText(LocalResources.current, it), color = clearColors.error) }
-            if (model.suggesting) {
-                Row(Modifier.heightIn(min = 48.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
-                    CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
-                    Text(stringResource(R.string.suggesting), Modifier.weight(1f))
-                    TextButton(model::cancelSuggestion, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cancel)) }
-                }
-            }
+            if (model.suggesting) Suggesting(model::cancelSuggestion)
         }
         if (!model.suggesting) {
             Button({ model.suggest() }, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = reply || model.notes.text.isNotBlank()) {
@@ -126,4 +121,16 @@ fun SuggestionSheet(model: ComposeViewModel, task: AiTask, choice: AiChoice) = M
             }
         }
     }
+}
+
+/** With large text the button moves below, so that the words stay whole. */
+@Composable
+fun Suggesting(onCancel: () -> Unit) = FlowRow(
+    Modifier.fillMaxWidth(), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically,
+) {
+    Row(Modifier.heightIn(min = 48.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+        CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+        Text(stringResource(R.string.suggesting))
+    }
+    TextButton(onCancel, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cancel)) }
 }
