@@ -26,6 +26,14 @@ class AutoconfigTest {
     private val certificate = HeldCertificate.Builder().addSubjectAlternativeName("autoconfig.example.org").build()
     private val server = MockWebServer()
     private lateinit var client: OkHttpClient
+    private val records = mutableMapOf<Pair<String, Int>, List<DnsRecord>>()
+    private val asked = java.util.Collections.synchronizedList(mutableListOf<String>())
+
+    private fun service(name: String, host: String, port: Int) {
+        records["$name._tcp.example.org" to DNS_SRV] = listOf(DnsRecord(host, port, 0, 0))
+    }
+
+    private fun noAutoconfig() = server.enqueue(MockResponse(code = 404))
 
     @Before
     fun setUp() {
@@ -44,7 +52,10 @@ class AutoconfigTest {
     @After
     fun tearDown() = server.close()
 
-    private fun autoconfig(timeoutMillis: Long = 10_000) = Autoconfig(client, port = server.port, timeoutMillis = timeoutMillis)
+    private fun autoconfig(timeoutMillis: Long = 10_000) = Autoconfig(client, { name, type ->
+        asked += name
+        records[name to type]?.let { dnsAnswer(name, type, *it.toTypedArray()) }
+    }, port = server.port, timeoutMillis = timeoutMillis)
 
     private fun lookup(email: String = MAIL, timeoutMillis: Long = 10_000) = runBlocking { autoconfig(timeoutMillis).lookup(email) }
 
@@ -146,6 +157,68 @@ class AutoconfigTest {
         assertEquals(Lookup.NeedsOAuth, lookup("max@hotmail.de"))
         assertEquals(Lookup.Unknown, lookup("max"))
         assertEquals(0, server.requestCount)
+    }
+
+    @Test
+    fun theDnsNamesTheServersWhenTheDomainDoesNotAnswer() {
+        noAutoconfig()
+        service("_imaps", "mail.example.net", 993)
+        service("_submission", "mail.example.net", 587)
+
+        assertEquals(
+            Lookup.Found(
+                ServerConfig("mail.example.net", 993, TLS, MAIL), ServerConfig("mail.example.net", 587, STARTTLS, MAIL), hint = null,
+            ),
+            lookup(),
+        )
+        assertFalse(asked.any { "max" in it })
+    }
+
+    @Test
+    fun encryptedFromTheStartComesFirst() {
+        noAutoconfig()
+        service("_imap", "old.example.net", 143)
+        service("_imaps", "new.example.net", 993)
+        service("_submission", "old.example.net", 587)
+        service("_submissions", "new.example.net", 465)
+        val found = lookup() as Lookup.Found
+        assertEquals(ServerConfig("new.example.net", 993, TLS, MAIL), found.incoming)
+        assertEquals(ServerConfig("new.example.net", 465, TLS, MAIL), found.outgoing)
+
+        noAutoconfig()
+        records.remove("_imaps._tcp.example.org" to DNS_SRV)
+        assertEquals(ServerConfig("old.example.net", 143, STARTTLS, MAIL), (lookup() as Lookup.Found).incoming)
+    }
+
+    @Test
+    fun aServiceThatIsNotOfferedOrHalfOfThemIsUnknown() {
+        noAutoconfig()
+        service("_imaps", "mail.example.net", 993)
+        assertEquals(Lookup.Unknown, lookup())
+
+        noAutoconfig()
+        service("_submission", "", 0) // a single dot: not offered
+        assertEquals(Lookup.Unknown, lookup())
+    }
+
+    @Test
+    fun hetznerIsKnownByItsMailServer() {
+        noAutoconfig()
+        records["example.org" to DNS_MX] = listOf(DnsRecord("www1.your-server.de", 0, 10, 0))
+        val found = lookup() as Lookup.Found
+        assertEquals(ServerConfig("mail.your-server.de", 993, TLS, MAIL), found.incoming)
+        assertEquals(ServerConfig("mail.your-server.de", 465, TLS, MAIL), found.outgoing)
+
+        noAutoconfig()
+        records["example.org" to DNS_MX] = listOf(DnsRecord("not-your-server.de", 0, 10, 0))
+        assertEquals(Lookup.Unknown, lookup())
+    }
+
+    @Test
+    fun theDnsIsNotAskedWhenTheDomainAnswers() {
+        server.enqueue(MockResponse(body = config(imap("SSL"))))
+        assertTrue(lookup() is Lookup.Found)
+        assertTrue(asked.isEmpty())
     }
 
     private companion object {

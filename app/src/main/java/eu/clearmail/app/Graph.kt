@@ -42,6 +42,7 @@ import eu.clearmail.app.setup.AccountCheck
 import eu.clearmail.app.setup.AccountChecker
 import eu.clearmail.app.setup.Autoconfig
 import eu.clearmail.app.setup.Lookup
+import eu.clearmail.app.setup.PhoneDns
 import eu.clearmail.app.sync.Drafts
 import eu.clearmail.app.sync.Outbox
 import eu.clearmail.app.sync.ServerSearch
@@ -151,7 +152,7 @@ fun createGraph(context: Context): Graph {
         credentials = credentials,
         settings = Settings(PreferenceDataStoreFactory.create { app.preferencesDataStoreFile("settings") }),
         engine = SyncEngine(db, files, outgoingFiles, credentials, servers),
-        lookup = Autoconfig(http)::lookup,
+        lookup = Autoconfig(http, PhoneDns())::lookup,
         sender = SmtpMailSender(sockets),
         contacts = PhoneContacts(app),
         context = app,

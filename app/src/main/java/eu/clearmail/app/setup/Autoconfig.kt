@@ -6,6 +6,7 @@ import java.io.IOException
 import java.time.Duration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -14,11 +15,13 @@ import org.jsoup.nodes.Element
 import org.jsoup.parser.Parser
 
 const val LOOKUP_TIMEOUT_MILLIS = 10_000L
+private const val DNS_TIMEOUT_MILLIS = 5_000L
 private const val MAX_BYTES = 256 * 1024L
 
-/** Finds the servers for an address: the list in the app first, then the domain itself. No one else is asked. */
+/** Finds the servers for an address: the list in the app first, then the domain itself, then its DNS records. No one else is asked. */
 class Autoconfig(
     client: OkHttpClient,
+    private val dns: DnsQuery,
     private val port: Int = 443,
     timeoutMillis: Long = LOOKUP_TIMEOUT_MILLIS,
 ) {
@@ -37,8 +40,9 @@ class Autoconfig(
         } catch (_: IllegalArgumentException) {
             return Lookup.Unknown
         }
-        val xml = runInterruptible(Dispatchers.IO) { download(url) } ?: return Lookup.Unknown
-        return parseAutoconfig(xml, email) ?: Lookup.Unknown
+        return runInterruptible(Dispatchers.IO) { download(url) }?.let { parseAutoconfig(it, email) }
+            ?: withTimeoutOrNull(DNS_TIMEOUT_MILLIS) { dns.mailServers(domain, email) }
+            ?: Lookup.Unknown
     }
 
     private fun download(url: HttpUrl): String? = try {
@@ -60,7 +64,7 @@ fun parseAutoconfig(xml: String, email: String): Lookup.Found? {
 }
 
 private val passwordKinds = setOf("password-cleartext", "plain", "password-encrypted", "secure")
-private val hostPattern = Regex("[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?")
+internal val hostPattern = Regex("[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?")
 
 private fun Element.toServer(email: String): ServerConfig? {
     fun text(tag: String) = selectFirst("> $tag")?.text()?.trim().orEmpty()
