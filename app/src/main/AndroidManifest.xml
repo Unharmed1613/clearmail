@@ -35,16 +35,14 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="*/*" />
             </intent-filter>
+            <!-- The pattern fits every address. It makes clearmail match more closely than the entry with which phones prefer
+                 Gmail for the scheme alone. Android finds that entry first and would never keep “Always” for clearmail. -->
             <intent-filter>
                 <action android:name="android.intent.action.SENDTO" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:scheme="mailto" />
-            </intent-filter>
-            <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="mailto" />
+                <data android:scheme="mailto" android:sspPattern=".*" />
             </intent-filter>
         </activity>
 
