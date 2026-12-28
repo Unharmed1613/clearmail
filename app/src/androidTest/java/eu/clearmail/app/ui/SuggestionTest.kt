@@ -1,5 +1,6 @@
 package eu.clearmail.app.ui
 
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
@@ -52,6 +53,8 @@ class SuggestionTest {
     private fun await(id: Int) = await(app.text(id))
     private fun awaitGone(id: Int) = compose.waitUntilDoesNotExist(hasText(app.text(id)), 5_000)
     private fun awaitTag(tag: String) = compose.waitUntilAtLeastOneExists(hasTestTag(tag), 5_000)
+    private fun awaitReply() = compose.waitUntilAtLeastOneExists(hasContentDescription(app.text(R.string.reply)), 10_000)
+    private fun tapReply() = compose.onNodeWithContentDescription(app.text(R.string.reply)).performScrollTo().performClick()
     private fun tap(id: Int) = compose.onNodeWithText(app.text(id)).performClick()
     private fun written(tag: String) = compose.onNodeWithTag(tag).fetchSemanticsNode().config[SemanticsProperties.EditableText].text
     private fun rows() = runBlocking { app.db.outgoing().run { allIds().mapNotNull { get(it) } } }
@@ -82,8 +85,8 @@ class SuggestionTest {
         app.launch()
         await(message.subject!!)
         compose.onNodeWithText(message.subject).performClick()
-        await(R.string.reply)
-        tap(R.string.reply)
+        awaitReply()
+        tapReply()
         awaitTag("text")
     }
 

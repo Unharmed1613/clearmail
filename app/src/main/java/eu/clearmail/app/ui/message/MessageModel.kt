@@ -17,7 +17,9 @@ import eu.clearmail.app.mail.MailProblem
 import eu.clearmail.app.mail.MessageFlag
 import eu.clearmail.app.reader.MailRenderer
 import eu.clearmail.app.reader.Showing
+import eu.clearmail.app.reader.printPage
 import eu.clearmail.app.reader.showing
+import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
@@ -41,6 +43,9 @@ enum class AttachmentUse { OPEN, SAVE, SHARE }
 sealed interface Content {
     data object Loading : Content
     class Failed(val problem: MailProblem) : Content
+
+    /** The user wants to see only the words. */
+    class AsText(val text: String) : Content
 
     /** [text]: when only that can be shown. [canLoadAlways]: the images of this sender can be allowed for good. */
     class Loaded(
@@ -66,6 +71,9 @@ sealed interface MessageEvent {
     class AttachmentFailed(val problem: MailProblem) : MessageEvent
     class Saved(val worked: Boolean) : MessageEvent
     class Written(val draftId: Long) : MessageEvent
+    class Headers(val text: String) : MessageEvent
+    class Share(val subject: String, val text: String) : MessageEvent
+    class Print(val title: String, val html: String, val images: Map<String, EmbeddedImage>, val remoteContent: Boolean) : MessageEvent
 
     /** Without its text it cannot be forwarded. */
     data object NotOnPhone : MessageEvent
@@ -73,6 +81,9 @@ sealed interface MessageEvent {
 
 const val REMOTE_CONTENT = "remoteContent"
 const val ORIGINAL = "original"
+const val PLAIN = "plain"
+const val ORIGINAL_COLORS = "originalColors"
+private const val HEADERS_BYTES = 50_000
 private const val PLAIN_TEXT_LENGTH = 100_000
 
 /** The message that is open. It lives until another one is opened, also while the phone is turned. */
@@ -87,6 +98,9 @@ class MessageModel(private val graph: Graph, val messageId: Long, private val sa
     private var failed = false
 
     val events: Flow<MessageEvent> = eventChannel.receiveAsFlow()
+
+    /** In the dark the message keeps the colors it was sent with. */
+    val originalColors: StateFlow<Boolean> = saved.getStateFlow(ORIGINAL_COLORS, false)
 
     /** Null until the phone's storage has answered. */
     val state: StateFlow<MessageState?> = combine(
@@ -157,6 +171,16 @@ class MessageModel(private val graph: Graph, val messageId: Long, private val sa
         scope.launch { render() }
     }
 
+    fun toggleOriginalColors() {
+        saved[ORIGINAL_COLORS] = !originalColors.value
+    }
+
+    /** Without formatting, images and links, or again as it was sent. */
+    fun togglePlain() {
+        saved[PLAIN] = saved.get<Boolean>(PLAIN) != true
+        scope.launch { render() }
+    }
+
     fun showingFailed() {
         failed = true
         scope.launch { render() }
@@ -164,6 +188,10 @@ class MessageModel(private val graph: Graph, val messageId: Long, private val sa
 
     private suspend fun render() {
         val body = body ?: return
+        if (saved[PLAIN] ?: false) {
+            content.value = Content.AsText(withContext(Dispatchers.Default) { body.plain() })
+            return
+        }
         val sender = senderToAllow()
         val remoteContent = saved[REMOTE_CONTENT] ?: false || sender != null && graph.db.imageSenders().allowed(sender)
         val original = saved[ORIGINAL] ?: false
@@ -193,6 +221,56 @@ class MessageModel(private val graph: Graph, val messageId: Long, private val sa
     private suspend fun accountId(): Long? = account
         ?: graph.db.messages().get(messageId)?.let { graph.db.folders().get(it.folderId)?.accountId }.also { account = it }
 
+    fun editAsNew() = writing { graph.draftMaker.editAsNew(messageId) }
+
+    fun forwardAsAttachment() {
+        var problem: MailProblem? = null
+        writing({ problem }) { graph.draftMaker.forwardAsAttachment(messageId) { problem = it } }
+    }
+
+    fun showHeaders() {
+        scope.launch {
+            val file = withContext(Dispatchers.IO) { File.createTempFile("headers", ".txt", graph.cacheDir) }
+            try {
+                val problem = graph.engine.loadRaw(messageId, "HEADER", file)
+                eventChannel.send(
+                    if (problem != null) MessageEvent.AttachmentFailed(problem)
+                    else MessageEvent.Headers(withContext(Dispatchers.IO) { file.readText().take(HEADERS_BYTES).replace("\r\n", "\n").trim() }),
+                )
+            } finally {
+                file.delete()
+            }
+        }
+    }
+
+    fun share() {
+        scope.launch {
+            val shared = graph.draftMaker.shareText(messageId)
+            eventChannel.send(if (shared == null) MessageEvent.NotOnPhone else MessageEvent.Share(shared.first, shared.second))
+        }
+    }
+
+    /** As it is on the screen: with the images that are shown there, or as words only. */
+    fun print() {
+        scope.launch {
+            val message = graph.db.messages().get(messageId)
+            val body = body
+            val shown = content.value
+            if (message == null || body == null) {
+                eventChannel.send(MessageEvent.NotOnPhone)
+                return@launch
+            }
+            val loaded = shown as? Content.Loaded
+            val lines = graph.draftMaker.headerLines(message)
+            val html = withContext(Dispatchers.Default) {
+                val mail = (loaded?.showing as? Showing.Html)?.mail ?: renderer.render(StoredBody(null, body.plain()), false)
+                printPage(mail, lines)
+            }
+            val title = message.subject?.takeIf(String::isNotBlank) ?: "clearmail"
+            eventChannel.send(MessageEvent.Print(title, html, loaded?.images.orEmpty(), loaded?.remoteContent ?: false))
+        }
+    }
+
     fun reply(all: Boolean) = writing { graph.draftMaker.reply(messageId, all) }
     fun forward() = writing { graph.draftMaker.forward(messageId) }
 
@@ -201,13 +279,15 @@ class MessageModel(private val graph: Graph, val messageId: Long, private val sa
         parseMailto(link)?.let { graph.draftMaker.new(accountId(), it.to, it.cc, it.bcc, it.subject, it.text) }
     }
 
-    private fun writing(create: suspend () -> Long?) {
+    private fun writing(problem: () -> MailProblem? = { null }, create: suspend () -> Long?) {
         if (writing) return
         writing = true
         scope.launch {
             try {
                 val id = create()
-                eventChannel.send(if (id == null) MessageEvent.NotOnPhone else MessageEvent.Written(id))
+                val failed = problem()
+                if (failed != null) eventChannel.send(MessageEvent.AttachmentFailed(failed))
+                if (id != null) eventChannel.send(MessageEvent.Written(id)) else if (failed == null) eventChannel.send(MessageEvent.NotOnPhone)
             } finally {
                 writing = false
             }

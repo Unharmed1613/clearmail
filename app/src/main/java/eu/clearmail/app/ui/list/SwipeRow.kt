@@ -133,7 +133,7 @@ private fun Behind(action: RowAction, kind: FolderKind, atTheLeft: Boolean, modi
     val deletes = action is RowAction.Move && (action.kind == MoveKind.TRASH || action.kind == MoveKind.FOREVER)
     val color = if (deletes) clearColors.page else clearColors.heading
     Box(
-        modifier.background(if (deletes) clearColors.error else clearColors.tint).padding(horizontal = 20.dp).clearAndSetSemantics {},
+        modifier.background(if (deletes) clearColors.error else MaterialTheme.colorScheme.tertiaryContainer).padding(horizontal = 20.dp).clearAndSetSemantics {},
         contentAlignment = if (atTheLeft) AbsoluteAlignment.CenterLeft else AbsoluteAlignment.CenterRight,
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

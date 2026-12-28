@@ -81,7 +81,7 @@ fun SuggestionLine(task: AiTask, onClick: () -> Unit) = Column {
         Icon(painterResource(R.drawable.ic_suggestion), contentDescription = null, tint = clearColors.mark)
         Text(stringResource(if (task == AiTask.REPLY) R.string.suggest_reply else R.string.suggest_text), color = clearColors.mark)
     }
-    HorizontalDivider(color = clearColors.tint)
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 }
 
 /** Says each time what goes where, before anything is sent. */

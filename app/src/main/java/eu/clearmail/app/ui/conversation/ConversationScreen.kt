@@ -3,6 +3,12 @@ package eu.clearmail.app.ui.conversation
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
+import eu.clearmail.app.mail.MessageFlag
+import eu.clearmail.app.ui.message.Answer
+import eu.clearmail.app.ui.message.Content
+import eu.clearmail.app.ui.message.MessageState
+import eu.clearmail.app.ui.message.canDarken
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -85,7 +91,7 @@ fun ConversationScreen(
     LaunchedEffect(model) { model.closed.collect { onBack() } }
     deleting?.let { DeleteQuestion(it, model::answerDeleting) }
     val state = current
-    ScreenFrame("", onBack, snackbar, actions = { if (state != null && state.mails.isNotEmpty()) Actions(state, model) }) { padding ->
+    ScreenFrame("", onBack, snackbar, actions = { if (state != null && state.mails.isNotEmpty()) Menu(state, model) }) { padding ->
         when {
             state == null -> Unit
             state.mails.isEmpty() -> Text(stringResource(R.string.problem_message_gone), Modifier.padding(padding).padding(16.dp))
@@ -94,22 +100,53 @@ fun ConversationScreen(
     }
 }
 
+/** Everything that can be done with the open message and with the conversation. */
 @Composable
-private fun Actions(state: ConversationState, model: ConversationViewModel) {
+private fun Menu(state: ConversationState, model: ConversationViewModel) {
     val res = LocalResources.current
     var open by remember { mutableStateOf(false) }
     var moving by rememberSaveable { mutableStateOf(false) }
     if (moving) FolderPicker(state.targets, { moving = false; model.moveAllTo(it) }, { moving = false })
-    for (kind in listOfNotNull(state.actions.archive, state.actions.delete)) {
-        IconButton({ model.moveAll(kind) }) { Icon(painterResource(moveIcon(kind)), moveName(res, kind, state.from)) }
-    }
+    val current by model.message.collectAsStateWithLifecycle()
+    val message = current?.takeIf { it.messageId == state.openId }
+    val shown = message?.state?.collectAsStateWithLifecycle()?.value
+    val original = message?.originalColors?.collectAsStateWithLifecycle()?.value == true
+    val canDarken = remember { canDarken() }
+
     IconButton({ open = true }) { Icon(painterResource(R.drawable.ic_more), stringResource(R.string.more)) }
     DropdownMenu(open, { open = false }) {
-        if (state.targets.isNotEmpty()) DropdownMenuItem({ Text(stringResource(R.string.move)) }, { open = false; moving = true })
-        state.actions.spam?.let { kind -> DropdownMenuItem({ Text(moveName(res, kind, state.from)) }, { open = false; model.moveAll(kind) }) }
-        DropdownMenuItem({ Text(stringResource(R.string.mark_unread)) }, { open = false; model.markUnread() })
+        @Composable
+        fun entry(name: String, onClick: () -> Unit) = DropdownMenuItem({ Text(name) }, { open = false; onClick() })
+        val there = message?.takeIf { shown?.message != null }
+        if (there != null && shown?.canReplyAll == true) entry(stringResource(R.string.reply_all)) { there.reply(all = true) }
+        if (state.targets.isNotEmpty()) entry(stringResource(R.string.move)) { moving = true }
+        if (there != null) {
+            val plain = plain(shown)
+            entry(stringResource(R.string.show_headers), there::showHeaders)
+            entry(stringResource(R.string.print), there::print)
+            entry(stringResource(if (plain) R.string.show_formatted else R.string.show_plain), there::togglePlain)
+            entry(stringResource(R.string.forward), there::forward)
+            entry(stringResource(R.string.forward_attached), there::forwardAsAttachment)
+            entry(stringResource(R.string.edit_as_new), there::editAsNew)
+            entry(stringResource(R.string.share), there::share)
+        }
+        state.actions.spam?.let { kind -> entry(moveName(res, kind, state.from)) { model.moveAll(kind) } }
+        entry(stringResource(R.string.mark_unread), model::markUnread)
+        if (there != null) {
+            val flagged = shown?.message?.flagged == true
+            entry(stringResource(if (flagged) R.string.unstar else R.string.star)) { there.setFlag(MessageFlag.FLAGGED, !flagged) }
+            if (isSystemInDarkTheme() && canDarken && !plain(shown)) {
+                entry(stringResource(if (original) R.string.show_dark else R.string.show_original), there::toggleOriginalColors)
+            }
+        }
+        // With only one message the button below does the same.
+        val mail = state.open
+        val delete = mail?.let { actionsIn(it.kind, state.availableFolders).delete }
+        if (mail != null && delete != null && state.mails.size > 1) entry(stringResource(R.string.delete_this)) { model.move(mail.id, delete) }
     }
 }
+
+private fun plain(state: MessageState?) = state?.content is Content.AsText
 
 /** Not a lazy list: the text of the open message would have to load again whenever it leaves the screen. */
 @Composable
@@ -117,6 +154,7 @@ private fun Mails(
     graph: Graph, state: ConversationState, model: ConversationViewModel, snackbar: SnackbarHostState, onWrite: (Long) -> Unit, modifier: Modifier,
 ) {
     val message by model.message.collectAsStateWithLifecycle()
+    val res = LocalResources.current
     val scroll = rememberScrollState()
     val time = rememberTimes()
     val place = state.mails.indexOfFirst { it.id == state.openId }
@@ -149,8 +187,9 @@ private fun Mails(
                         val opened = message?.takeIf { it.messageId == mail.id } ?: return@Box
                         // Replies name the subject once more; only another one is news.
                         val other = mail.row.subject?.trim()?.takeIf { it.isNotEmpty() && !it.endsWith(subject, ignoreCase = true) }
-                        val delete = actionsIn(mail.kind, state.availableFolders).delete
-                        MessageBody(graph, opened, other, snackbar, onWrite, onDelete = delete?.let { { model.move(mail.id, it) } })
+                        val below = listOfNotNull(state.actions.delete, state.actions.archive)
+                            .map { kind -> Answer(moveIcon(kind), moveName(res, kind, state.from)) { model.moveAll(kind) } }
+                        MessageBody(graph, opened, other, snackbar, onWrite, below)
                     }
                 }
                 HorizontalDivider(color = clearColors.soft)

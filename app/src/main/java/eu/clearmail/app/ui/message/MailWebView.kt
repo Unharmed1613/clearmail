@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Color
 import android.net.Uri
+import android.print.PrintManager
 import android.view.ContextThemeWrapper
 import android.view.MotionEvent
 import android.view.View
@@ -70,6 +71,23 @@ fun MailWebView(
     )
 }
 
+/**
+ * Hands a message to the printing of Android, in light colors. Runs and loads no more than the view on the screen.
+ * The view must be kept as long as the printing may read from it. Null: the phone has no view for HTML.
+ */
+fun printMail(context: Context, job: MessageEvent.Print): WebView? = try {
+    MailView(context, dark = false).apply {
+        webViewClient = Client(job.images, job.remoteContent, onLink = {}, onFailed = {}) { view ->
+            val printing = context.getSystemService(PrintManager::class.java)
+            printing.print(job.title, view.createPrintDocumentAdapter(job.title), null)
+        }
+        settings.blockNetworkLoads = !job.remoteContent
+        loadDataWithBaseURL(null, job.html, "text/html", "utf-8", null)
+    }
+} catch (_: RuntimeException) {
+    null
+}
+
 /** With the light or dark theme of its own, because the message reads from it which colors to use. */
 private fun themed(context: Context, dark: Boolean): Context {
     val night = if (dark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
@@ -133,7 +151,16 @@ private class Client(
     private val remoteContent: Boolean,
     private val onLink: (Int) -> Unit,
     private val onFailed: () -> Unit,
+    private val onLoaded: ((WebView) -> Unit)? = null,
 ) : WebViewClient() {
+    private var told = false
+
+    override fun onPageFinished(view: WebView, url: String?) {
+        if (told) return
+        told = true
+        onLoaded?.invoke(view)
+    }
+
     /** Null lets the request pass. Runs on a thread of the WebView. */
     override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
         val url = request.url

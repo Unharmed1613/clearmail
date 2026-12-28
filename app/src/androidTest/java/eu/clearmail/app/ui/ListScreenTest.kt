@@ -88,10 +88,8 @@ class ListScreenTest {
         app.servers.of(A).failWith(MailProblem.SERVER)
         app.launch()
         await(app.text(R.string.problem_server))
-        compose.onAllNodesWithText(app.text(R.string.no_messages)).assertCountEquals(0)
         app.servers.of(A).failWith(null)
         compose.onNodeWithText(app.text(R.string.try_again)).performClick()
-        await(app.text(R.string.no_messages))
         awaitGone(app.text(R.string.problem_server))
     }
 
@@ -203,9 +201,10 @@ class ListScreenTest {
         scenario.recreate()
         await(app.text(R.string.loading_messages))
         answer.complete(Unit)
-        await(app.text(R.string.no_messages))
+        awaitGone(app.text(R.string.loading_messages))
         scenario.recreate()
-        await(app.text(R.string.no_messages))
+        compose.waitUntilAtLeastOneExists(hasTestTag("messages"), 10_000)
+        compose.onAllNodesWithText(app.text(R.string.no_messages)).assertCountEquals(0) // an empty inbox says nothing
         assertEquals(1, app.servers.of(A).log.count { it.startsWith("window INBOX") })
     }
 

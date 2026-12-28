@@ -24,6 +24,8 @@ private const val HEADER_LENGTH = 900
 private val lineEnd = Regex("\r\n|\r|\n")
 private val simpleType = Regex("[a-z0-9][a-z0-9.+_-]*/[a-z0-9][a-z0-9.+_-]*")
 private const val UNKNOWN_TYPE = "application/octet-stream"
+const val MAIL_TYPE = "message/rfc822"
+private const val LINE_LENGTH = 999 // with the CR
 
 /**
  * Plain text and attachments, nothing else: no header names the app, its version, the time zone or asks for a receipt.
@@ -81,11 +83,39 @@ private fun shorten(text: String, length: Int) = when {
 
 private fun OutgoingFile.toPart(): MimeBodyPart {
     val name = shorten(name.onOneLine(), FILE_NAME_LENGTH).ifEmpty { "attachment" }
-    // Messages and multiparts must not be encoded in base64, so they travel as plain files.
-    val type = mimeType.lowercase().takeIf { simpleType.matches(it) && !it.startsWith("message/") && !it.startsWith("multipart/") }
-    return MimeBodyPart(FileBody(file), Headers.contentType(type ?: UNKNOWN_TYPE, name)).apply {
-        setHeader(MimeHeader.HEADER_CONTENT_TRANSFER_ENCODING, "base64")
+    // Messages and multiparts must not be encoded in base64. A mail that can go out as it is stays a mail; the others travel as plain files.
+    val asMail = mimeType.equals(MAIL_TYPE, ignoreCase = true) && file.isPlainAscii()
+    val type = if (asMail) MAIL_TYPE else {
+        mimeType.lowercase().takeIf { simpleType.matches(it) && !it.startsWith("message/") && !it.startsWith("multipart/") }
+    }
+    return MimeBodyPart(if (asMail) UnchangedBody(file) else FileBody(file), Headers.contentType(type ?: UNKNOWN_TYPE, name)).apply {
+        setHeader(MimeHeader.HEADER_CONTENT_TRANSFER_ENCODING, if (asMail) "7bit" else "base64")
         setHeader(MimeHeader.HEADER_CONTENT_DISPOSITION, Headers.contentDisposition("attachment", name, file.length()))
+    }
+}
+
+/** Seven bits, lines that end with CR LF and are not too long: every server takes this without encoding. */
+private fun File.isPlainAscii(): Boolean = inputStream().buffered().use { input ->
+    var length = 0
+    var last = 0
+    while (true) {
+        val byte = input.read()
+        if (byte < 0) break
+        if (byte == 0 || byte > 127 || (byte == '\n'.code) != (last == '\r'.code)) return@use false
+        length = if (byte == '\n'.code) 0 else length + 1
+        if (length > LINE_LENGTH) return@use false
+        last = byte
+    }
+    last != '\r'.code
+}
+
+private class UnchangedBody(private val file: File) : Body {
+    override fun getInputStream(): InputStream = file.inputStream()
+
+    override fun setEncoding(encoding: String) = require(encoding.equals("7bit", ignoreCase = true))
+
+    override fun writeTo(out: OutputStream) {
+        inputStream.use { it.copyTo(out) }
     }
 }
 

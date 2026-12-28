@@ -116,7 +116,7 @@ private fun Chip(person: MailAddress, onRemove: () -> Unit) {
     var full by remember(person) { mutableStateOf(false) }
     val name = person.name
     Row(
-        Modifier.padding(end = 6.dp, top = 4.dp, bottom = 4.dp).clip(RoundedCornerShape(20.dp)).background(clearColors.tint),
+        Modifier.padding(end = 6.dp, top = 4.dp, bottom = 4.dp).clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.secondaryContainer),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val show = stringResource(R.string.show_address)

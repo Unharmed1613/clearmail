@@ -1,5 +1,6 @@
 package eu.clearmail.app.ui
 
+import androidx.compose.ui.test.onAllNodesWithText
 import android.app.Instrumentation
 import android.content.Intent
 import android.content.IntentFilter
@@ -10,7 +11,6 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -19,7 +19,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -56,6 +55,11 @@ class SettingsScreenTest {
     private fun await(text: String) = compose.waitUntilAtLeastOneExists(hasText(text, substring = true), 10_000)
     private fun click(id: Int) = compose.onNodeWithText(app.text(id)).performScrollTo().performClick()
     private fun account(id: Long) = runBlocking { app.db.accounts().get(id) }
+
+    private fun openInfo() {
+        await(app.text(R.string.inbox))
+        compose.onNodeWithContentDescription(app.text(R.string.info_page_title)).performClick()
+    }
 
     private fun openSettings() {
         await(app.text(R.string.inbox))
@@ -198,10 +202,9 @@ class SettingsScreenTest {
         val monitor = instrumentation.addMonitor(policy, Instrumentation.ActivityResult(0, null), true)
         app.addAccount(A)
         app.launch()
-        openSettings()
-        click(R.string.about)
+        openInfo()
         await(app.text(R.string.ai_data_text))
-        click(R.string.privacy)
+        click(R.string.info_page_privacy)
         compose.waitUntil(5_000) { monitor.hits == 1 }
         instrumentation.removeMonitor(monitor)
     }
@@ -210,13 +213,13 @@ class SettingsScreenTest {
     fun theInfoScreenNamesVersionSourceAndLicenses() {
         app.addAccount(A)
         app.launch()
-        openSettings()
-        click(R.string.about)
+        openInfo()
         await(BuildConfig.VERSION_NAME)
-        await(app.text(R.string.source_visible))
-        click(R.string.licenses)
+        await(app.text(R.string.info_page_license_text))
+        click(R.string.info_page_libraries)
+        compose.onAllNodesWithText("Copyright notices")[1].performScrollTo().performClick() // below the list of libraries
         for (text in listOf("K-9 Mail Developers", "Apache License", "jsoup", "Changed for clearmail")) {
-            compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text, substring = true))
+            compose.onAllNodesWithText(text, substring = true)[0].assertExists()
         }
     }
 

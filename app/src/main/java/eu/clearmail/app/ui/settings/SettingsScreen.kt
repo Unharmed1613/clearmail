@@ -51,7 +51,7 @@ import eu.clearmail.app.ui.theme.clearColors
 @Composable
 fun SettingsScreen(
     graph: Graph, onBack: () -> Unit, onAccount: (Long) -> Unit, onAddAccount: () -> Unit, onNotifications: () -> Unit, onImageSenders: () -> Unit,
-    onAi: () -> Unit, onAbout: () -> Unit,
+    onAi: () -> Unit,
 ) {
     val model = viewModel { SettingsViewModel(graph) }
     val res = LocalResources.current
@@ -86,8 +86,6 @@ fun SettingsScreen(
             fun seconds(choice: Int) = if (choice == 0) res.getString(R.string.off) else res.getQuantityString(R.plurals.seconds, choice, choice)
             ChoiceRow(R.string.undo_sending, state.undoSeconds, undoChoices, ::seconds, model::setUndoSeconds)
             SettingsRow(stringResource(R.string.ai_writing), ai?.let { providerName(res, it) } ?: stringResource(R.string.off), onClick = onAi)
-            SectionTitle(stringResource(R.string.app_name))
-            SettingsRow(stringResource(R.string.about), onClick = onAbout)
         }
     }
 }

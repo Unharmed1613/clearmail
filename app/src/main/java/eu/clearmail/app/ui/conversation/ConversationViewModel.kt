@@ -15,6 +15,8 @@ import eu.clearmail.app.ui.list.actionsIn
 import eu.clearmail.app.ui.list.targetsFor
 import eu.clearmail.app.ui.message.MessageModel
 import eu.clearmail.app.ui.message.ORIGINAL
+import eu.clearmail.app.ui.message.ORIGINAL_COLORS
+import eu.clearmail.app.ui.message.PLAIN
 import eu.clearmail.app.ui.message.REMOTE_CONTENT
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
@@ -166,6 +168,8 @@ class ConversationViewModel(
         if (messageId == openId.value) return
         saved[REMOTE_CONTENT] = false
         saved[ORIGINAL] = false
+        saved[PLAIN] = false
+        saved[ORIGINAL_COLORS] = false
         saved[OPEN] = messageId
         start(messageId)
     }

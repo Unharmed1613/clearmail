@@ -120,7 +120,7 @@ class ConversationScreenTest {
         await(app.text(R.string.me))
         compose.onNodeWithContentDescription(app.text(R.string.archive)).performClick()
         await(plural(R.plurals.archived, 2))
-        await(app.text(R.string.no_messages)) // back in the list
+        compose.waitUntilAtLeastOneExists(hasTestTag("menu"), 10_000) // back in the list
         assertEquals(2, shownIn(FolderKind.ARCHIVE).size)
         assertEquals(1, shownIn(FolderKind.SENT).size)
         compose.onNodeWithText(app.text(R.string.undo)).performClick()
@@ -131,14 +131,12 @@ class ConversationScreenTest {
     fun deletingOneMessageLeavesTheOthers() {
         open(message(1, "Anna", true), message(2, "Ben", true))
         assertOpen("Ben")
-        compose.onNodeWithContentDescription(app.text(R.string.message_options)).performClick()
-        compose.onNode(hasText(app.text(R.string.delete_this)) and hasAnyAncestor(isPopup())).performClick()
+        fromMenu(R.string.delete_this)
         awaitGone("Ben")
         assertOpen("Anna")
         assertEquals(1 to 1, shownIn(FolderKind.INBOX).size to shownIn(FolderKind.TRASH).size)
-        compose.onNodeWithContentDescription(app.text(R.string.message_options)).performClick()
-        compose.onNode(hasText(app.text(R.string.delete_this)) and hasAnyAncestor(isPopup())).performClick()
-        await(app.text(R.string.no_messages)) // nothing left to read
+        compose.onNodeWithContentDescription(app.text(R.string.delete)).performClick() // only one is left: the button does it
+        compose.waitUntilAtLeastOneExists(hasTestTag("menu"), 10_000) // nothing left to read
     }
 
     @Test
@@ -211,12 +209,69 @@ class ConversationScreenTest {
         assertTrue("$millis ms", millis < 2_000)
     }
 
+    private fun fromMenu(id: Int) {
+        compose.onNodeWithContentDescription(app.text(R.string.more)).performClick()
+        compose.onNode(hasText(app.text(id)) and hasAnyAncestor(isPopup())).performScrollTo().performClick()
+    }
+
+    private fun outgoing() = runBlocking { app.db.outgoing().run { allIds().mapNotNull { get(it) } } }
+
+    @Test
+    fun theButtonsBelowActOnTheWholeConversation() {
+        open(message(1, "Anna", true), message(2, "Ben", true))
+        assertOpen("Ben")
+        compose.onNodeWithContentDescription(app.text(R.string.delete)).performScrollTo().performClick()
+        compose.waitUntilAtLeastOneExists(hasTestTag("menu"), 10_000)
+        compose.waitUntil(5_000) { shownIn(FolderKind.TRASH).size == 2 }
+    }
+
+    @Test
+    fun theHeaderLinesAreShownAsTheServerHasThem() {
+        open(FakeMessage(1, "Meeting", content = mapOf("HEADER" to "Received: from somewhere\r\nX-Strange: yes\r\n\r\n".toByteArray())))
+        fromMenu(R.string.show_headers)
+        await("X-Strange: yes")
+        compose.onNodeWithText(app.text(R.string.close)).performClick()
+        awaitGone("X-Strange")
+    }
+
+    @Test
+    fun aMessageCanBeShownWithoutFormattingAndBack() {
+        open(FakeMessage(1, "Meeting", html = "<p><b>Bold</b> words</p>", text = null))
+        fromMenu(R.string.show_plain)
+        await("Bold words")
+        compose.waitUntil(20_000) { webViews() == 0 }
+        fromMenu(R.string.show_formatted)
+        compose.waitUntil(20_000) { webViews() == 1 }
+    }
+
+    @Test
+    fun aMessageGoesOnAsAttachment() {
+        val raw = "Subject: Meeting\r\n\r\nThe whole message\r\n".toByteArray()
+        open(FakeMessage(1, "Meeting", content = mapOf("" to raw)))
+        fromMenu(R.string.forward_attached)
+        compose.waitUntilAtLeastOneExists(hasTestTag("text"), 10_000)
+        val draft = outgoing().single()
+        assertEquals("Fwd: Meeting", draft.subject)
+        val file = runBlocking { app.db.outgoing().attachments(draft.id) }.single()
+        assertEquals("Meeting.eml" to "message/rfc822", file.name to file.mimeType)
+        assertEquals(String(raw), app.outgoingFiles.file(draft.id, file.id).readText())
+    }
+
+    @Test
+    fun aMessageIsEditedAsANewOne() {
+        open(message(1, "Anna", true))
+        fromMenu(R.string.edit_as_new)
+        compose.waitUntilAtLeastOneExists(hasTestTag("text"), 10_000)
+        val draft = outgoing().single()
+        assertEquals(listOf("Meeting", "max@example.org", "Text of Anna", null), listOf(draft.subject, draft.toList, draft.text, draft.inReplyTo))
+    }
+
     @Test
     fun unreadGoesBackToTheList() {
         open(message(1, "Anna", true), message(2, "Ben", true))
         assertOpen("Ben")
         compose.onNodeWithContentDescription(app.text(R.string.more)).performClick()
-        compose.onNodeWithText(app.text(R.string.mark_unread)).performClick()
+        compose.onNodeWithText(app.text(R.string.mark_unread)).performScrollTo().performClick()
         compose.waitUntilAtLeastOneExists(hasTestTag("menu"), 5_000)
         compose.waitUntilAtLeastOneExists(hasContentDescription(app.text(R.string.unread)), 5_000)
     }

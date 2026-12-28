@@ -2,6 +2,14 @@ package eu.clearmail.app.ui.message
 
 import android.app.Activity
 import android.content.Intent
+import android.webkit.WebView
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.text.font.FontFamily
+import eu.clearmail.app.ui.list.SmallIcon
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -12,15 +20,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -45,13 +50,9 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.Hyphens
-import androidx.compose.ui.text.style.LineBreak
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -71,17 +72,19 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlinx.coroutines.launch
 
-/** An open message with all that can be done with it. [subject] null: it stands above already. [onDelete] null: not offered. */
+/** Archiving or deleting, as a button below the message. */
+class Answer(val icon: Int, val name: String, val onClick: () -> Unit)
+
+/** An open message with all that belongs to it. [subject] null: it stands above already. [below]: what stands beside "Reply". */
 @Composable
 fun MessageBody(
-    graph: Graph, model: MessageModel, subject: String?, snackbar: SnackbarHostState, onWrite: (draftId: Long) -> Unit, onDelete: (() -> Unit)?,
+    graph: Graph, model: MessageModel, subject: String?, snackbar: SnackbarHostState, onWrite: (draftId: Long) -> Unit, below: List<Answer>,
     modifier: Modifier = Modifier,
 ) {
     val current by model.state.collectAsStateWithLifecycle()
     val darkTheme = isSystemInDarkTheme()
-    val canDarken = remember { canDarken() }
-    var original by rememberSaveable { mutableStateOf(false) }
-    AttachmentEvents(graph, model, snackbar, onWrite)
+    val original by model.originalColors.collectAsStateWithLifecycle()
+    Events(graph, model, snackbar, onWrite)
 
     Column(modifier.fillMaxWidth()) {
         val state = current ?: return@Column
@@ -89,13 +92,7 @@ fun MessageBody(
             Text(stringResource(R.string.problem_message_gone), Modifier.padding(16.dp))
             return@Column
         }
-        Header(state.message, subject) {
-            val flagged = state.message.flagged
-            IconButton({ model.setFlag(MessageFlag.FLAGGED, !flagged) }) {
-                Icon(painterResource(if (flagged) R.drawable.ic_star else R.drawable.ic_star_outline), stringResource(if (flagged) R.string.unstar else R.string.star))
-            }
-            Menu(onDelete, original, onOriginal = if (darkTheme && canDarken) ({ original = !original }) else null)
-        }
+        Header(state.message, subject)
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             for (attachment in state.attachments) {
                 AttachmentRow(attachment, attachment.id in state.loadingAttachments) { model.use(attachment, it) }
@@ -103,47 +100,19 @@ fun MessageBody(
         }
         if (state.message.bodyCut && state.content is Content.Loaded) Note { Text(stringResource(R.string.message_cut), style = MaterialTheme.typography.bodyMedium) }
         MessageContent(state.content, darkTheme && !original, model, snackbar)
-        Answers(state.canReplyAll, model)
-    }
-}
-
-@Composable
-private fun Answers(all: Boolean, model: MessageModel) = Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp)) {
-    AnswerButton(R.drawable.ic_reply, R.string.reply) { model.reply(all = false) }
-    if (all) AnswerButton(R.drawable.ic_reply_all, R.string.reply_all) { model.reply(all = true) }
-    AnswerButton(R.drawable.ic_forward, R.string.forward, model::forward)
-}
-
-@Composable
-private fun RowScope.AnswerButton(icon: Int, text: Int, onClick: () -> Unit) = Column(
-    Modifier.weight(1f).clickable(role = Role.Button, onClick = onClick).heightIn(min = 56.dp).padding(horizontal = 4.dp, vertical = 8.dp),
-    verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
-) {
-    Icon(painterResource(icon), contentDescription = null, tint = clearColors.mark)
-    // In large type a word can be wider than the button.
-    Text(stringResource(text), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium.copy(hyphens = Hyphens.Auto, lineBreak = LineBreak.Paragraph))
-}
-
-@Composable
-private fun Menu(onDelete: (() -> Unit)?, original: Boolean, onOriginal: (() -> Unit)?) {
-    if (onDelete == null && onOriginal == null) return
-    var open by remember { mutableStateOf(false) }
-    IconButton({ open = true }) { Icon(painterResource(R.drawable.ic_more), stringResource(R.string.message_options)) }
-    DropdownMenu(open, { open = false }) {
-        if (onDelete != null) DropdownMenuItem({ Text(stringResource(R.string.delete_this)) }, { open = false; onDelete() })
-        if (onOriginal != null) {
-            DropdownMenuItem(
-                { Text(stringResource(if (original) R.string.show_dark else R.string.show_original)) },
-                { open = false; onOriginal() },
-            )
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+            val reply = Answer(R.drawable.ic_reply, stringResource(R.string.reply)) { model.reply(all = false) }
+            for (answer in listOf(reply) + below) {
+                IconButton(answer.onClick) { Icon(painterResource(answer.icon), answer.name, tint = clearColors.mark) }
+            }
         }
     }
 }
 
 @Composable
-private fun Header(message: MessageEntity, subject: String?, buttons: @Composable () -> Unit) = Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+private fun Header(message: MessageEntity, subject: String?) = Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
     val type = MaterialTheme.typography
-    Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         InitialsBadge(message.fromName, message.fromAddress, Modifier.padding(top = 4.dp))
         Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
             // The name can be anything the sender likes, so the address always stands next to it.
@@ -153,7 +122,7 @@ private fun Header(message: MessageEntity, subject: String?, buttons: @Composabl
             }
             Text(fullTime(message.receivedAt), color = clearColors.body, style = type.bodyMedium)
         }
-        Row { buttons() }
+        if (message.flagged) Box(Modifier.padding(top = 4.dp)) { SmallIcon(R.drawable.ic_star, R.string.starred) }
     }
     Recipients(message)
     if (subject != null) Text(subject, Modifier.padding(horizontal = 16.dp, vertical = 4.dp), style = type.bodyLarge, fontWeight = FontWeight.Medium)
@@ -197,6 +166,7 @@ private fun MessageContent(content: Content, dark: Boolean, model: MessageModel,
         Text(stringResource(R.string.loading_message))
     }
     is Content.Failed -> Failure(content.problem, model::load)
+    is Content.AsText -> Words(content.text)
     is Content.Loaded -> Loaded(content, dark, model, snackbar)
 }
 
@@ -226,6 +196,11 @@ private fun PlainMessage(text: String, canTryOriginal: Boolean, model: MessageMo
         Text(stringResource(R.string.only_as_text), style = MaterialTheme.typography.bodyMedium)
         if (canTryOriginal) TextButton(model::showOriginal, Modifier.align(Alignment.End)) { Text(stringResource(R.string.show_original_message)) }
     }
+    Words(text)
+}
+
+@Composable
+private fun Words(text: String) {
     if (text.isEmpty()) {
         Text(stringResource(R.string.no_text), Modifier.padding(16.dp), color = clearColors.body)
     } else {
@@ -274,12 +249,17 @@ private fun Loaded(content: Content.Loaded, dark: Boolean, model: MessageModel, 
     )
 }
 
-/** Does what the user wanted with an attachment once it is on the phone. */
+/** Does what the user has asked for once the phone has what it takes. */
 @Composable
-private fun AttachmentEvents(graph: Graph, model: MessageModel, snackbar: SnackbarHostState, onWrite: (Long) -> Unit) {
+private fun Events(graph: Graph, model: MessageModel, snackbar: SnackbarHostState, onWrite: (Long) -> Unit) {
     val context = LocalContext.current
     val res = LocalResources.current
     var saving by rememberSaveable { mutableLongStateOf(0) }
+    var headers by rememberSaveable { mutableStateOf<String?>(null) }
+    headers?.let { HeadersDialog(it) { headers = null } }
+    // The printing reads from this view until it is done, so it stays until another message is printed or closed.
+    var printing by remember { mutableStateOf<WebView?>(null) }
+    DisposableEffect(Unit) { onDispose { printing?.destroy() } }
     val chooser = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val target = result.data?.data
         if (result.resultCode == Activity.RESULT_OK && target != null) model.saveTo(saving, target, context.applicationContext.contentResolver)
@@ -293,6 +273,19 @@ private fun AttachmentEvents(graph: Graph, model: MessageModel, snackbar: Snackb
                     null
                 }
                 MessageEvent.NotOnPhone -> res.getString(R.string.not_on_phone)
+                is MessageEvent.Headers -> {
+                    headers = event.text
+                    null
+                }
+                is MessageEvent.Share -> {
+                    shareText(context, event.subject, event.text)
+                    null
+                }
+                is MessageEvent.Print -> {
+                    printing?.destroy()
+                    printing = printMail(context, event)
+                    if (printing == null) res.getString(R.string.print_failed) else null
+                }
                 is MessageEvent.Saved -> res.getString(if (event.worked) R.string.saved else R.string.save_failed)
                 is MessageEvent.Ready -> {
                     val type = typeOf(event.attachment)
@@ -323,3 +316,16 @@ private fun AttachmentEvents(graph: Graph, model: MessageModel, snackbar: Snackb
         }
     }
 }
+
+/** The header lines as the server has them. */
+@Composable
+private fun HeadersDialog(text: String, onClose: () -> Unit) = AlertDialog(
+    onDismissRequest = onClose,
+    title = { Text(stringResource(R.string.headers)) },
+    text = {
+        SelectionContainer(Modifier.verticalScroll(rememberScrollState())) {
+            Text(text, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+        }
+    },
+    confirmButton = { TextButton(onClose) { Text(stringResource(R.string.close)) } },
+)

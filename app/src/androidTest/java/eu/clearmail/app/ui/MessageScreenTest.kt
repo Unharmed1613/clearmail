@@ -210,7 +210,7 @@ class MessageScreenTest {
             app.db.imageSenders().allow(ImageSender("anna@example.org"))
         }
         val scenario = app.launch()
-        await(app.text(R.string.no_messages))
+        compose.waitUntilAtLeastOneExists(androidx.compose.ui.test.hasTestTag("menu"), 15_000)
         compose.onNodeWithTag("menu").performClick()
         compose.onNodeWithText(app.text(R.string.folder_spam)).performClick()
         opensWithoutImages(scenario, "Subject 1", canAllow = false)

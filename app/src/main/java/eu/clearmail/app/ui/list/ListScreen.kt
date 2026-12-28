@@ -91,6 +91,7 @@ class ListActions(
     val addAccount: () -> Unit,
     val settings: () -> Unit,
     val search: () -> Unit,
+    val info: () -> Unit,
     val write: (draftId: Long) -> Unit,
     val outbox: () -> Unit,
     /** The text of a draft could not be loaded. */
@@ -142,7 +143,7 @@ fun ListScreen(graph: Graph, snackbar: SnackbarHostState, actions: ListActions) 
         Scaffold(
             topBar = {
                 if (selected.isEmpty()) {
-                    TitleBar(state, { scope.launch { drawer.open() } }, model::refresh, actions.settings, actions.search)
+                    TitleBar(state, { scope.launch { drawer.open() } }, model::refresh, actions.settings, actions.search, actions.info)
                 } else {
                     SelectionBar(
                         state, selected, { model.actOn(selected, it) }, onMove = if (targets.isEmpty()) null else ({ moving = true }),
@@ -157,6 +158,7 @@ fun ListScreen(graph: Graph, snackbar: SnackbarHostState, actions: ListActions) 
                     // The button hides its text from screen readers.
                     icon = { Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.write)) },
                     onClick = model::write,
+                    containerColor = MaterialTheme.colorScheme.primary,
                 )
             },
         ) { padding ->
@@ -170,7 +172,7 @@ fun ListScreen(graph: Graph, snackbar: SnackbarHostState, actions: ListActions) 
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TitleBar(state: ListState, onMenu: () -> Unit, onFetch: () -> Unit, onSettings: () -> Unit, onSearch: () -> Unit) {
+private fun TitleBar(state: ListState, onMenu: () -> Unit, onFetch: () -> Unit, onSettings: () -> Unit, onSearch: () -> Unit, onInfo: () -> Unit) {
     val res = LocalResources.current
     val folder = state.folder
     val title = when {
@@ -197,6 +199,7 @@ private fun TitleBar(state: ListState, onMenu: () -> Unit, onFetch: () -> Unit, 
         },
         actions = {
             IconButton(onSearch) { Icon(painterResource(R.drawable.ic_search), stringResource(R.string.search)) }
+            IconButton(onInfo) { Icon(painterResource(R.drawable.info_page_info), stringResource(R.string.info_page_title)) }
             IconButton({ open = true }) { Icon(painterResource(R.drawable.ic_more), stringResource(R.string.more)) }
             DropdownMenu(open, { open = false }) {
                 DropdownMenuItem({ Text(stringResource(R.string.fetch)) }, { open = false; onFetch() })
@@ -300,7 +303,8 @@ private fun Messages(state: ListState, model: ListViewModel, actions: ListAction
                 item {
                     Box(Modifier.fillParentMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
                         if (state.fetched) {
-                            Text(stringResource(R.string.no_messages), color = clearColors.body)
+                            // An empty inbox stays empty; in other folders the words say that nothing is missing.
+                            if (kind != null && kind != FolderKind.INBOX) Text(stringResource(R.string.no_messages), color = clearColors.body)
                         } else if (state.fetching) {
                             Text(stringResource(R.string.loading_messages), color = clearColors.body)
                         }

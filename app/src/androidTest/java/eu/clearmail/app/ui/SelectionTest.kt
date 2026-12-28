@@ -134,7 +134,7 @@ class SelectionTest {
         awaitSelected(1)
         app.servers.of(A).inbox.clear()
         fetch()
-        await(app.text(R.string.no_messages))
+        awaitGone("Subject 2")
         compose.onNodeWithTag("menu").assertIsDisplayed()
     }
 
@@ -152,7 +152,7 @@ class SelectionTest {
         awaitSelected(1_500)
         button(R.string.archive)
         await(plural(R.plurals.archived, 1_500))
-        await(app.text(R.string.no_messages))
+        awaitGone("Subject 1500")
         assertEquals(1_500, shownIn(a, FolderKind.ARCHIVE).size)
         compose.onNodeWithText(app.text(R.string.undo)).performClick()
         await("Subject 1500")

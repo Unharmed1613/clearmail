@@ -1,5 +1,8 @@
 package eu.clearmail.app.ui
 
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
@@ -48,6 +51,8 @@ class ComposeScreenTest {
     private fun await(id: Int) = await(app.text(id))
     private fun awaitList() = compose.waitUntilAtLeastOneExists(hasContentDescription(app.text(R.string.write)), 10_000)
     private fun awaitTag(tag: String) = compose.waitUntilAtLeastOneExists(hasTestTag(tag), 10_000)
+    private fun awaitReply() = compose.waitUntilAtLeastOneExists(hasContentDescription(app.text(R.string.reply)), 10_000)
+    private fun tapReply() = compose.onNodeWithContentDescription(app.text(R.string.reply)).performScrollTo().performClick()
     private fun tap(id: Int) = compose.onNodeWithText(app.text(id)).performClick()
     private fun tapIcon(id: Int) = compose.onNodeWithContentDescription(app.text(id)).performClick()
     private fun to() = compose.onNodeWithTag("recipients ${app.text(R.string.to_label)}")
@@ -68,7 +73,7 @@ class ComposeScreenTest {
         app.launch()
         await(message.subject!!)
         compose.onNodeWithText(message.subject).performClick()
-        await(R.string.reply)
+        awaitReply()
     }
 
     @Test
@@ -202,8 +207,8 @@ class ComposeScreenTest {
         app.launch()
         await("Question")
         compose.onNodeWithText("Question").performClick()
-        await(R.string.reply)
-        tap(R.string.reply)
+        awaitReply()
+        tapReply()
         awaitTag("text")
         await("Anna Berg")
         assertTrue(written("text").endsWith("> How are you?"))
@@ -214,7 +219,7 @@ class ComposeScreenTest {
     fun aLongQuoteStaysUsable() {
         app.addAccount(A)
         openMessage(FakeMessage(1, "Long", text = "A line of this long message.\n".repeat(4_000)))
-        tap(R.string.reply)
+        tapReply()
         awaitTag("text")
         val before = System.nanoTime()
         compose.onNodeWithTag("text").performTextInput("Short answer")
@@ -233,12 +238,17 @@ class ComposeScreenTest {
     fun allAreAnsweredOnlyIfThereAreMore() {
         app.addAccount(A)
         openMessage(FakeMessage(1, "Only me", to = A))
-        compose.waitUntilDoesNotExist(hasText(app.text(R.string.reply_all)), 5_000)
+        tapIcon(R.string.more)
+        compose.onAllNodesWithText(app.text(R.string.reply_all)).assertCountEquals(0)
+        app.recreate() // closes the menu
+        awaitReply()
         tapIcon(R.string.back)
         app.servers.of(A).inbox += FakeMessage(2, "Many", to = "$A, bo@example.org")
         runBlocking { app.engine.refreshInboxes() }
         await("Many")
         compose.onNodeWithText("Many").performClick()
+        awaitReply()
+        tapIcon(R.string.more)
         await(R.string.reply_all)
         tap(R.string.reply_all)
         await("bo@example.org")

@@ -188,6 +188,13 @@ class SyncEngine(
     }
 
     /** Null: the file is stored whole. */
+    /** The message as it lies on the server, unchanged: all of it with [section] "", only the header lines with "HEADER". */
+    suspend fun loadRaw(messageId: Long, section: String, target: File): MailProblem? = attempt {
+        val message = db.messages().get(messageId) ?: return MailProblem.MESSAGE_GONE
+        val part = AttachmentInfo(section, "", "application/octet-stream", "8bit", 0, null, false)
+        onServerOf(message) { server, folder -> server.download(folder.serverId, message.uid, part, target, folder.uidValidity) }
+    }
+
     suspend fun loadAttachment(attachmentId: Long): MailProblem? = attempt {
         val attachment = db.messages().attachment(attachmentId) ?: return MailProblem.MESSAGE_GONE
         if (attachment.loaded && files.attachment(attachment.messageId, attachmentId).exists()) return null

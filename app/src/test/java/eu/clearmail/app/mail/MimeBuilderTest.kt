@@ -82,6 +82,23 @@ class MimeBuilderTest {
     }
 
     @Test
+    fun anAttachedMailStaysAMailIfItNeedsNoEncoding() {
+        val plain = "Subject: Hi\r\n\r\n.\r\nText\r\n".toByteArray()
+        val others = listOf("Subject: Grüße\r\n".toByteArray(), "bare\nbreaks\n".toByteArray(), "a".repeat(1_000).toByteArray())
+        val mail = outgoing(files = (listOf(plain) + others).map { file("m.eml", "message/rfc822", it) })
+        val parts = read(mail).content as MimeMultipart
+        val attached = parts.getBodyPart(1)
+        assertTrue(attached.isMimeType("message/rfc822"))
+        assertArrayEquals("7bit".toByteArray(), attached.getHeader("Content-Transfer-Encoding").single().toByteArray())
+        assertTrue(String(bytes(mail)).contains(String(plain)))
+        for ((i, content) in others.withIndex()) {
+            val part = parts.getBodyPart(i + 2)
+            assertTrue(part.isMimeType("application/octet-stream"))
+            assertArrayEquals(content, part.inputStream.readBytes())
+        }
+    }
+
+    @Test
     fun itCanBeWrittenTwice() {
         val message = buildMessage(outgoing(files = listOf(file("a.txt", "text/plain", "x".toByteArray()))))
         val written = List(2) { String(ByteArrayOutputStream().also(message::writeTo).toByteArray()) }

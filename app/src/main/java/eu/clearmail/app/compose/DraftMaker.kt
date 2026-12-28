@@ -16,6 +16,7 @@ import eu.clearmail.app.data.OutgoingKind
 import eu.clearmail.app.data.OutgoingState
 import eu.clearmail.app.data.StoredBody
 import eu.clearmail.app.data.TEXT_LENGTH
+import eu.clearmail.app.mail.MAIL_TYPE
 import eu.clearmail.app.mail.MailAddress
 import eu.clearmail.app.mail.MailProblem
 import eu.clearmail.app.mail.toText
@@ -115,6 +116,69 @@ class DraftMaker(
         }
         copyLoaded(id)
         return id
+    }
+
+    /** A new message with the recipients, the text and the attachments of this one. Null: its text could not be loaded. */
+    suspend fun editAsNew(messageId: Long): Long? {
+        val source = source(messageId) ?: return null
+        val message = source.message
+        val text = plain(source.body ?: return null)
+        val sender = source.identities.find { it.address.equals(message.fromAddress, ignoreCase = true) }
+        val id = db.withTransaction {
+            val draft = source.draft(OutgoingKind.NEW, "").copy(
+                sourceId = null, toList = message.toList, ccList = message.ccList, bccList = message.bccList,
+                subject = message.subject.orEmpty(), text = shortened(text, TEXT_LENGTH) ?: text,
+            )
+            dao.insert(if (sender == null) draft else draft.copy(identityId = sender.id)).also { takeAttachments(it, messageId) }
+        }
+        copyLoaded(id)
+        return id
+    }
+
+    /** With the message as a file of its own, with all its header lines. [onProblem]: it could not be loaded. */
+    suspend fun forwardAsAttachment(messageId: Long, onProblem: suspend (MailProblem) -> Unit): Long? {
+        val source = source(messageId) ?: return null
+        val subject = source.message.subject
+        val raw = withContext(Dispatchers.IO) { File.createTempFile("raw", ".eml", context.cacheDir) }
+        try {
+            engine.loadRaw(messageId, "", raw)?.let {
+                onProblem(it)
+                return null
+            }
+            val name = safeFileName(subject?.takeIf(String::isNotBlank)?.plus(".eml") ?: "message.eml")
+            val attachment = OutgoingAttachmentEntity(outgoingId = 0, name = name, mimeType = MAIL_TYPE, size = 0)
+            val (id, stored) = db.withTransaction {
+                val id = dao.insert(source.draft(OutgoingKind.FORWARD, "").copy(subject = forwardSubject(subject)))
+                id to attachment.copy(outgoingId = id).let { it.copy(id = dao.insertAttachment(it)) }
+            }
+            if (!store(stored) { raw.inputStream() }) {
+                dao.deleteAttachment(stored.id)
+                onProblem(MailProblem.NO_SPACE)
+            }
+            return id
+        } finally {
+            raw.delete()
+        }
+    }
+
+    /** Sender, date, subject and recipients, a line each, as they head a forwarded or printed message. */
+    fun headerLines(message: MessageEntity, withCc: Boolean = true): List<String> {
+        val at = message.sentAt ?: message.receivedAt
+        val from = message.fromAddress?.let { listOf(MailAddress(it, message.fromName)).toText() } ?: nameOf(message)
+        return listOfNotNull(
+            context.getString(R.string.forward_from, from),
+            context.getString(R.string.forward_date, day(at), time(at)),
+            context.getString(R.string.forward_subject, message.subject.orEmpty()),
+            context.getString(R.string.forward_to, message.toList).takeIf { message.toList.isNotBlank() },
+            context.getString(R.string.cc, message.ccList).takeIf { withCc && message.ccList.isNotBlank() },
+        )
+    }
+
+    /** The message as words for another app. Null: its text could not be loaded. */
+    suspend fun shareText(messageId: Long): Pair<String, String>? {
+        val source = source(messageId) ?: return null
+        val text = headerLines(source.message).joinToString("\n") + "\n\n" + plain(source.body ?: return null)
+        return source.message.subject.orEmpty() to (shortened(text, QUOTE_LENGTH)?.plus(CUT_MARK) ?: (text + source.cutMark))
     }
 
     /** The draft for a message in the drafts folder, always the same one. Null: its text could not be loaded. */
@@ -254,17 +318,8 @@ class DraftMaker(
         context.getString(R.string.quote_intro, day(it), time(it), nameOf(message))
     }
 
-    private fun heading(message: MessageEntity): String {
-        val at = message.sentAt ?: message.receivedAt
-        val from = message.fromAddress?.let { listOf(MailAddress(it, message.fromName)).toText() } ?: nameOf(message)
-        return listOfNotNull(
-            context.getString(R.string.forward_title),
-            context.getString(R.string.forward_from, from),
-            context.getString(R.string.forward_date, day(at), time(at)),
-            context.getString(R.string.forward_subject, message.subject.orEmpty()),
-            context.getString(R.string.forward_to, message.toList).takeIf { message.toList.isNotBlank() },
-        ).joinToString("\n")
-    }
+    private fun heading(message: MessageEntity): String =
+        (listOf(context.getString(R.string.forward_title)) + headerLines(message, withCc = false)).joinToString("\n")
 
     /** Embedded images too: the text cannot show them. */
     private suspend fun takeAttachments(id: Long, messageId: Long) {

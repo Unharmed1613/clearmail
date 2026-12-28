@@ -238,7 +238,7 @@ fun FieldRow(label: String, isError: Boolean = false, end: @Composable () -> Uni
         Box(Modifier.weight(1f)) { content() }
         end()
     }
-    HorizontalDivider(color = if (isError) clearColors.error else clearColors.tint)
+    HorizontalDivider(color = if (isError) clearColors.error else MaterialTheme.colorScheme.outlineVariant)
 }
 
 @Composable

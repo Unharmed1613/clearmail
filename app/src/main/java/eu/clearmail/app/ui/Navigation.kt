@@ -22,6 +22,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import eu.clearmail.app.Graph
 import eu.clearmail.app.R
+import eu.clearmail.app.info.InfoScreen
+import eu.clearmail.app.info.ThisApp
 import eu.clearmail.app.notify.OPEN_ACCOUNT
 import eu.clearmail.app.notify.OPEN_INBOX
 import eu.clearmail.app.notify.OPEN_MESSAGE
@@ -37,10 +39,9 @@ import eu.clearmail.app.ui.settings.AccountScreen
 import eu.clearmail.app.ui.settings.AiScreen
 import eu.clearmail.app.ui.settings.IdentitiesScreen
 import eu.clearmail.app.ui.settings.ImageSendersScreen
-import eu.clearmail.app.ui.settings.InfoScreen
-import eu.clearmail.app.ui.settings.LicensesScreen
 import eu.clearmail.app.ui.settings.NotificationsScreen
 import eu.clearmail.app.ui.settings.SettingsScreen
+import eu.clearmail.app.ui.settings.YourData
 import eu.clearmail.app.ui.setup.SetupScreen
 
 private const val SETUP = "setup"
@@ -51,7 +52,6 @@ private const val SETTINGS = "settings"
 private const val ACCOUNT = "account"
 private const val NOTIFICATIONS = "notifications"
 private const val INFO = "info"
-private const val LICENSES = "licenses"
 private const val COMPOSE = "compose"
 private const val OUTBOX = "outbox"
 private const val SENDERS = "senders"
@@ -105,6 +105,7 @@ fun ClearMailScreens(graph: Graph, shared: Intent? = null, onSharedTaken: () -> 
                     addAccount = { nav.navigate(SETUP) },
                     settings = { nav.navigate(SETTINGS) },
                     search = { nav.navigate(SEARCH) },
+                    info = { nav.navigate(INFO) },
                     write = ::write,
                     outbox = { nav.navigate(OUTBOX) },
                     notOnPhone = { notices.show(R.string.not_on_phone) },
@@ -150,7 +151,6 @@ fun ClearMailScreens(graph: Graph, shared: Intent? = null, onSharedTaken: () -> 
                 onNotifications = { nav.navigate(NOTIFICATIONS) },
                 onImageSenders = { nav.navigate(IMAGE_SENDERS) },
                 onAi = { nav.navigate(AI) },
-                onAbout = { nav.navigate(INFO) },
             )
         }
         composable("$ACCOUNT/{$ID}", listOf(navArgument(ID) { type = NavType.LongType })) { entry ->
@@ -166,8 +166,7 @@ fun ClearMailScreens(graph: Graph, shared: Intent? = null, onSharedTaken: () -> 
         composable(NOTIFICATIONS) { NotificationsScreen(graph, onBack = { nav.popBackStack(NOTIFICATIONS, inclusive = true) }) }
         composable(IMAGE_SENDERS) { ImageSendersScreen(graph, onBack = { nav.popBackStack(IMAGE_SENDERS, inclusive = true) }) }
         composable(AI) { AiScreen(graph, onBack = { nav.popBackStack(AI, inclusive = true) }) }
-        composable(INFO) { InfoScreen(onBack = { nav.popBackStack(SETTINGS, inclusive = false) }, onLicenses = { nav.navigate(LICENSES) }) }
-        composable(LICENSES) { LicensesScreen(onBack = { nav.popBackStack(INFO, inclusive = false) }) }
+        composable(INFO) { InfoScreen(ThisApp, onBack = { nav.popBackStack(LIST, inclusive = false) }, extra = { YourData() }) }
     }
 }
 

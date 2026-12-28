@@ -84,6 +84,13 @@ fun openAttachment(context: Context, uri: Uri, type: String): Boolean = try {
 fun shareAttachment(context: Context, uri: Uri, type: String) {
     val send = Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     send.clipData = ClipData.newRawUri(null, uri)
+    share(context, send)
+}
+
+fun shareText(context: Context, subject: String, text: String) =
+    share(context, Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, subject).putExtra(Intent.EXTRA_TEXT, text))
+
+private fun share(context: Context, send: Intent) {
     // To write to someone there is "Forward"; clearmail does not take its own files.
     val self = arrayOf(ComponentName(context, MainActivity::class.java))
     context.startActivity(Intent.createChooser(send, null).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, self))

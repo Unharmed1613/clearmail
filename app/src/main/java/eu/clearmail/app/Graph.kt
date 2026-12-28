@@ -109,6 +109,8 @@ class Graph(
     val serverSearch = ServerSearch(db, engine)
 
     val drafts = Drafts(db, outgoingFiles, engine)
+    /** For files that are needed only for a moment. */
+    val cacheDir = context.cacheDir
     val draftMaker = DraftMaker(db, outgoingFiles, files, engine, context)
 
     /** While the app is open a timer sends on time; the scheduled work also sends when it has been closed. */
