@@ -86,6 +86,7 @@ fun MessageBody(
     val darkTheme = isSystemInDarkTheme()
     val original by model.originalColors.collectAsStateWithLifecycle()
     Events(graph, model, snackbar, onWrite)
+    ReadingSheet(model.aid)
 
     Column(modifier.fillMaxWidth()) {
         val state = current ?: return@Column

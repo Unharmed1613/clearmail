@@ -97,9 +97,13 @@ _Avoid_: contact (that is an entry in the Android contacts), recipient (that bel
 ## Writing help
 
 **AI provider**:
-The service or own server the user has entered for writing help, used with the user's own key.
+The service or own server the user has entered for help with writing and reading, used with the user's own key.
 _Avoid_: clearapps AI, assistant
 
 **Suggestion**:
-Text from the **AI provider**. It always lands in a **Draft** and is never sent by itself.
+Text from the **AI provider** that goes into a **Draft**, new or in place of the user's own. It is never sent by itself.
 _Avoid_: reply, message
+
+**Reading aid**:
+A summary or translation of a **Message** from the **AI provider**. It is only shown and gone when the message is closed.
+_Avoid_: suggestion (that lands in a **Draft**)

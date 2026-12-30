@@ -97,6 +97,8 @@ class MessageModel(private val graph: Graph, val messageId: Long, private val sa
     /** The phone cannot show the HTML of this message. */
     private var failed = false
 
+    val aid = ReadingAid(graph, messageId, scope)
+
     val events: Flow<MessageEvent> = eventChannel.receiveAsFlow()
 
     /** In the dark the message keeps the colors it was sent with. */

@@ -46,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -63,6 +64,8 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import eu.clearmail.app.Graph
 import eu.clearmail.app.R
+import eu.clearmail.app.ai.AiTask
+import eu.clearmail.app.ai.languageOfApp
 import eu.clearmail.app.ui.ScreenFrame
 import eu.clearmail.app.ui.list.DeleteQuestion
 import eu.clearmail.app.ui.list.FolderPicker
@@ -112,6 +115,8 @@ private fun Menu(state: ConversationState, model: ConversationViewModel) {
     val shown = message?.state?.collectAsStateWithLifecycle()?.value
     val original = message?.originalColors?.collectAsStateWithLifecycle()?.value == true
     val canDarken = remember { canDarken() }
+    val tasks = message?.aid?.tasks?.collectAsStateWithLifecycle()?.value.orEmpty()
+    val language = languageOfApp(LocalConfiguration.current.locales[0])
 
     IconButton({ open = true }) { Icon(painterResource(R.drawable.ic_more), stringResource(R.string.more)) }
     ClearMenu(open, { open = false }) {
@@ -121,6 +126,10 @@ private fun Menu(state: ConversationState, model: ConversationViewModel) {
         if (there != null && shown?.canReplyAll == true) entry(stringResource(R.string.reply_all)) { there.reply(all = true) }
         if (state.targets.isNotEmpty()) entry(stringResource(R.string.move)) { moving = true }
         if (there != null) {
+            if (shown?.content is Content.Loaded || plain(shown)) {
+                if (AiTask.SUMMARIZE in tasks) entry(stringResource(R.string.summarize)) { there.aid.open(AiTask.SUMMARIZE, language) }
+                if (AiTask.TRANSLATE in tasks) entry(stringResource(R.string.ai_translate)) { there.aid.open(AiTask.TRANSLATE, language) }
+            }
             val plain = plain(shown)
             entry(stringResource(R.string.show_headers), there::showHeaders)
             entry(stringResource(R.string.print), there::print)

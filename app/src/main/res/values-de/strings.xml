@@ -246,6 +246,13 @@
     <string name="translate_to">Sprache: %1$s</string>
     <string name="revising">Text wird überarbeitet …</string>
     <string name="text_revised">Text überarbeitet. Bitte prüfen.</string>
+    <string name="summarize">Zusammenfassen</string>
+    <string name="reading_goes">Geht an %1$s: diese Mail mit Betreff, Name des Absenders und Text.</string>
+    <string name="get_summary">Zusammenfassung holen</string>
+    <string name="get_translation">Übersetzung holen</string>
+    <string name="reading_message">Mail wird gelesen …</string>
+    <string name="from_the_ai">Von der KI, kann falsch sein.</string>
+    <string name="only_the_beginning">Nur der Anfang der Mail.</string>
     <string name="suggestion_cut">Der Text ist unvollständig.</string>
     <string name="account_first">Richte zuerst ein Konto ein. Danach teilst du noch einmal.</string>
 

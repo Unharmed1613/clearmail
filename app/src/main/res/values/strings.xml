@@ -247,6 +247,13 @@
     <string name="translate_to">Language: %1$s</string>
     <string name="revising">Revising the text …</string>
     <string name="text_revised">Text revised. Please check it.</string>
+    <string name="summarize">Summarize</string>
+    <string name="reading_goes">Goes to %1$s: this message with its subject, the name of the sender and the text.</string>
+    <string name="get_summary">Get summary</string>
+    <string name="get_translation">Get translation</string>
+    <string name="reading_message">Reading the message …</string>
+    <string name="from_the_ai">From the AI, may be wrong.</string>
+    <string name="only_the_beginning">Only the beginning of the message.</string>
     <string name="suggestion_cut">The text is incomplete.</string>
     <string name="account_first">Set up an account first. Then share once more.</string>
 

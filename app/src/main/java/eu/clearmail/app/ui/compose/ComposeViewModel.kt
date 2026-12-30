@@ -17,7 +17,6 @@ import eu.clearmail.app.ai.AiChoice
 import eu.clearmail.app.ai.AiProblem
 import eu.clearmail.app.ai.AiPrompt
 import eu.clearmail.app.ai.AiTask
-import eu.clearmail.app.ai.Original
 import eu.clearmail.app.ai.REVISE_LENGTH
 import eu.clearmail.app.ai.Revision
 import eu.clearmail.app.ai.cleanAnswer
@@ -29,7 +28,6 @@ import eu.clearmail.app.compose.Suggestions
 import eu.clearmail.app.compose.announcesAttachment
 import eu.clearmail.app.compose.attachFiles
 import eu.clearmail.app.compose.ownText
-import eu.clearmail.app.compose.shownText
 import eu.clearmail.app.data.IdentityEntity
 import eu.clearmail.app.data.OutgoingAttachmentEntity
 import eu.clearmail.app.data.OutgoingEntity
@@ -39,6 +37,7 @@ import eu.clearmail.app.data.TEXT_LENGTH
 import eu.clearmail.app.mail.MailAddress
 import eu.clearmail.app.sync.SubmitError
 import eu.clearmail.app.sync.senderOf
+import eu.clearmail.app.ui.message.originalOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
@@ -226,7 +225,7 @@ class ComposeViewModel(private val graph: Graph, val id: Long) : ViewModel() {
         text.undoState.clearHistory()
         subject.undoState.clearHistory()
         readSender(row)
-        source = row.sourceId.takeIf { row.kind == OutgoingKind.REPLY && it != null && original(it) != null }
+        source = row.sourceId.takeIf { row.kind == OutgoingKind.REPLY && it != null && graph.originalOf(it) != null }
         stored = content()
         ready = true
     }
@@ -373,14 +372,6 @@ class ComposeViewModel(private val graph: Graph, val id: Long) : ViewModel() {
         suggesting = false
     }
 
-    private suspend fun original(messageId: Long): Original? {
-        val message = graph.db.messages().get(messageId) ?: return null
-        val body = withContext(Dispatchers.IO) { graph.files.read(messageId) } ?: return null
-        // Some programs write the address where the name belongs. It is not needed for an answer.
-        val name = message.fromName?.takeIf { '@' !in it }
-        return Original(message.subject.orEmpty(), name, withContext(Dispatchers.Default) { shownText(body) })
-    }
-
     /** With this the user also agrees to what the sheet says about the provider. */
     fun suggest() {
         val task = aiTask.value ?: return
@@ -407,7 +398,7 @@ class ComposeViewModel(private val graph: Graph, val id: Long) : ViewModel() {
     /** Null: the sheet no longer says what would be sent, so nothing was. */
     private suspend fun ask(task: AiTask, choice: AiChoice): AiAnswer? {
         val original = if (task == AiTask.REPLY) {
-            source?.let { original(it) } ?: run {
+            source?.let { graph.originalOf(it) } ?: run {
                 source = null // the message was deleted meanwhile
                 return null
             }
