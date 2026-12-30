@@ -27,7 +27,9 @@ import eu.clearmail.app.data.MailDb
 import eu.clearmail.app.data.OutgoingFiles
 import eu.clearmail.app.data.Settings
 import eu.clearmail.app.mail.ImapMailServerFactory
+import eu.clearmail.app.mail.HttpUnsubscribeClient
 import eu.clearmail.app.mail.MailSender
+import eu.clearmail.app.mail.UnsubscribeClient
 import eu.clearmail.app.mail.SmtpMailSender
 import eu.clearmail.app.mail.TlsSocketFactory
 import eu.clearmail.app.mail.PushHost
@@ -83,6 +85,7 @@ class Graph(
     pushHost: PushHost,
     val limits: PhoneLimits,
     val ai: AiClient,
+    val unsubscribe: UnsubscribeClient,
     /** Begins to wait for new messages if an account wants that. False: Android does not allow it now. */
     val startPush: suspend () -> Boolean,
 ) {
@@ -165,6 +168,7 @@ fun createGraph(context: Context): Graph {
         pushHost = PhonePushHost(app),
         limits = AndroidLimits(app),
         ai = HttpAiClient(http),
+        unsubscribe = HttpUnsubscribeClient(http),
         startPush = { startPush(app) },
     ).also { it.startBackground(app) }
 }

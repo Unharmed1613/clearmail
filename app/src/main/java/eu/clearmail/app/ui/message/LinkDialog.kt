@@ -86,7 +86,7 @@ private fun copy(context: Context, text: String) =
 
 /** False: no app opens it. */
 fun openLink(context: Context, target: String): Boolean = try {
-    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(target)).addCategory(Intent.CATEGORY_BROWSABLE))
+    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(target).normalizeScheme()).addCategory(Intent.CATEGORY_BROWSABLE))
     true
 } catch (_: ActivityNotFoundException) {
     false

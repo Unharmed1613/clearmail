@@ -5,6 +5,7 @@ import eu.clearmail.app.data.FolderKind
 import eu.clearmail.app.data.IdentityEntity
 import eu.clearmail.app.mail.AttachmentInfo
 import eu.clearmail.app.mail.MailProblem
+import eu.clearmail.app.mail.Unsubscribe
 import eu.clearmail.app.sync.FakeMessage
 import eu.clearmail.app.sync.SubmitError
 import eu.clearmail.app.sync.TestMail
@@ -152,5 +153,20 @@ class DraftMakerTest {
         assertFalse(maker.attach(id, "a", "text/plain") { throw SecurityException() })
         assertTrue(mail.dao.attachments(id).isEmpty())
         assertEquals(0, mail.filesOnDisk())
+    }
+
+    @Test
+    fun aNewsletterIsEndedFromTheAddressItWentTo() = mail.test {
+        val a = mail.account(A)
+        sign(a, "Max")
+        val news = mail.db.identities().insert(IdentityEntity(accountId = a, name = "", address = "news@example.org", position = 1))
+        val message = received(a, FakeMessage(1, to = "news@example.org"))
+        val link = "mailto:u@example.org?subject=stop&body=id%201&cc=c@example.org&bcc=b@example.org"
+        val draft = mail.dao.get(maker.unsubscribe(message, Unsubscribe.ByMail(link, "u@example.org"))!!)!!
+        assertEquals(listOf("u@example.org", "", "", "stop", "id 1"), listOf(draft.toList, draft.ccList, draft.bccList, draft.subject, draft.text))
+        assertEquals(news, draft.identityId)
+        assertNull(draft.sourceId)
+        assertEquals("unsubscribe", mail.dao.get(maker.unsubscribe(message, Unsubscribe.ByMail("mailto:u@example.org", "u@example.org"))!!)!!.subject)
+        assertNull(maker.unsubscribe(-1, Unsubscribe.ByMail(link, "u@example.org")))
     }
 }

@@ -15,6 +15,8 @@ import eu.clearmail.app.data.MessageEntity
 import eu.clearmail.app.data.StoredBody
 import eu.clearmail.app.mail.MailProblem
 import eu.clearmail.app.mail.MessageFlag
+import eu.clearmail.app.mail.Unsubscribe
+import eu.clearmail.app.mail.waysToUnsubscribe
 import eu.clearmail.app.reader.MailRenderer
 import eu.clearmail.app.reader.Showing
 import eu.clearmail.app.reader.printPage
@@ -61,6 +63,10 @@ data class MessageState(
     val loadingAttachments: Set<Long>,
     /** There are more recipients than the sender. */
     val canReplyAll: Boolean,
+    /** The way that is offered now. Null in spam and when there is none. */
+    val unsubscribe: Unsubscribe?,
+    val unsubscribing: Boolean,
+    val unsubscribed: Boolean,
 ) {
     override fun toString() = "MessageState"
 }
@@ -75,6 +81,10 @@ sealed interface MessageEvent {
     class Share(val subject: String, val text: String) : MessageEvent
     class Print(val title: String, val html: String, val images: Map<String, EmbeddedImage>, val remoteContent: Boolean) : MessageEvent
 
+    /** The address of a page of the sender, unchanged. */
+    class OpenPage(val url: String) : MessageEvent
+    data object NotUnsubscribed : MessageEvent
+
     /** Without its text it cannot be forwarded. */
     data object NotOnPhone : MessageEvent
 }
@@ -86,10 +96,14 @@ const val ORIGINAL_COLORS = "originalColors"
 private const val HEADERS_BYTES = 50_000
 private const val PLAIN_TEXT_LENGTH = 100_000
 
+/** How far the one request to the sender's server has come. */
+private enum class DirectWay { OPEN, ASKING, REFUSED }
+
 /** The message that is open. It lives until another one is opened, also while the phone is turned. */
 class MessageModel(private val graph: Graph, val messageId: Long, private val saved: SavedStateHandle, private val scope: CoroutineScope) {
     private val content = MutableStateFlow<Content>(Content.Loading)
     private val loading = MutableStateFlow<Set<Long>>(emptySet())
+    private val direct = MutableStateFlow(DirectWay.OPEN)
     private val eventChannel = Channel<MessageEvent>(Channel.BUFFERED)
     private val renderer = MailRenderer()
     private var body: StoredBody? = null
@@ -110,15 +124,19 @@ class MessageModel(private val graph: Graph, val messageId: Long, private val sa
         graph.db.messages().observe(messageId).scan<MessageEntity?, Pair<MessageEntity?, Boolean>>(null to false) { (last, _), now -> (now ?: last) to true },
         graph.db.messages().observeAttachments(messageId).scan(emptyList<AttachmentEntity>()) { last, now -> now.ifEmpty { last } },
         content,
-        loading,
+        combine(loading, direct, ::Pair),
         graph.db.identities().observeAll(),
-    ) { (message, answered), attachments, content, loading, identities ->
+    ) { (message, answered), attachments, content, (loading, direct), identities ->
         if (!answered) return@combine null
         val own = identities.filter { it.accountId == accountId() }.map { it.address }.toSet()
         val everyone = message?.let { replyRecipients(it, all = true, own) }
         MessageState(
             message, attachments.filter { !it.inline || content.lacks(it) }, content, loading,
             canReplyAll = everyone != null && everyone.to.size + everyone.cc.size > 1,
+            unsubscribe = message?.takeIf { !inSpam(it) }?.let { waysToUnsubscribe(it.unsubscribe, it.unsubscribePost) }
+                ?.firstOrNull { it !is Unsubscribe.Direct || direct != DirectWay.REFUSED },
+            unsubscribing = direct == DirectWay.ASKING,
+            unsubscribed = message?.unsubscribedAt != null,
         )
     }.stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -162,9 +180,34 @@ class MessageModel(private val graph: Graph, val messageId: Long, private val sa
     /** Null in spam: there the address in "From" is worth nothing. */
     private suspend fun senderToAllow(): String? {
         val message = graph.db.messages().get(messageId) ?: return null
-        val folder = graph.db.moves().places(listOf(messageId)).firstOrNull()?.shownFolderId ?: message.folderId
-        if (graph.db.folders().get(folder)?.kind == FolderKind.SPAM) return null
+        if (inSpam(message)) return null
         return message.fromAddress?.trim()?.ifEmpty { null }
+    }
+
+    private suspend fun inSpam(message: MessageEntity): Boolean {
+        val folder = graph.db.moves().places(listOf(message.id)).firstOrNull()?.shownFolderId ?: message.folderId
+        return graph.db.folders().get(folder)?.kind == FolderKind.SPAM
+    }
+
+    /** The way that is offered, once the user has agreed to it. */
+    fun unsubscribe() {
+        when (val way = state.value?.unsubscribe) {
+            null -> Unit
+            is Unsubscribe.Direct -> end(way)
+            is Unsubscribe.ByMail -> writing { graph.draftMaker.unsubscribe(messageId, way) }
+            is Unsubscribe.OnPage -> eventChannel.trySend(MessageEvent.OpenPage(way.url))
+        }
+    }
+
+    /** Goes on when the screen closes. */
+    private fun end(way: Unsubscribe.Direct) {
+        if (!direct.compareAndSet(DirectWay.OPEN, DirectWay.ASKING)) return
+        graph.scope.launch {
+            val confirmed = graph.unsubscribe.end(way)
+            if (confirmed) graph.db.messages().setUnsubscribed(messageId, System.currentTimeMillis())
+            direct.value = if (confirmed) DirectWay.OPEN else DirectWay.REFUSED
+            if (!confirmed) eventChannel.trySend(MessageEvent.NotUnsubscribed)
+        }
     }
 
     /** The HTML of a message that is shown as text because it is so long. For this message and only until it is closed. */

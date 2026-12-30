@@ -165,6 +165,16 @@
     <string name="show_dark">Show in dark colors</string>
     <string name="to">To: %1$s</string>
     <string name="cc">Cc: %1$s</string>
+    <string name="unsubscribe">Unsubscribe from newsletter</string>
+    <string name="unsubscribed">Unsubscribed</string>
+    <string name="unsubscribing">Unsubscribing …</string>
+    <string name="unsubscribe_direct">Unsubscribe at %1$s? The sender will learn that you opened this message.</string>
+    <string name="unsubscribe_by_mail">Write a message to %1$s to unsubscribe? You send it yourself.</string>
+    <string name="unsubscribe_on_page">Open the unsubscribe page of %1$s in the browser?</string>
+    <string name="unsubscribe_now">Unsubscribe</string>
+    <string name="unsubscribe_open_mail">Open message</string>
+    <string name="unsubscribe_open_page">Open page</string>
+    <string name="not_unsubscribed">The server did not confirm that you are unsubscribed.</string>
     <string name="show_recipients">Show all recipients</string>
     <string name="hide_recipients">Show fewer recipients</string>
     <string name="images_hidden">Images from the internet are hidden. Otherwise the sender sees that you have opened the message.</string>

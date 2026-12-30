@@ -164,6 +164,16 @@
     <string name="show_dark">Dunkel zeigen</string>
     <string name="to">An: %1$s</string>
     <string name="cc">Kopie: %1$s</string>
+    <string name="unsubscribe">Newsletter abbestellen</string>
+    <string name="unsubscribed">Abgemeldet</string>
+    <string name="unsubscribing">Wird abgemeldet …</string>
+    <string name="unsubscribe_direct">Bei %1$s abmelden? Der Absender erfährt, dass du diese Mail geöffnet hast.</string>
+    <string name="unsubscribe_by_mail">Zum Abmelden eine Mail an %1$s schreiben? Du sendest sie selbst.</string>
+    <string name="unsubscribe_on_page">Die Abmeldeseite von %1$s im Browser öffnen?</string>
+    <string name="unsubscribe_now">Abmelden</string>
+    <string name="unsubscribe_open_mail">Mail öffnen</string>
+    <string name="unsubscribe_open_page">Seite öffnen</string>
+    <string name="not_unsubscribed">Der Server hat die Abmeldung nicht bestätigt.</string>
     <string name="show_recipients">Alle Empfänger zeigen</string>
     <string name="hide_recipients">Weniger Empfänger zeigen</string>
     <string name="images_hidden">Bilder aus dem Internet sind ausgeblendet. Der Absender sieht sonst, dass du die Mail geöffnet hast.</string>

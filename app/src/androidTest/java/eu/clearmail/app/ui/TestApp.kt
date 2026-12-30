@@ -66,11 +66,12 @@ class TestApp {
     val pushHost = FakePushHost()
     val limits = FakeLimits()
     val ai = FakeAiClient()
+    val unsubscribe = FakeUnsubscribeClient()
 
     /** So often the app wanted push to run. A test that needs it runs it. */
     val pushStarts = AtomicInteger()
     val engine = SyncEngine(db, files, outgoingFiles, credentials, servers)
-    val graph = Graph(db, files, outgoingFiles, credentials, settings, engine, { lookup(it) }, { i, o, p -> check.check(i, o, p) }, sender, { contacts.find(it) }, context, online.map { if (it) 1L else null }, board, pushHost, limits, ai, { pushStarts.incrementAndGet(); true })
+    val graph = Graph(db, files, outgoingFiles, credentials, settings, engine, { lookup(it) }, { i, o, p -> check.check(i, o, p) }, sender, { contacts.find(it) }, context, online.map { if (it) 1L else null }, board, pushHost, limits, ai, unsubscribe, { pushStarts.incrementAndGet(); true })
 
     init {
         // Work of the tests must not end up in the real queue of the installed app.

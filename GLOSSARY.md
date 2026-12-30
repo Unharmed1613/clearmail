@@ -76,6 +76,14 @@ _Avoid_: attachment, inline image
 A link without its tracking parameters, shown with its real target before it opens.
 _Avoid_: safe link (clearmail does not check whether the target is safe)
 
+**Newsletter**:
+A **Message** whose sender names a way to end the subscription.
+_Avoid_: spam, mailing
+
+**Unsubscribe**:
+Telling the sender to stop. Where the sender allows it clearmail does that directly, otherwise with a **Draft** or a web page.
+_Avoid_: block, delete
+
 ## Sending
 
 **Draft**:

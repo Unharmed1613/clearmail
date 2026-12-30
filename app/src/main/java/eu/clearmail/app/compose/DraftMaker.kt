@@ -19,6 +19,7 @@ import eu.clearmail.app.data.TEXT_LENGTH
 import eu.clearmail.app.mail.MAIL_TYPE
 import eu.clearmail.app.mail.MailAddress
 import eu.clearmail.app.mail.MailProblem
+import eu.clearmail.app.mail.Unsubscribe
 import eu.clearmail.app.mail.toText
 import eu.clearmail.app.sync.SyncEngine
 import eu.clearmail.app.ui.message.safeFileName
@@ -159,6 +160,17 @@ class DraftMaker(
         } finally {
             raw.delete()
         }
+    }
+
+    /** From the address the newsletter went to. Only what a list server needs: no copies, no signature. Null: the message is gone. */
+    suspend fun unsubscribe(messageId: Long, way: Unsubscribe.ByMail): Long? {
+        val message = db.messages().get(messageId) ?: return null
+        val accountId = db.folders().get(message.folderId)?.accountId ?: return null
+        val mail = parseMailto(way.link) ?: return null
+        val source = Source(message, null, accountId, db.identities().ofAccount(accountId), signature = "")
+        return dao.insert(
+            source.draft(OutgoingKind.NEW, mail.text).copy(sourceId = null, toList = way.address, subject = mail.subject.ifBlank { "unsubscribe" }),
+        )
     }
 
     /** Sender, date, subject and recipients, a line each, as they head a forwarded or printed message. */

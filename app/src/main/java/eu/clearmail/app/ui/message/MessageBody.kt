@@ -94,7 +94,7 @@ fun MessageBody(
             Text(stringResource(R.string.problem_message_gone), Modifier.padding(16.dp))
             return@Column
         }
-        Header(state.message, subject)
+        Header(state, subject, model::unsubscribe)
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             for (attachment in state.attachments) {
                 AttachmentRow(attachment, attachment.id in state.loadingAttachments) { model.use(attachment, it) }
@@ -114,7 +114,8 @@ fun MessageBody(
 }
 
 @Composable
-private fun Header(message: MessageEntity, subject: String?) = Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+private fun Header(state: MessageState, subject: String?, onUnsubscribe: () -> Unit) = Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+    val message = state.message ?: return@Column
     val type = MaterialTheme.typography
     Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         InitialsBadge(message.fromName, message.fromAddress, Modifier.padding(top = 4.dp))
@@ -129,6 +130,7 @@ private fun Header(message: MessageEntity, subject: String?) = Column(Modifier.f
         if (message.flagged) Box(Modifier.padding(top = 4.dp)) { SmallIcon(R.drawable.ic_star, R.string.starred) }
     }
     Recipients(message)
+    UnsubscribeLine(state, onUnsubscribe)
     if (subject != null) Text(subject, Modifier.padding(horizontal = 16.dp, vertical = 4.dp), style = type.bodyLarge, fontWeight = FontWeight.Medium)
 }
 
@@ -276,6 +278,8 @@ private fun Events(graph: Graph, model: MessageModel, snackbar: SnackbarHostStat
                     onWrite(event.draftId)
                     null
                 }
+                MessageEvent.NotUnsubscribed -> res.getString(R.string.not_unsubscribed)
+                is MessageEvent.OpenPage -> if (openLink(context, event.url)) null else res.getString(R.string.no_app_for_link)
                 MessageEvent.NotOnPhone -> res.getString(R.string.not_on_phone)
                 is MessageEvent.Headers -> {
                     headers = event.text
