@@ -238,6 +238,15 @@
     <string name="agree_and_get">Agree and get suggestion</string>
     <string name="suggesting">Writing a suggestion …</string>
     <string name="suggestion_inserted">Suggestion inserted. Please check it.</string>
+    <string name="revise_text">Revise text</string>
+    <string name="revision_goes_marked">Goes to %1$s: the marked text.</string>
+    <string name="revision_goes_own">Goes to %1$s: your text without signature and quote.</string>
+    <string name="revise_shorter">Shorter</string>
+    <string name="revise_formal">More formal</string>
+    <string name="revise_friendly">Friendlier</string>
+    <string name="translate_to">Language: %1$s</string>
+    <string name="revising">Revising the text …</string>
+    <string name="text_revised">Text revised. Please check it.</string>
     <string name="suggestion_cut">The text is incomplete.</string>
     <string name="account_first">Set up an account first. Then share once more.</string>
 

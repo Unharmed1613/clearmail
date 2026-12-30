@@ -237,6 +237,15 @@
     <string name="agree_and_get">Einverstanden und Vorschlag holen</string>
     <string name="suggesting">Vorschlag wird geschrieben …</string>
     <string name="suggestion_inserted">Vorschlag eingefügt. Bitte prüfen.</string>
+    <string name="revise_text">Text überarbeiten</string>
+    <string name="revision_goes_marked">Geht an %1$s: der markierte Text.</string>
+    <string name="revision_goes_own">Geht an %1$s: dein Text ohne Signatur und Zitat.</string>
+    <string name="revise_shorter">Kürzer</string>
+    <string name="revise_formal">Förmlicher</string>
+    <string name="revise_friendly">Freundlicher</string>
+    <string name="translate_to">Sprache: %1$s</string>
+    <string name="revising">Text wird überarbeitet …</string>
+    <string name="text_revised">Text überarbeitet. Bitte prüfen.</string>
     <string name="suggestion_cut">Der Text ist unvollständig.</string>
     <string name="account_first">Richte zuerst ein Konto ein. Danach teilst du noch einmal.</string>
 

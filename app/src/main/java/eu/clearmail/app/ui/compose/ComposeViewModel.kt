@@ -3,7 +3,6 @@ package eu.clearmail.app.ui.compose
 import android.content.ContentResolver
 import android.net.Uri
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.delete
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -16,15 +15,20 @@ import eu.clearmail.app.Graph
 import eu.clearmail.app.ai.AiAnswer
 import eu.clearmail.app.ai.AiChoice
 import eu.clearmail.app.ai.AiProblem
+import eu.clearmail.app.ai.AiPrompt
 import eu.clearmail.app.ai.AiTask
 import eu.clearmail.app.ai.Original
+import eu.clearmail.app.ai.REVISE_LENGTH
+import eu.clearmail.app.ai.Revision
 import eu.clearmail.app.ai.cleanAnswer
 import eu.clearmail.app.ai.promptFor
+import eu.clearmail.app.ai.revisePrompt
 import eu.clearmail.app.compose.Recipients
 import eu.clearmail.app.compose.Suggestion
 import eu.clearmail.app.compose.Suggestions
 import eu.clearmail.app.compose.announcesAttachment
 import eu.clearmail.app.compose.attachFiles
+import eu.clearmail.app.compose.ownText
 import eu.clearmail.app.compose.shownText
 import eu.clearmail.app.data.IdentityEntity
 import eu.clearmail.app.data.OutgoingAttachmentEntity
@@ -60,6 +64,12 @@ enum class ComposeError { NO_RECIPIENT, INVALID_RECIPIENT, ATTACHMENT_LOADING, A
 enum class FileState { READY, LOADING, FAILED }
 
 class ComposeFile(val attachment: OutgoingAttachmentEntity, val state: FileState)
+
+/** What the AI has done with the text. [SUGGESTED_CUT]: the suggestion is not complete. */
+enum class AiResult { SUGGESTED, SUGGESTED_CUT, REVISED }
+
+/** What the AI is to revise, as it stood when the sheet was opened. [marked]: by the user. */
+class ToRevise(val at: Int, val text: String, val marked: Boolean)
 
 /** All that is written lies in the database a second later, so nothing but the id has to survive the end of the app. */
 @OptIn(FlowPreview::class)
@@ -146,8 +156,19 @@ class ComposeViewModel(private val graph: Graph, val id: Long) : ViewModel() {
     var aiProblem by mutableStateOf<AiProblem?>(null)
         private set
 
-    /** A suggestion stands in the text that has not been reported yet. Its value: it is not complete. */
-    var suggested by mutableStateOf<Boolean?>(null)
+    /** Something of the AI stands in the text that has not been reported yet. */
+    var aiResult by mutableStateOf<AiResult?>(null)
+        private set
+
+    /** What the user's own text can be turned into, as far as it is turned on. */
+    val revisions: StateFlow<List<Revision>> = ai.map { choice -> Revision.entries.filter { choice != null && it.task in choice.tasks } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** The language chosen last for the user's own text. */
+    val translateTo: StateFlow<String?> = graph.settings.translateTo.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** The sheet for revising is open. */
+    var revising by mutableStateOf<ToRevise?>(null)
         private set
     private var inserted: Inserted? = null
     private var suggestion: Job? = null
@@ -364,18 +385,20 @@ class ComposeViewModel(private val graph: Graph, val id: Long) : ViewModel() {
     fun suggest() {
         val task = aiTask.value ?: return
         val choice = ai.value ?: return
-        if (!ready || suggesting || sending || finished) return
         if (task == AiTask.DRAFT && notes.text.isBlank()) return
+        work({ ask(task, choice) }) { insert(cleanAnswer(it.text), it.cut) }
+    }
+
+    /** One request at a time. [ask] null: nothing was sent. */
+    private fun work(ask: suspend () -> AiAnswer?, use: (AiAnswer.Text) -> Unit) {
+        if (!ready || suggesting || sending || finished) return
         suggesting = true
         aiProblem = null
         suggestion = viewModelScope.launch {
-            val answer = ask(task, choice) ?: run {
-                suggesting = false
-                return@launch
-            }
-            when (answer) {
+            when (val answer = ask()) {
+                null -> Unit
                 is AiAnswer.Failed -> aiProblem = answer.problem
-                is AiAnswer.Text -> insert(cleanAnswer(answer.text), answer.cut)
+                is AiAnswer.Text -> use(answer)
             }
             suggesting = false
         }
@@ -391,11 +414,72 @@ class ComposeViewModel(private val graph: Graph, val id: Long) : ViewModel() {
         } else {
             null
         }
+        return send(choice) {
+            val signed = signature.isNotEmpty() && "-- \n$signature" in text.text
+            promptFor(notes.text.toString(), original, sender?.name.orEmpty(), signed)
+        }
+    }
+
+    /** Null: the provider is no longer the one the sheet names, so nothing was sent. */
+    private suspend fun send(choice: AiChoice, prompt: () -> AiPrompt): AiAnswer? {
         val server = graph.aiSettings.server() ?: return AiAnswer.Failed(AiProblem.KEY)
         if (server.provider != choice.provider || server.baseUrl != choice.baseUrl) return null
         if (!choice.agreed) graph.aiSettings.agree()
-        val signed = signature.isNotEmpty() && "-- \n$signature" in text.text
-        return graph.ai.write(server, choice.model, promptFor(notes.text.toString(), original, sender?.name.orEmpty(), signed))
+        return graph.ai.write(server, choice.model, prompt())
+    }
+
+    /** The marked text, else the user's own. */
+    private fun toRevise(forwardTitle: String): ToRevise? {
+        val all = text.text.toString()
+        val marked = text.selection.run { min until max }
+        val from = marked.firstOrNull { !all[it].isWhitespace() }
+        val range = if (from != null) from..marked.last { !all[it].isWhitespace() } else ownText(all, signature, forwardTitle) ?: return null
+        return ToRevise(range.first, all.substring(range), marked = from != null)
+    }
+
+    fun canRevise(forwardTitle: String): Boolean = toRevise(forwardTitle) != null
+
+    /** [forwardTitle]: R.string.forward_title. */
+    fun openRevision(forwardTitle: String) {
+        aiProblem = null
+        revising = toRevise(forwardTitle)
+    }
+
+    fun closeRevision() {
+        cancelSuggestion()
+        revising = null
+    }
+
+    fun chooseLanguage(tag: String) {
+        viewModelScope.launch { graph.settings.setTranslateTo(tag) }
+    }
+
+    /** With this the user also agrees to what the sheet says about the provider. [language]: only for [Revision.TRANSLATE]. */
+    fun revise(revision: Revision, language: String?) {
+        val old = revising ?: return
+        val choice = ai.value?.takeIf { revision.task in it.tasks } ?: return
+        if (suggesting) return
+        if (old.text.length > REVISE_LENGTH) {
+            aiProblem = AiProblem.TOO_LARGE
+            return
+        }
+        work({ send(choice) { revisePrompt(old.text, revision, language) } }) { replace(old, cleanAnswer(it.text).trim(), it.cut) }
+    }
+
+    /** Only a complete answer takes the place of what the user has written, and only as long as that is still there. */
+    private fun replace(old: ToRevise, new: String, cut: Boolean) {
+        aiProblem = when {
+            cut -> AiProblem.INCOMPLETE
+            new.isEmpty() -> AiProblem.PROVIDER
+            !text.text.startsWith(old.text, old.at) -> AiProblem.TEXT_CHANGED
+            text.text.length - old.text.length + new.length > TEXT_LENGTH -> AiProblem.TOO_LARGE
+            else -> null
+        }
+        if (aiProblem != null) return
+        text.edit { replace(old.at, old.at + old.text.length, new) }
+        inserted = Inserted(old.at, new, before = old.text)
+        aiResult = AiResult.REVISED
+        revising = null
     }
 
     /** What was typed meanwhile stays. */
@@ -408,19 +492,19 @@ class ComposeViewModel(private val graph: Graph, val id: Long) : ViewModel() {
         val (_, new) = withSuggestion(text.text.toString(), text.selection.end, suggestion)
         text.edit { replace(new.at, new.at, new.text) }
         inserted = new
-        suggested = cut
+        aiResult = if (cut) AiResult.SUGGESTED_CUT else AiResult.SUGGESTED
         askingForSuggestion = false
     }
 
     fun suggestionReported() {
-        suggested = null
+        aiResult = null
     }
 
-    /** False: the user has changed the suggestion, so it stays. */
+    /** False: the user has changed what the AI wrote, so it stays. */
     fun undoSuggestion(): Boolean {
         val old = inserted ?: return false
         if (withoutSuggestion(text.text.toString(), old) == null) return false
-        text.edit { delete(old.at, old.at + old.text.length) }
+        text.edit { replace(old.at, old.at + old.text.length, old.before) }
         inserted = null
         return true
     }

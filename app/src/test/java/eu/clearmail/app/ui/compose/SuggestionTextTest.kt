@@ -39,4 +39,11 @@ class SuggestionTextTest {
         assertNull(withoutSuggestion("Hi $now", inserted))
         assertNull(withoutSuggestion("", inserted))
     }
+
+    @Test
+    fun aReplacedTextComesBack() {
+        val replaced = Inserted(4, "best wishes", before = "greetings")
+        assertEquals("Hi, greetings!", withoutSuggestion("Hi, best wishes!", replaced))
+        assertNull(withoutSuggestion("Hi, kind wishes!", replaced))
+    }
 }

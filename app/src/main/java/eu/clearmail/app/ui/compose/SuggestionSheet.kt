@@ -49,8 +49,8 @@ import eu.clearmail.app.ui.aiProblemText
 import eu.clearmail.app.ui.theme.clearColors
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
-/** What was put into a draft, with the line breaks around it. */
-class Inserted(val at: Int, val text: String)
+/** What was put into a draft, with the line breaks around it. [before]: what stood there. */
+class Inserted(val at: Int, val text: String, val before: String = "")
 
 /** Puts [suggestion] on lines of its own at [cursor]. At the top an empty line follows, because the signature or a quote comes next. */
 fun withSuggestion(text: String, cursor: Int, suggestion: String): Pair<String, Inserted> {
@@ -69,17 +69,21 @@ fun withSuggestion(text: String, cursor: Int, suggestion: String): Pair<String, 
 
 /** Null: the suggestion no longer stands there as it was inserted. */
 fun withoutSuggestion(text: String, inserted: Inserted): String? =
-    if (text.startsWith(inserted.text, inserted.at)) text.removeRange(inserted.at, inserted.at + inserted.text.length) else null
+    if (text.startsWith(inserted.text, inserted.at)) text.replaceRange(inserted.at, inserted.at + inserted.text.length, inserted.before) else null
 
 /** The line below the subject. */
 @Composable
-fun SuggestionLine(task: AiTask, onClick: () -> Unit) = Column {
+fun SuggestionLine(task: AiTask, onClick: () -> Unit) =
+    AiLine(R.drawable.ic_suggestion, if (task == AiTask.REPLY) R.string.suggest_reply else R.string.suggest_text, onClick)
+
+@Composable
+fun AiLine(icon: Int, text: Int, onClick: () -> Unit) = Column {
     Row(
         Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(painterResource(R.drawable.ic_suggestion), contentDescription = null, tint = clearColors.action)
-        Text(stringResource(if (task == AiTask.REPLY) R.string.suggest_reply else R.string.suggest_text), color = clearColors.action)
+        Icon(painterResource(icon), contentDescription = null, tint = clearColors.action)
+        Text(stringResource(text), color = clearColors.action)
     }
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 }
@@ -125,12 +129,12 @@ fun SuggestionSheet(model: ComposeViewModel, task: AiTask, choice: AiChoice) = M
 
 /** With large text the button moves below, so that the words stay whole. */
 @Composable
-fun Suggesting(onCancel: () -> Unit) = FlowRow(
+fun Suggesting(onCancel: () -> Unit, text: Int = R.string.suggesting) = FlowRow(
     Modifier.fillMaxWidth(), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically,
 ) {
     Row(Modifier.heightIn(min = 48.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
         CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
-        Text(stringResource(R.string.suggesting))
+        Text(stringResource(text))
     }
     TextButton(onCancel, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cancel)) }
 }

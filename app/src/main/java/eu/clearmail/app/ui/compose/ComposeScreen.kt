@@ -38,6 +38,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -86,6 +87,7 @@ fun ComposeScreen(graph: Graph, id: Long, snackbar: SnackbarHostState, onClosed:
     val attaching by model.attaching.collectAsStateWithLifecycle()
     val aiTask by model.aiTask.collectAsStateWithLifecycle()
     val ai by model.ai.collectAsStateWithLifecycle()
+    val revisions by model.revisions.collectAsStateWithLifecycle()
     fun close() {
         model.close()?.let(onClosed)
     }
@@ -107,9 +109,14 @@ fun ComposeScreen(graph: Graph, id: Long, snackbar: SnackbarHostState, onClosed:
     val incomplete = "$inserted ${stringResource(R.string.suggestion_cut)}"
     val undo = stringResource(R.string.undo)
     val undoFailed = stringResource(R.string.undo_failed)
-    LaunchedEffect(model.suggested) {
-        val cut = model.suggested ?: return@LaunchedEffect
-        val result = snackbar.showSnackbar(if (cut) incomplete else inserted, undo, duration = SnackbarDuration.Long)
+    val revised = stringResource(R.string.text_revised)
+    LaunchedEffect(model.aiResult) {
+        val text = when (model.aiResult ?: return@LaunchedEffect) {
+            AiResult.SUGGESTED -> inserted
+            AiResult.SUGGESTED_CUT -> incomplete
+            AiResult.REVISED -> revised
+        }
+        val result = snackbar.showSnackbar(text, undo, duration = SnackbarDuration.Long)
         if (result == SnackbarResult.ActionPerformed && !model.undoSuggestion()) snackbar.showSnackbar(undoFailed)
         model.suggestionReported()
     }
@@ -158,6 +165,8 @@ fun ComposeScreen(graph: Graph, id: Long, snackbar: SnackbarHostState, onClosed:
                 RecipientLines(model, first)
                 SubjectLine(model.subject)
                 aiTask?.let { SuggestionLine(it, model::openSuggestion) }
+                val canRevise by remember(forwardTitle) { derivedStateOf { model.canRevise(forwardTitle) } }
+                if (canRevise && revisions.isNotEmpty()) AiLine(R.drawable.ic_edit, R.string.revise_text) { model.openRevision(forwardTitle) }
                 // As high as the window at most and then scrolling in itself: long quotes would be higher than Compose can handle.
                 TextArea(model.text, Modifier.focusRequester(body).heightIn(min = 160.dp, max = maxOf(height, 160.dp)))
                 AttachmentList(files, attaching, model::loadFiles, model::removeFile)
@@ -174,6 +183,7 @@ fun ComposeScreen(graph: Graph, id: Long, snackbar: SnackbarHostState, onClosed:
         val choice = ai
         if (task != null && choice != null) SuggestionSheet(model, task, choice)
     }
+    model.revising?.let { text -> ai?.let { ReviseSheet(model, text, it, revisions) } }
     if (model.askingForSubject) {
         AlertDialog(
             onDismissRequest = { model.askingForSubject = false },
