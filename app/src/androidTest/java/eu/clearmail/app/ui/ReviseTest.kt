@@ -142,6 +142,37 @@ class ReviseTest {
         assertEquals("Mine", written())
     }
 
+    /** Some languages need far more letters for the same words. */
+    @Test
+    fun aLongAnswerIsNotCut() {
+        setUp()
+        write()
+        type("Mine")
+        openSheet()
+        val long = "word ".repeat(5_000) + "end"
+        app.ai.answer = { AiAnswer.Text(long, cut = false) }
+        tap(R.string.ai_translate)
+        await(R.string.text_revised)
+        assertEquals(long, written())
+    }
+
+    @Test
+    fun eachOfTwoRevisionsCanBeUndone() {
+        setUp()
+        write()
+        type("Mine")
+        for (answer in listOf("First", "Second")) {
+            openSheet()
+            app.ai.answer = { AiAnswer.Text(answer, cut = false) }
+            tap(R.string.ai_correct)
+            compose.waitUntil(5_000) { written() == answer }
+            // The first message would end in this time, the second one not.
+            compose.mainClock.advanceTimeBy(6_000)
+        }
+        tap(R.string.undo)
+        compose.waitUntil(5_000) { written() == "First" }
+    }
+
     @Test
     fun aVeryLongTextIsNotSent() {
         setUp()

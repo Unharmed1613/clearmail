@@ -1,6 +1,8 @@
 package eu.clearmail.app.mail
 
 import java.io.IOException
+import java.net.InetAddress
+import java.net.UnknownHostException
 import java.time.Duration
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -22,13 +24,15 @@ fun interface UnsubscribeClient {
 }
 
 /** One request (RFC 8058). Only the status of the answer counts, the rest is not read. */
-class HttpUnsubscribeClient(client: OkHttpClient) : UnsubscribeClient {
+class HttpUnsubscribeClient(client: OkHttpClient, private val allowed: (InetAddress) -> Boolean = ::onTheInternet) : UnsubscribeClient {
     private val client = client.newBuilder()
         // The user has agreed to this server and no other.
         .followRedirects(false)
         .followSslRedirects(false)
         .retryOnConnectionFailure(false)
         .cookieJar(CookieJar.NO_COOKIES)
+        // Asked for right before the connection, so the name cannot lead elsewhere in between.
+        .dns { name -> client.dns.lookup(name).also { if (!it.all(allowed)) throw UnknownHostException() } }
         .callTimeout(Duration.ofSeconds(30))
         .build()
 

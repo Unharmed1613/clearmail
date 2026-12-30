@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -157,6 +158,10 @@ class ComposeViewModel(private val graph: Graph, val id: Long) : ViewModel() {
 
     /** Something of the AI stands in the text that has not been reported yet. */
     var aiResult by mutableStateOf<AiResult?>(null)
+        private set
+
+    /** Counts them, because the same one twice is still two messages with "Undo". */
+    var aiResults by mutableIntStateOf(0)
         private set
 
     /** What the user's own text can be turned into, as far as it is turned on. */
@@ -454,7 +459,7 @@ class ComposeViewModel(private val graph: Graph, val id: Long) : ViewModel() {
             aiProblem = AiProblem.TOO_LARGE
             return
         }
-        work({ send(choice) { revisePrompt(old.text, revision, language) } }) { replace(old, cleanAnswer(it.text).trim(), it.cut) }
+        work({ send(choice) { revisePrompt(old.text, revision, language) } }) { replace(old, cleanAnswer(it.text, TEXT_LENGTH + 1).trim(), it.cut) }
     }
 
     /** Only a complete answer takes the place of what the user has written, and only as long as that is still there. */
@@ -469,7 +474,7 @@ class ComposeViewModel(private val graph: Graph, val id: Long) : ViewModel() {
         if (aiProblem != null) return
         text.edit { replace(old.at, old.at + old.text.length, new) }
         inserted = Inserted(old.at, new, before = old.text)
-        aiResult = AiResult.REVISED
+        report(AiResult.REVISED)
         revising = null
     }
 
@@ -483,8 +488,13 @@ class ComposeViewModel(private val graph: Graph, val id: Long) : ViewModel() {
         val (_, new) = withSuggestion(text.text.toString(), text.selection.end, suggestion)
         text.edit { replace(new.at, new.at, new.text) }
         inserted = new
-        aiResult = if (cut) AiResult.SUGGESTED_CUT else AiResult.SUGGESTED
+        report(if (cut) AiResult.SUGGESTED_CUT else AiResult.SUGGESTED)
         askingForSuggestion = false
+    }
+
+    private fun report(result: AiResult) {
+        aiResult = result
+        aiResults++
     }
 
     fun suggestionReported() {

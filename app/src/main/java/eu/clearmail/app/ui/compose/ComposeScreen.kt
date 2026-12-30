@@ -110,7 +110,7 @@ fun ComposeScreen(graph: Graph, id: Long, snackbar: SnackbarHostState, onClosed:
     val undo = stringResource(R.string.undo)
     val undoFailed = stringResource(R.string.undo_failed)
     val revised = stringResource(R.string.text_revised)
-    LaunchedEffect(model.aiResult) {
+    LaunchedEffect(model.aiResult, model.aiResults) {
         val text = when (model.aiResult ?: return@LaunchedEffect) {
             AiResult.SUGGESTED -> inserted
             AiResult.SUGGESTED_CUT -> incomplete

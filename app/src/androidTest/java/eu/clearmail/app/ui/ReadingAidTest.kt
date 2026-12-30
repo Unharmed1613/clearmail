@@ -12,6 +12,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import eu.clearmail.app.R
 import eu.clearmail.app.ai.AiAnswer
@@ -118,6 +121,8 @@ class ReadingAidTest {
         ask(AiAnswer.Text("They want to meet.", cut = false))
         await("They want to meet.")
         await(R.string.from_the_ai)
+        // Whoever does not see the screen hears that the answer is there.
+        compose.onNode(hasText(app.text(R.string.from_the_ai)) and hasAnyAncestor(SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion))).assertExists()
         count(R.string.only_the_beginning, 0)
         val sent = app.ai.written.single().prompt.user
         assertTrue(sent, "Can we meet?" in sent)

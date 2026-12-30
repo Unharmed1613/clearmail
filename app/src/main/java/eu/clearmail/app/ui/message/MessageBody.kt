@@ -278,7 +278,6 @@ private fun Events(graph: Graph, model: MessageModel, snackbar: SnackbarHostStat
                     onWrite(event.draftId)
                     null
                 }
-                MessageEvent.NotUnsubscribed -> res.getString(R.string.not_unsubscribed)
                 is MessageEvent.OpenPage -> if (openLink(context, event.url)) null else res.getString(R.string.no_app_for_link)
                 MessageEvent.NotOnPhone -> res.getString(R.string.not_on_phone)
                 is MessageEvent.Headers -> {

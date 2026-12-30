@@ -39,6 +39,7 @@ class NoticeViewModel(private val graph: Graph, private val resources: () -> Res
         // Each move takes the place of the one before.
         viewModelScope.launch { graph.moves.last.collectLatest { if (it != null) offerUndo(it) } }
         viewModelScope.launch { graph.moves.returned.collect { show(resources().getQuantityString(R.plurals.moves_returned, it, it)) } }
+        viewModelScope.launch { graph.unsubscribing.refused.collect { show(R.string.not_unsubscribed) } }
     }
 
     private suspend fun offerUndo(moved: Moved) {

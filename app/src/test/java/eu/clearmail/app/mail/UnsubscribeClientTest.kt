@@ -1,5 +1,6 @@
 package eu.clearmail.app.mail
 
+import java.net.InetAddress
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -9,6 +10,7 @@ import kotlinx.coroutines.withContext
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import mockwebserver3.SocketEffect
+import okhttp3.Dns
 import okhttp3.OkHttpClient
 import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.HeldCertificate
@@ -22,7 +24,7 @@ import org.junit.Test
 
 /** Only ever talks to a server on this computer. */
 class UnsubscribeClientTest {
-    private val certificate = HeldCertificate.Builder().addSubjectAlternativeName("localhost").build()
+    private val certificate = HeldCertificate.Builder().addSubjectAlternativeName("localhost").addSubjectAlternativeName("n.example.org").build()
     private val tls = HandshakeCertificates.Builder().heldCertificate(certificate).addTrustedCertificate(certificate.certificate).build()
     private val server = MockWebServer()
     private val http = OkHttpClient.Builder().sslSocketFactory(tls.sslSocketFactory(), tls.trustManager).build()
@@ -37,7 +39,7 @@ class UnsubscribeClientTest {
     fun tearDown() = server.close()
 
     private fun end(client: OkHttpClient = http): Boolean = runBlocking {
-        HttpUnsubscribeClient(client).end(Unsubscribe.Direct("https://localhost:${server.port}/u?id=1&utm_source=x", "localhost"))
+        HttpUnsubscribeClient(client) { true }.end(Unsubscribe.Direct("https://localhost:${server.port}/u?id=1&utm_source=x", "localhost"))
     }
 
     private fun answer(code: Int, vararg headers: Pair<String, String>) =
@@ -56,6 +58,16 @@ class UnsubscribeClientTest {
             for (name in listOf("Cookie", "Authorization", "Referer")) assertNull(name, request.headers[name])
         }
         assertEquals(3, server.requestCount)
+    }
+
+    /** A name on the internet can lead into the home network. */
+    @Test
+    fun aNameThatLeadsHomeIsNotAsked() {
+        answer(200)
+        val dns = Dns { listOf(InetAddress.getByAddress(it, byteArrayOf(127, 0, 0, 1))) }
+        val client = HttpUnsubscribeClient(http.newBuilder().dns(dns).build())
+        assertFalse(runBlocking { client.end(Unsubscribe.Direct("https://n.example.org:${server.port}/", "n.example.org")) })
+        assertEquals(0, server.requestCount)
     }
 
     @Test
@@ -96,9 +108,21 @@ class UnsubscribeClientTest {
     @Test
     fun cancellingEndsTheRequest() = runBlocking {
         server.enqueue(MockResponse.Builder().headersDelay(20, TimeUnit.SECONDS).build())
-        val waiting = async(Dispatchers.IO) { HttpUnsubscribeClient(http).end(Unsubscribe.Direct("https://localhost:${server.port}/", "localhost")) }
+        val waiting = async(Dispatchers.IO) { HttpUnsubscribeClient(http) { true }.end(Unsubscribe.Direct("https://localhost:${server.port}/", "localhost")) }
         withContext(Dispatchers.IO) { server.takeRequest(5, TimeUnit.SECONDS)!! }
         waiting.cancelAndJoin()
         assertTrue(waiting.isCancelled)
+    }
+
+    @Test
+    fun whatIsOnTheInternet() {
+        for (address in listOf("93.184.216.34", "8.8.8.8", "100.63.0.1", "192.1.0.1", "2606:4700::1111", "64:ff9b::808:808", "2002:808:808::1"))
+            assertTrue(address, onTheInternet(InetAddress.getByName(address)))
+        val home = listOf(
+            "127.0.0.1", "0.0.0.0", "0.1.2.3", "10.0.0.1", "172.16.0.1", "192.168.178.1", "169.254.1.1", "100.64.0.1", "192.0.0.1", "198.18.0.1",
+            "224.0.0.1", "255.255.255.255", "::", "::1", "fe80::1", "fec0::1", "fc00::1", "fd12:3456::1", "ff02::1",
+            "::ffff:192.168.0.1", "::192.168.0.1", "64:ff9b::c0a8:1", "2002:c0a8:1::1",
+        )
+        for (address in home) assertFalse(address, onTheInternet(InetAddress.getByName(address)))
     }
 }

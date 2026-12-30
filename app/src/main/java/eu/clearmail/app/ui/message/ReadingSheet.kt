@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -58,21 +59,23 @@ fun ReadingSheet(aid: ReadingAid) {
                 stringResource(R.string.reading_goes, provider.baseUrl.toHttpUrlOrNull()?.host.orEmpty()),
                 color = clearColors.body, style = MaterialTheme.typography.bodyMedium,
             )
+            val result = aid.result
             Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
                 aid.problem?.let { Text(aiProblemText(LocalResources.current, it), color = clearColors.error) }
                 if (aid.asking) Suggesting(aid::cancel, R.string.reading_message)
+                if (result != null) {
+                    val hint = stringResource(R.string.from_the_ai) + if (result.partly) " " + stringResource(R.string.only_the_beginning) else ""
+                    Text(hint, color = clearColors.body, style = MaterialTheme.typography.bodyMedium)
+                }
             }
-            val result = aid.result
             if (result != null) {
-                val hint = stringResource(R.string.from_the_ai) + if (result.partly) " " + stringResource(R.string.only_the_beginning) else ""
-                Text(hint, color = clearColors.body, style = MaterialTheme.typography.bodyMedium)
                 SelectionContainer {
                     Text(result.text, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content))
                 }
                 TextButton(aid::close, Modifier.align(Alignment.End).heightIn(min = 48.dp)) { Text(stringResource(R.string.close)) }
             } else if (!aid.asking) {
                 Button(aid::ask, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                    Text(stringResource(if (translating) R.string.get_translation else R.string.get_summary))
+                    Text(stringResource(if (translating) R.string.get_translation else R.string.get_summary), textAlign = TextAlign.Center)
                 }
             }
         }

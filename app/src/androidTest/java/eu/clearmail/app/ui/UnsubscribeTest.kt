@@ -186,4 +186,56 @@ class UnsubscribeTest {
         await(R.string.unsubscribed)
         assertEquals(1, asked().size)
     }
+
+    private fun leave() {
+        app.scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        compose.waitUntilDoesNotExist(hasContentDescription(app.text(R.string.reply)), 5_000)
+    }
+
+    @Test
+    fun whoHasLeftTheMessageHearsThatItFailed() {
+        val confirmed = CompletableDeferred<Boolean>()
+        app.unsubscribe.confirm = { confirmed.await() }
+        open("<$PAGE>")
+        tap(R.string.unsubscribe)
+        tap(R.string.unsubscribe_now)
+        await(R.string.unsubscribing)
+        leave()
+        confirmed.complete(false)
+        await(R.string.not_unsubscribed)
+        read()
+        tap(R.string.unsubscribe)
+        await(R.string.unsubscribe_on_page, "n.example.org")
+    }
+
+    @Test
+    fun whoComesBackDoesNotAskTwice() {
+        val confirmed = CompletableDeferred<Boolean>()
+        app.unsubscribe.confirm = { confirmed.await() }
+        open("<$PAGE>")
+        tap(R.string.unsubscribe)
+        tap(R.string.unsubscribe_now)
+        await(R.string.unsubscribing)
+        leave()
+        read()
+        await(R.string.unsubscribing)
+        count(R.string.unsubscribe, 0)
+        confirmed.complete(true)
+        await(R.string.unsubscribed)
+        assertEquals(1, asked().size)
+    }
+
+    /** Then there is no row to keep it in, but the message is still on the screen. */
+    @Test
+    fun aMessageThatDisappearsMeanwhileIsNotOfferedAgain() {
+        app.unsubscribe.confirm = {
+            app.db.messages().delete(app.db.messages().sharedInbox().first().single().id)
+            true
+        }
+        open("<$PAGE>")
+        tap(R.string.unsubscribe)
+        tap(R.string.unsubscribe_now)
+        await(R.string.unsubscribed)
+        count(R.string.unsubscribe, 0)
+    }
 }

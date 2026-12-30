@@ -1,7 +1,7 @@
 package eu.clearmail.app.mail
 
 import eu.clearmail.app.compose.parseMailto
-import eu.clearmail.app.reader.cleanLink
+import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /** How a newsletter can be ended, as its sender says. */
@@ -23,20 +23,32 @@ fun waysToUnsubscribe(header: String?, post: String?): List<Unsubscribe> {
     val addresses = inBrackets.findAll(header.orEmpty()).map { it.groupValues[1].replace(space, "") }.toList()
     return listOfNotNull(
         if (post?.trim().equals(ONE_CLICK, ignoreCase = true)) addresses.firstNotNullOfOrNull(::direct) else null,
-        addresses.firstNotNullOfOrNull { link -> parseMailto(link)?.to?.takeIf { '@' in it }?.let { Unsubscribe.ByMail(link, it) } },
-        addresses.firstNotNullOfOrNull { url -> cleanLink(url, "")?.host?.let { Unsubscribe.OnPage(url, it) } },
+        addresses.firstNotNullOfOrNull { link -> recipient(link)?.let { Unsubscribe.ByMail(link, it) } },
+        addresses.firstNotNullOfOrNull { address -> onTheInternet(address)?.let { Unsubscribe.OnPage(it.toString(), it.name()) } },
     )
 }
 
 private val homeNetwork = listOf("local", "localhost", "internal", "home.arpa", "lan", "box")
 private val topLevel = Regex("[a-z][a-z0-9-]+")
 
+/** Only one, and without a name that could look like another address: the user is asked about what the mail really goes to. */
+private fun recipient(link: String): String? {
+    val to = parseAddresses(parseMailto(link)?.to ?: return null)
+    return to.valid.singleOrNull()?.address?.takeIf { to.invalid.isEmpty() }
+}
+
 /** Without a look at the address only where it leads out of the home network: whoever sends a message writes this header. */
 private fun direct(address: String): Unsubscribe.Direct? {
-    val url = address.toHttpUrlOrNull() ?: return null
-    if (!url.isHttps || url.port != 443 || url.username.isNotEmpty() || url.password.isNotEmpty()) return null
-    val host = url.host.removeSuffix(".")
-    // No name on the internet ends in a number, but every written form of an IP address does.
-    if ('.' !in host || !topLevel.matches(host.substringAfterLast('.')) || homeNetwork.any { host.endsWith(".$it") }) return null
-    return Unsubscribe.Direct(address, host)
+    val url = onTheInternet(address)?.takeIf { it.isHttps && it.port == 443 } ?: return null
+    return Unsubscribe.Direct(url.toString(), url.name())
 }
+
+private fun onTheInternet(address: String): HttpUrl? {
+    val url = address.toHttpUrlOrNull()?.takeIf { it.username.isEmpty() && it.password.isEmpty() } ?: return null
+    val host = url.name()
+    // No name on the internet ends in a number, but every written form of an IP address does.
+    return url.takeIf { '.' in host && topLevel.matches(host.substringAfterLast('.')) && homeNetwork.none { host.endsWith(".$it") } }
+}
+
+/** As it is asked for, so nothing in it can look like another one. */
+private fun HttpUrl.name() = host.removeSuffix(".")

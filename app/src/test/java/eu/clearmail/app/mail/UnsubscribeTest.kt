@@ -60,4 +60,35 @@ class UnsubscribeTest {
         )
         for (host in hosts) assertEquals(host, 0, ways("<https://$host/u>").count { it.startsWith("direct") })
     }
+
+    /** A list has one address. More would be mail to others in the name of the user. */
+    @Test
+    fun onlyOneRecipientAndNoNameThatHidesIt() {
+        for (link in listOf(
+            "mailto:a@example.org,b@example.org", "mailto:a@example.org?to=b@example.org", "mailto:?to=a@example.org&to=b@example.org",
+            "mailto:a@example.org,nonsense", "mailto:nobody",
+        )) assertEquals(link, emptyList<String>(), ways("<$link>"))
+        val link = "mailto:%22unsubscribe@shop.example%22%20%3Cu@example.org%3E"
+        assertEquals(listOf("mail u@example.org $link"), ways("<$link>"))
+        assertEquals(listOf("mail u@example.org mailto:?to=u@example.org"), ways("<mailto:?to=u@example.org>"))
+    }
+
+    /** The browser must not read another name than the one in the question. */
+    @Test
+    fun thePageThatOpensIsTheOneThatIsNamed() {
+        for (host in listOf("stra\u00DFe.example", "a\u200Db.example", "B\u00FCcher.example")) {
+            for (way in waysToUnsubscribe("<https://$host/u?utm_source=x>", null)) {
+                way as Unsubscribe.OnPage
+                assertEquals("https://${way.host}/u?utm_source=x", way.url)
+            }
+        }
+    }
+
+    @Test
+    fun noPageInTheHomeNetworkOrBehindAName() {
+        for (host in listOf("192.168.1.1", "[fe80::1]", "router", "nas.local", "fritz.box", "shop.example@evil.example")) {
+            assertEquals(host, emptyList<String>(), ways("<http://$host/u>"))
+        }
+        assertEquals(listOf("page n.example.org https://n.example.org:8443/u"), ways("<https://n.example.org:8443/u>"))
+    }
 }
