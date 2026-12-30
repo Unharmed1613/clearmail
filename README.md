@@ -1,6 +1,6 @@
 # clearmail
 
-A plain email client for Android with several accounts. It talks only to the servers you enter: your mail servers and, if you want, your AI provider. No ads, no tracking, no clearapps account, no server of our own in between.
+A plain email client for Android with several accounts. It talks only to the servers you enter: your mail servers and, if you want, your AI provider. Images from the internet and a request to end a newsletter go out only when you ask for them. No ads, no tracking, no clearapps account, no server of our own in between.
 
 **Status:** version 1.0 is built and about to be tested, nothing to install yet. What the app can do:
 
@@ -18,7 +18,8 @@ A plain email client for Android with several accounts. It talks only to the ser
 - Move messages to any folder of the account
 - Images of a sender you choose can always load, and very large messages are shown shortened instead of failing
 - A question before sending when a message mentions an attachment but has none
-- Optional writing help from an AI provider of your choice, with your own API key
+- Optional help with writing and reading from an AI provider of your choice, with your own API key: suggest, correct, rephrase, translate and summarize
+- Unsubscribe from newsletters, straight with the sender’s server where it allows that
 - Recipients suggested from earlier mail and, only if you allow it, from the phone's contacts
 - Take text and files that other apps share
 - New messages every 15 minutes or so, or at once over IMAP IDLE for the accounts you choose, without Google's push service
