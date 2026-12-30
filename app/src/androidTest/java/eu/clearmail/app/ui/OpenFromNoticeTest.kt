@@ -7,6 +7,8 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import eu.clearmail.app.MainActivity
@@ -37,6 +39,7 @@ class OpenFromNoticeTest {
         account = app.addAccount(A)
         app.servers.of(A).inbox += FakeMessage(1, "First", fromAddress = "one@example.org")
         app.servers.of(A).inbox += FakeMessage(2, "Second", fromAddress = "two@example.org")
+        app.servers.of(A).folders["Bills"] = mutableListOf(FakeMessage(1, "Electricity"))
         runBlocking { app.engine.refreshInboxes() }
     }
 
@@ -106,5 +109,40 @@ class OpenFromNoticeTest {
         tap(OPEN_INBOX, account)
         await("First")
         awaitGone(app.text(R.string.remove_account))
+    }
+
+    /** Two accounts, and the folder "Bills" of the first one is open. */
+    private fun openBills() {
+        app.addAccount("b@example.org")
+        app.launch()
+        await("First")
+        compose.onNodeWithTag("menu").performClick()
+        await("Bills")
+        compose.onNodeWithText("Bills").performClick()
+        await("Electricity")
+    }
+
+    @Test
+    fun theInboxOpensAlsoWhenAnotherFolderWasOpen() {
+        openBills()
+        tap(OPEN_INBOX, 0)
+        await("First")
+        awaitGone("Electricity")
+    }
+
+    @Test
+    fun withSeparateInboxesItIsTheOneOfTheFirstAccount() {
+        runBlocking { app.settings.setSeparateInboxes(true) }
+        openBills()
+        tap(OPEN_INBOX, 0)
+        await("First")
+        awaitGone("Electricity")
+    }
+
+    @Test
+    fun withoutAnAccountTheSetupOpens() {
+        runBlocking { app.db.accounts().delete(account) }
+        app.launch(intent(OPEN_INBOX, 0))
+        await(app.text(R.string.setup_intro))
     }
 }

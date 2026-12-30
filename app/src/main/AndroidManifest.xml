@@ -48,6 +48,18 @@
 
         <receiver android:name=".notify.NoticeReceiver" android:exported="false" />
 
+        <!-- The tile in the quick settings. Only Android itself has the permission. -->
+        <service
+            android:name=".tile.InboxTile"
+            android:exported="true"
+            android:icon="@drawable/ic_notification"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <!-- Google reads the text of the property when it reviews the app. -->
         <service android:name=".push.PushService" android:exported="false" android:foregroundServiceType="specialUse">
             <property

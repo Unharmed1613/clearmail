@@ -98,7 +98,7 @@ fun ClearMailScreens(graph: Graph, shared: Intent? = null, onSharedTaken: () -> 
         }
         composable(LIST) {
             ListScreen(
-                graph, notices.host,
+                graph, notices.host, notices.inbox,
                 ListActions(
                     openMessage = { id, folder -> nav.navigate("$CONVERSATION/$id" + if (folder == null) "" else "?$FOLDER=$folder") },
                     changePassword = { nav.navigate("$ACCOUNT/$it") },
@@ -188,7 +188,10 @@ private suspend fun NavHostController.openFromNotice(graph: Graph, notices: Noti
                 else -> navigate("$CONVERSATION/$id?$FOLDER=$folder")
             }
         }
-        OPEN_INBOX -> toList()
+        OPEN_INBOX -> {
+            toList()
+            notices.showInbox()
+        }
         OPEN_NOTIFICATIONS -> {
             toList()
             navigate(NOTIFICATIONS)

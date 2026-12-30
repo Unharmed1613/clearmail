@@ -82,6 +82,7 @@ import eu.clearmail.app.ui.problemText
 import eu.clearmail.app.ui.theme.clearColors
 import java.time.ZonedDateTime
 import java.util.Locale
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
 class ListActions(
@@ -98,12 +99,14 @@ class ListActions(
     val notOnPhone: () -> Unit,
 )
 
+/** [showInbox]: the inbox is wanted in place of the open folder. */
 @Composable
-fun ListScreen(graph: Graph, snackbar: SnackbarHostState, actions: ListActions) {
+fun ListScreen(graph: Graph, snackbar: SnackbarHostState, showInbox: Flow<Unit>, actions: ListActions) {
     val model = viewModel { ListViewModel(graph, createSavedStateHandle()) }
     val current by model.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_START) { model.opened() }
     LaunchedEffect(model) { model.draftsToOpen.collect { if (it == null) actions.notOnPhone() else actions.write(it) } }
+    LaunchedEffect(model) { showInbox.collect { model.open(Place.SharedInbox) } }
     val state = current ?: return
 
     val drawer = rememberDrawerState(DrawerValue.Closed)

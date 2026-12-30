@@ -93,6 +93,16 @@ class NoticeViewModel(private val graph: Graph, private val resources: () -> Res
     /** Messages the user has taken back, and drafts from [share]. */
     val reopened: Flow<Long> = draftsToOpen.receiveAsFlow()
 
+    /** Conflated, so that a request made before the list is there is not lost. */
+    private val inboxWanted = Channel<Unit>(Channel.CONFLATED)
+
+    /** A tile or a notification has asked for the inbox, whatever folder was open. */
+    val inbox: Flow<Unit> = inboxWanted.receiveAsFlow()
+
+    fun showInbox() {
+        inboxWanted.trySend(Unit)
+    }
+
     fun show(@StringRes id: Int) = show(text(id))
 
     private fun show(text: String) {

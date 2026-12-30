@@ -32,11 +32,13 @@ fun noticeIntent(context: Context, action: NoticeAction, id: Long): PendingInten
     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
 )
 
-fun openIntent(context: Context, what: String, id: Long): PendingIntent = PendingIntent.getActivity(
-    context, 0,
+/** Also for the tile in the quick settings. */
+fun openingIntent(context: Context, what: String, id: Long): Intent =
     Intent(context, MainActivity::class.java).setAction(what).setData(address(what, id))
-        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
-    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+
+fun openIntent(context: Context, what: String, id: Long): PendingIntent = PendingIntent.getActivity(
+    context, 0, openingIntent(context, what, id), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
 )
 
 class NoticeReceiver : BroadcastReceiver() {
