@@ -304,8 +304,8 @@
     <string name="read_or_unread">Gelesen oder ungelesen</string>
     <string name="nothing">Nichts</string>
     <string name="undo_sending">Senden rückgängig</string>
-    <string name="ai_writing">KI beim Schreiben</string>
-    <string name="ai_intro">Die KI schlägt Texte vor. Du brauchst einen eigenen Schlüssel (API-Schlüssel) eines Anbieters und zahlst dort je Vorschlag.</string>
+    <string name="ai_writing">KI-Hilfe</string>
+    <string name="ai_intro">Die KI schlägt Texte vor, überarbeitet deine und hilft beim Lesen. Du brauchst einen eigenen Schlüssel (API-Schlüssel) eines Anbieters und zahlst dort je Anfrage.</string>
     <string name="ai_provider">Anbieter</string>
     <string name="ai_own_server">Eigener Server</string>
     <string name="ai_key">API-Schlüssel</string>
@@ -319,6 +319,10 @@
     <string name="ai_checking">Wird geprüft …</string>
     <string name="ai_draft">Text aus Stichworten</string>
     <string name="ai_reply">Antwort vorschlagen</string>
+    <string name="ai_correct">Korrigieren</string>
+    <string name="ai_rephrase">Umformulieren</string>
+    <string name="ai_translate">Übersetzen</string>
+    <string name="ai_summarize">Mails zusammenfassen</string>
     <string name="ai_remove">KI entfernen</string>
     <string name="ai_problem_no_connection">Keine Verbindung zum Anbieter. Prüfe deine Internetverbindung.</string>
     <string name="ai_problem_timeout">Der Anbieter hat nicht rechtzeitig geantwortet. Versuche es noch einmal.</string>
@@ -326,9 +330,11 @@
     <string name="ai_problem_credit">Dein Guthaben beim Anbieter ist aufgebraucht. Lade es dort auf.</string>
     <string name="ai_problem_limit">Gerade zu viele Anfragen. Versuche es in einer Minute noch einmal.</string>
     <string name="ai_problem_model">Dieses Modell gibt es beim Anbieter nicht mehr. Wähle ein anderes.</string>
-    <string name="ai_problem_too_large">Der Text ist für dieses Modell zu lang. Wähle ein anderes.</string>
-    <string name="ai_problem_refused">Der Anbieter hat diese Anfrage abgelehnt. Versuche es mit anderen Stichworten.</string>
+    <string name="ai_problem_too_large">Der Text ist zu lang. Kürze ihn oder wähle ein anderes Modell.</string>
+    <string name="ai_problem_refused">Der Anbieter hat diese Anfrage abgelehnt. Versuche es mit einem anderen Text oder Modell.</string>
     <string name="ai_problem_provider">Der Anbieter hat mit einem Fehler geantwortet. Versuche es später noch einmal.</string>
+    <string name="ai_problem_incomplete">Die Antwort kam unvollständig an. Dein Text ist unverändert.</string>
+    <string name="ai_problem_text_changed">Der Text wurde inzwischen geändert. Versuche es noch einmal.</string>
     <string name="off">Aus</string>
     <string name="senders">Absender</string>
     <string name="senders_detail">Namen und Adressen, von denen du schreibst</string>

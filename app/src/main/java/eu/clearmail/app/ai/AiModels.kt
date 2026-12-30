@@ -23,7 +23,8 @@ class AiPrompt(val system: String, val user: String) {
     override fun toString() = "AiPrompt"
 }
 
-enum class AiProblem { NO_CONNECTION, TIMEOUT, KEY, CREDIT, LIMIT, MODEL, TOO_LARGE, REFUSED, PROVIDER }
+/** [INCOMPLETE]: the answer broke off. [TEXT_CHANGED]: the text is no longer the one that was sent. */
+enum class AiProblem { NO_CONNECTION, TIMEOUT, KEY, CREDIT, LIMIT, MODEL, TOO_LARGE, REFUSED, PROVIDER, INCOMPLETE, TEXT_CHANGED }
 
 sealed interface AiAnswer {
     /** [cut]: the provider stopped before the end. */

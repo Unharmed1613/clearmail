@@ -113,4 +113,7 @@ class AiPromptTest {
         assertEquals(19_999, cut.length)
         assertFalse(cut.last().isHighSurrogate())
     }
+
+    @Test
+    fun anAnswerCanBeAskedToBeShorter() = assertEquals(5, cleanAnswer("a".repeat(30), 5).length)
 }

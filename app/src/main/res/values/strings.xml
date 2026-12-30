@@ -305,8 +305,8 @@
     <string name="read_or_unread">Read or unread</string>
     <string name="nothing">Nothing</string>
     <string name="undo_sending">Undo sending</string>
-    <string name="ai_writing">AI for writing</string>
-    <string name="ai_intro">The AI suggests texts. You need your own key (API key) from a provider and pay there for each suggestion.</string>
+    <string name="ai_writing">AI help</string>
+    <string name="ai_intro">The AI suggests texts, revises yours and helps you read. You need your own key (API key) from a provider and pay there for each request.</string>
     <string name="ai_provider">Provider</string>
     <string name="ai_own_server">Own server</string>
     <string name="ai_key">API key</string>
@@ -320,6 +320,10 @@
     <string name="ai_checking">Checking …</string>
     <string name="ai_draft">Text from notes</string>
     <string name="ai_reply">Suggest replies</string>
+    <string name="ai_correct">Correct</string>
+    <string name="ai_rephrase">Rephrase</string>
+    <string name="ai_translate">Translate</string>
+    <string name="ai_summarize">Summarize messages</string>
     <string name="ai_remove">Remove AI</string>
     <string name="ai_problem_no_connection">No connection to the provider. Check your internet connection.</string>
     <string name="ai_problem_timeout">The provider did not answer in time. Try again.</string>
@@ -327,9 +331,11 @@
     <string name="ai_problem_credit">Your credit with the provider is used up. Top it up there.</string>
     <string name="ai_problem_limit">Too many requests right now. Try again in a minute.</string>
     <string name="ai_problem_model">The provider no longer has this model. Choose another one.</string>
-    <string name="ai_problem_too_large">The text is too long for this model. Choose another one.</string>
-    <string name="ai_problem_refused">The provider has declined this request. Try it with other notes.</string>
+    <string name="ai_problem_too_large">The text is too long. Shorten it or choose another model.</string>
+    <string name="ai_problem_refused">The provider has declined this request. Try it with another text or model.</string>
     <string name="ai_problem_provider">The provider answered with an error. Try again later.</string>
+    <string name="ai_problem_incomplete">The answer arrived incomplete. Your text is unchanged.</string>
+    <string name="ai_problem_text_changed">The text has been changed in the meantime. Try again.</string>
     <string name="off">Off</string>
     <string name="senders">Senders</string>
     <string name="senders_detail">Names and addresses you write from</string>

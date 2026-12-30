@@ -2,12 +2,13 @@ package eu.clearmail.app.ai
 
 import eu.clearmail.app.compose.shortened
 
-private const val MESSAGE_LENGTH = 20_000
+/** The most of a message that goes to the AI. */
+const val MESSAGE_LENGTH = 20_000
 const val NOTES_LENGTH = 4_000
 private const val LINE_LENGTH = 200
 private const val ANSWER_LENGTH = 20_000
 
-/** The message that is answered. */
+/** A message someone else has written. */
 class Original(val subject: String, val senderName: String?, val text: String)
 
 /** [original] null: a new text from the [notes] alone. */
@@ -30,13 +31,15 @@ fun promptFor(notes: String, original: Original?, ownName: String, hasSignature:
             else -> null
         },
     ).joinToString("\n")
-    val message = original?.let {
-        val sender = oneLine(it.senderName.orEmpty())
-        val head = "Subject: ${oneLine(it.subject)}" + if (sender.isEmpty()) "" else "\nFrom: $sender"
-        "<message>\n${harmless(head)}\n\n${harmless(cut(it.text, MESSAGE_LENGTH))}\n</message>"
-    }
+    val message = original?.let(::inMarks)
     val wishes = notes.trim().ifEmpty { null }?.let { "<notes>\n${harmless(cut(it, NOTES_LENGTH))}\n</notes>" }
     return AiPrompt(system, listOfNotNull(message, wishes).joinToString("\n\n"))
+}
+
+internal fun inMarks(message: Original): String {
+    val sender = oneLine(message.senderName.orEmpty())
+    val head = "Subject: ${oneLine(message.subject)}" + if (sender.isEmpty()) "" else "\nFrom: $sender"
+    return "<message>\n${harmless(head)}\n\n${harmless(cut(message.text, MESSAGE_LENGTH))}\n</message>"
 }
 
 private fun cut(text: String, length: Int) = shortened(text, length) ?: text
@@ -48,12 +51,12 @@ private fun oneLine(text: String) = cut(text.replace(gaps, " ").trim(), LINE_LEN
 private const val FILLER = "\\s\\p{Z}\\p{C}\\p{M}"
 
 /** The beginning of one of our marks, also when it is disguised with spaces or invisible characters. */
-private val mark = listOf("message", "notes")
+private val mark = listOf("message", "notes", "text")
     .joinToString("|", "[<\uFE64\uFF1C](?=[$FILLER/]*(?:", "))") { it.toList().joinToString("[$FILLER]*") }
     .toRegex(RegexOption.IGNORE_CASE)
 
 /** No text of others can end its part of the request and begin another one. */
-private fun harmless(text: String) = text.replace(mark, "‹")
+internal fun harmless(text: String) = text.replace(mark, "‹")
 
 private val fence = Regex("```[^\\n`]*\\n(.*?)\\n?```", RegexOption.DOT_MATCHES_ALL)
 
@@ -61,12 +64,12 @@ private val fence = Regex("```[^\\n`]*\\n(.*?)\\n?```", RegexOption.DOT_MATCHES_
 private val invisible = Regex("[\\x{E0000}-\\x{E0FFF}\\u200B\\u2060-\\u2064\\uFEFF\\u00AD]")
 
 /** What the AI wrote, as if the user had typed it. */
-fun cleanAnswer(text: String): String {
+fun cleanAnswer(text: String, length: Int = ANSWER_LENGTH): String {
     val plain = text.replace("\r\n", "\n").replace('\r', '\n')
         .filterNot { (it.isISOControl() && it != '\n' && it != '\t') || it in '\u202A'..'\u202E' || it in '\u2066'..'\u2069' }
         .replace(invisible, "")
     val inside = fence.matchEntire(plain.trim())?.groupValues?.get(1)?.takeIf { "```" !in it } ?: plain
-    return cut(inside.withoutEmptyEdges(), ANSWER_LENGTH)
+    return cut(inside.withoutEmptyEdges(), length)
 }
 
 /** Spaces before the first word may be meant. */

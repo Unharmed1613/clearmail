@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-enum class AiTask { DRAFT, REPLY }
+enum class AiTask { DRAFT, REPLY, CORRECT, REPHRASE, TRANSLATE, SUMMARIZE }
 
 /** [agreed]: the user knows what goes to this address. */
 class AiChoice(val provider: AiProvider, val baseUrl: String, val model: String, val tasks: Set<AiTask>, val agreed: Boolean) {

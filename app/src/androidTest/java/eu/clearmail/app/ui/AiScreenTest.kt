@@ -105,7 +105,7 @@ class AiScreenTest {
         compose.onNodeWithTag("password").assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
         await(app.text(R.string.ai_key_saved))
         compose.onNodeWithText(app.text(R.string.ai_reply)).performScrollTo().assertIsOn().performClick()
-        compose.waitUntil(5_000) { choice()!!.tasks == setOf(AiTask.DRAFT) }
+        compose.waitUntil(5_000) { choice()!!.tasks == AiTask.entries.toSet() - AiTask.REPLY }
         compose.onNodeWithText(app.text(R.string.ai_reply)).assertIsOff()
         compose.onNodeWithText(app.text(R.string.ai_draft)).assertIsOn()
         assertEquals(0, app.ai.written.size)

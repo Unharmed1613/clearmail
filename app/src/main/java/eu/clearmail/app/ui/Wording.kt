@@ -82,6 +82,8 @@ fun aiProblemText(res: Resources, problem: AiProblem): String = res.getString(
         AiProblem.TOO_LARGE -> R.string.ai_problem_too_large
         AiProblem.REFUSED -> R.string.ai_problem_refused
         AiProblem.PROVIDER -> R.string.ai_problem_provider
+        AiProblem.INCOMPLETE -> R.string.ai_problem_incomplete
+        AiProblem.TEXT_CHANGED -> R.string.ai_problem_text_changed
     },
 )
 

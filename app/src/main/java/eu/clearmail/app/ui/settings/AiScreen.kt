@@ -65,13 +65,24 @@ fun AiScreen(graph: Graph, onBack: () -> Unit) {
             ) { Fields(model) }
             val shown = model.shown ?: return@Column
             SettingsRow(stringResource(R.string.ai_model), model.modelName(shown.model), onClick = model::openModels)
-            SwitchRow(stringResource(R.string.ai_draft), null, AiTask.DRAFT in shown.tasks, quiet = true) { model.setTask(AiTask.DRAFT, it) }
-            SwitchRow(stringResource(R.string.ai_reply), null, AiTask.REPLY in shown.tasks, quiet = true) { model.setTask(AiTask.REPLY, it) }
+            for (task in AiTask.entries) SwitchRow(taskName(task), null, task in shown.tasks, quiet = true) { model.setTask(task, it) }
             SettingsRow(stringResource(R.string.ai_remove), color = clearColors.error, onClick = model::remove)
         }
     }
     model.picker?.let { Models(it, model::chooseModel, model::closeModels) }
 }
+
+@Composable
+private fun taskName(task: AiTask) = stringResource(
+    when (task) {
+        AiTask.DRAFT -> R.string.ai_draft
+        AiTask.REPLY -> R.string.ai_reply
+        AiTask.CORRECT -> R.string.ai_correct
+        AiTask.REPHRASE -> R.string.ai_rephrase
+        AiTask.TRANSLATE -> R.string.ai_translate
+        AiTask.SUMMARIZE -> R.string.ai_summarize
+    },
+)
 
 @Composable
 private fun Fields(model: AiViewModel) {
