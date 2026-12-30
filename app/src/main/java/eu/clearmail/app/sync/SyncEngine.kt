@@ -643,6 +643,7 @@ private fun MessageHeader.toEntity(folderId: Long) = MessageEntity(
     folderId = folderId, uid = uid, messageIdHeader = messageId, inReplyTo = inReplyTo, referencesHeader = references,
     subject = subject, fromName = fromName, fromAddress = fromAddress, toList = to, ccList = cc, bccList = bcc, replyTo = replyTo,
     sentAt = sentAt, receivedAt = receivedAt, size = size, seen = flags.seen, flagged = flags.flagged, answered = flags.answered,
+    unsubscribe = unsubscribe, unsubscribePost = unsubscribePost,
 )
 
 /** Inline only when the text shows it: some apps mark every attachment as inline, and then nobody would find it. */

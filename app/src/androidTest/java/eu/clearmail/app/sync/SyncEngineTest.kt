@@ -659,4 +659,18 @@ class SyncEngineTest {
         assertNull(problem(a))
         assertEquals(1, shared().size)
     }
+
+    @Test
+    fun howANewsletterCanBeEndedIsKept() = test {
+        add(A)
+        servers.of(A).inbox += FakeMessage(1, unsubscribe = "<https://n.example.org/u>", unsubscribePost = "List-Unsubscribe=One-Click")
+        servers.of(A).inbox += FakeMessage(2)
+        engine.refreshInboxes()
+        val kept = shared().map { db.messages().get(it.id)!! }.associateBy { it.uid }
+        assertEquals("<https://n.example.org/u>", kept.getValue(1).unsubscribe)
+        assertEquals("List-Unsubscribe=One-Click", kept.getValue(1).unsubscribePost)
+        assertNull(kept.getValue(2).unsubscribe)
+        db.messages().setUnsubscribed(kept.getValue(1).id, 5)
+        assertEquals(5L, db.messages().get(kept.getValue(1).id)!!.unsubscribedAt)
+    }
 }

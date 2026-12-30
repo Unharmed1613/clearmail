@@ -49,10 +49,12 @@ class FakeMessage(
     val references: String? = null,
     /** The texts are only the beginning. */
     val cut: Boolean = false,
+    val unsubscribe: String? = null,
+    val unsubscribePost: String? = null,
 ) {
     fun withUid(uid: Long) = FakeMessage(
         uid, subject, html, text, attachments, size, flags, fromName, fromAddress, receivedAt, messageId, to, cc, bcc, replyTo, content, draft,
-        inReplyTo, references, cut,
+        inReplyTo, references, cut, unsubscribe, unsubscribePost,
     )
 }
 
@@ -145,7 +147,7 @@ private class FakeMailServer(private val mailbox: FakeMailbox) : MailServer {
         return messages(folder).filter { it.uid in uids }.map {
             MessageHeader(
                 it.uid, it.messageId, it.inReplyTo, it.references, it.subject, it.fromName, it.fromAddress, it.to, it.cc, it.bcc, it.replyTo,
-                it.receivedAt, it.receivedAt, it.size, it.flags,
+                it.receivedAt, it.receivedAt, it.size, it.flags, it.unsubscribe, it.unsubscribePost,
             )
         }
     }

@@ -432,6 +432,7 @@ private fun Part.deleteTemporaryFiles() {
 /** Android cannot read database rows over about 2 MB, so one hostile header could make the whole list unreadable. */
 private const val LONGEST_TEXT = 1_000
 private const val LONGEST_LIST = 64 * 1024
+private const val LONGEST_WAY = 8 * 1024
 
 private fun String?.orNullIfBlank() = this?.trim()?.ifEmpty { null }
 
@@ -457,6 +458,8 @@ private fun ImapMessage.toHeader(): MessageHeader {
         receivedAt = readable { internalDate?.time } ?: sentAt ?: 0,
         size = size.toInt(),
         flags = readFlags(),
+        unsubscribe = raw("List-Unsubscribe")?.takeIf { it.length <= LONGEST_WAY }, // a cut address would be a wrong one
+        unsubscribePost = raw("List-Unsubscribe-Post")?.take(LONGEST_TEXT),
     )
 }
 

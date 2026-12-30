@@ -205,6 +205,9 @@ interface MessageDao {
     suspend fun delete(id: Long)
 
     /** What a search has found belongs to the list as soon as the part of the folder that is kept in step reaches down to it. */
+    @Query("UPDATE messages SET unsubscribedAt = :at WHERE id = :messageId")
+    suspend fun setUnsubscribed(messageId: Long, at: Long)
+
     @Query("UPDATE messages SET foundAt = NULL WHERE folderId = :folderId AND uid >= :lowest AND foundAt IS NOT NULL")
     suspend fun setInStep(folderId: Long, lowest: Long)
 

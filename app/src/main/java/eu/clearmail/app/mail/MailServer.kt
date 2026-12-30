@@ -39,6 +39,10 @@ class MessageHeader(
     val receivedAt: Long,
     val size: Int,
     val flags: Flags,
+    /** The header List-Unsubscribe. */
+    val unsubscribe: String? = null,
+    /** The header List-Unsubscribe-Post. */
+    val unsubscribePost: String? = null,
 )
 
 /** [section] is the number of the part on the server. */

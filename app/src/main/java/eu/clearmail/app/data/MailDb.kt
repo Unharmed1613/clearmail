@@ -8,7 +8,7 @@ import androidx.room.RoomDatabase
         IdentityEntity::class, OutgoingEntity::class, OutgoingAttachmentEntity::class, StaleDraft::class, Correspondent::class,
         ConversationEntity::class, ConversationRef::class, PendingMove::class, MessageText::class,
         AnnouncementEntity::class, ImageSender::class],
-    version = 5,
+    version = 6,
 )
 abstract class MailDb : RoomDatabase() {
     abstract fun accounts(): AccountDao

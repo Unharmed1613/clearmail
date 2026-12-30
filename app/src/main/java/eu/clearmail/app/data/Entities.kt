@@ -93,6 +93,11 @@ data class MessageEntity(
     val foundAt: Long? = null,
     /** The stored text is only the beginning, because the message is huge. */
     @ColumnInfo(defaultValue = "0") val bodyCut: Boolean = false,
+    /** The headers List-Unsubscribe and List-Unsubscribe-Post, for waysToUnsubscribe. Null also for messages that came before stage 6. */
+    val unsubscribe: String? = null,
+    val unsubscribePost: String? = null,
+    /** When the sender's server has confirmed that no more will come. */
+    val unsubscribedAt: Long? = null,
 ) {
     override fun toString() = "MessageEntity($id)"
 }

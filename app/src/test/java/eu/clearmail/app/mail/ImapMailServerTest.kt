@@ -461,6 +461,27 @@ class ImapMailServerTest {
         assertTrue(header.references!!.length <= 65_536)
     }
 
+    private fun deliverNewsletter(unsubscribe: String) {
+        val source = "From: a@example.org\r\nSubject: News\r\nList-Unsubscribe: $unsubscribe\r\nList-Unsubscribe-Post: List-Unsubscribe=One-Click\r\n\r\nText\r\n"
+        val message = jakarta.mail.internet.MimeMessage(jakarta.mail.Session.getInstance(java.util.Properties()), source.byteInputStream())
+        greenMail.managers.imapHostManager.getInbox(user).appendMessage(message, jakarta.mail.Flags(), java.util.Date())
+    }
+
+    @Test
+    fun howANewsletterCanBeEnded() = runBlocking {
+        deliverNewsletter("<mailto:u@example.org>,\r\n <https://n.example.org/u?id=1>")
+        val header = server.headers(INBOX, listOf(onlyUid())).single()
+        assertEquals("<mailto:u@example.org>, <https://n.example.org/u?id=1>", header.unsubscribe)
+        assertEquals("List-Unsubscribe=One-Click", header.unsubscribePost)
+    }
+
+    /** A cut address would be a wrong one. */
+    @Test
+    fun anEndlessWayToEndItIsNone() = runBlocking {
+        deliverNewsletter("<https://n.example.org/${"a".repeat(9_000)}>")
+        assertEquals(null, server.headers(INBOX, listOf(onlyUid())).single().unsubscribe)
+    }
+
     private fun deliverText(subject: String, text: String, from: String = "Anna <anna@example.org>") {
         val message = jakarta.mail.internet.MimeMessage(null as jakarta.mail.Session?).apply {
             setFrom(jakarta.mail.internet.InternetAddress.parse(from).single())

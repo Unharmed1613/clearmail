@@ -1,7 +1,8 @@
 package com.fsck.k9.mail.store.imap
 // Changed for clearmail: parseBodyStructure keeps the body id as Content-ID, needed for embedded images;
 // a refused FETCH fails instead of looking like an empty message; headers that cannot be parsed do not fail the others;
-// expungeOnlyUids; search sends text that is not ASCII as a literal; fetchPart keeps its limit for numbered parts too
+// expungeOnlyUids; search sends text that is not ASCII as a literal; fetchPart keeps its limit for numbered parts too;
+// list-unsubscribe-post is fetched with the other headers
 
 import com.fsck.k9.mail.Body
 import com.fsck.k9.mail.BodyFactory
@@ -598,7 +599,7 @@ internal class RealImapFolder(
             fetchFields.add("RFC822.SIZE")
             fetchFields.add(
                 "BODY.PEEK[HEADER.FIELDS (date subject from content-type to cc bcc " +
-                    "reply-to message-id references in-reply-to list-post list-unsubscribe sender " +
+                    "reply-to message-id references in-reply-to list-post list-unsubscribe list-unsubscribe-post sender " +
                     K9MailLib.IDENTITY_HEADER + " " + K9MailLib.CHAT_HEADER + ")]",
             )
         }

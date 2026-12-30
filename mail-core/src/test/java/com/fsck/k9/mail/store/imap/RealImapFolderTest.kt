@@ -1,5 +1,5 @@
 package com.fsck.k9.mail.store.imap
-// Changed for clearmail: no test logger, Log writes nothing by default
+// Changed for clearmail: no test logger, Log writes nothing by default; list-unsubscribe-post is among the headers
 
 import assertk.all
 import assertk.assertFailure
@@ -875,7 +875,7 @@ class RealImapFolderTest {
         verify(imapConnection).sendCommand(
             "UID FETCH 1 (UID INTERNALDATE RFC822.SIZE BODY.PEEK[HEADER.FIELDS " +
                 "(date subject from content-type to cc bcc reply-to message-id references in-reply-to " +
-                "list-post list-unsubscribe sender X-K9mail-Identity Chat-Version)])",
+                "list-post list-unsubscribe list-unsubscribe-post sender X-K9mail-Identity Chat-Version)])",
             false,
         )
     }
