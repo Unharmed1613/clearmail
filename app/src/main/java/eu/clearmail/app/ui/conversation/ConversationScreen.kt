@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import eu.clearmail.app.mail.MessageFlag
+import eu.clearmail.app.ui.ClearMenu
 import eu.clearmail.app.ui.message.Answer
 import eu.clearmail.app.ui.message.Content
 import eu.clearmail.app.ui.message.MessageState
@@ -22,7 +23,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -114,7 +114,7 @@ private fun Menu(state: ConversationState, model: ConversationViewModel) {
     val canDarken = remember { canDarken() }
 
     IconButton({ open = true }) { Icon(painterResource(R.drawable.ic_more), stringResource(R.string.more)) }
-    DropdownMenu(open, { open = false }) {
+    ClearMenu(open, { open = false }) {
         @Composable
         fun entry(name: String, onClick: () -> Unit) = DropdownMenuItem({ Text(name) }, { open = false; onClick() })
         val there = message?.takeIf { shown?.message != null }
@@ -174,7 +174,7 @@ private fun Mails(
                 Text(
                     pluralStringResource(R.plurals.more_messages, folded.count(), folded.count()),
                     Modifier.fillMaxWidth().clickable(role = Role.Button) { unfolded = true }.heightIn(min = 48.dp).padding(start = 68.dp, end = 16.dp, top = 12.dp),
-                    color = clearColors.mark, style = MaterialTheme.typography.bodyMedium,
+                    color = clearColors.action, style = MaterialTheme.typography.bodyMedium,
                 )
                 HorizontalDivider(color = clearColors.soft)
             }

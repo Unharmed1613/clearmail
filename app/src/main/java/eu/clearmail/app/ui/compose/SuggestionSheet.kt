@@ -78,8 +78,8 @@ fun SuggestionLine(task: AiTask, onClick: () -> Unit) = Column {
         Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(painterResource(R.drawable.ic_suggestion), contentDescription = null, tint = clearColors.mark)
-        Text(stringResource(if (task == AiTask.REPLY) R.string.suggest_reply else R.string.suggest_text), color = clearColors.mark)
+        Icon(painterResource(R.drawable.ic_suggestion), contentDescription = null, tint = clearColors.action)
+        Text(stringResource(if (task == AiTask.REPLY) R.string.suggest_reply else R.string.suggest_text), color = clearColors.action)
     }
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 }

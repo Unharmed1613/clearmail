@@ -17,7 +17,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -73,6 +72,7 @@ import eu.clearmail.app.data.MessageRow
 import eu.clearmail.app.data.OutgoingRow
 import eu.clearmail.app.mail.MailProblem
 import eu.clearmail.app.mail.onOneLine
+import eu.clearmail.app.ui.ClearMenu
 import eu.clearmail.app.ui.Notices
 import eu.clearmail.app.ui.ScreenTitle
 import eu.clearmail.app.ui.TimeWords
@@ -201,7 +201,7 @@ private fun TitleBar(state: ListState, onMenu: () -> Unit, onFetch: () -> Unit, 
             IconButton(onSearch) { Icon(painterResource(R.drawable.ic_search), stringResource(R.string.search)) }
             IconButton(onInfo) { Icon(painterResource(R.drawable.info_page_info), stringResource(R.string.info_page_title)) }
             IconButton({ open = true }) { Icon(painterResource(R.drawable.ic_more), stringResource(R.string.more)) }
-            DropdownMenu(open, { open = false }) {
+            ClearMenu(open, { open = false }) {
                 DropdownMenuItem({ Text(stringResource(R.string.fetch)) }, { open = false; onFetch() })
                 DropdownMenuItem({ Text(stringResource(R.string.settings)) }, { open = false; onSettings() })
             }

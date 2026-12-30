@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.text.font.FontFamily
 import eu.clearmail.app.ui.list.SmallIcon
@@ -98,12 +99,14 @@ fun MessageBody(
                 AttachmentRow(attachment, attachment.id in state.loadingAttachments) { model.use(attachment, it) }
             }
         }
+        // A note below has the same color as the attachments.
+        if (state.attachments.isNotEmpty()) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         if (state.message.bodyCut && state.content is Content.Loaded) Note { Text(stringResource(R.string.message_cut), style = MaterialTheme.typography.bodyMedium) }
         MessageContent(state.content, darkTheme && !original, model, snackbar)
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
             val reply = Answer(R.drawable.ic_reply, stringResource(R.string.reply)) { model.reply(all = false) }
             for (answer in listOf(reply) + below) {
-                IconButton(answer.onClick) { Icon(painterResource(answer.icon), answer.name, tint = clearColors.mark) }
+                IconButton(answer.onClick) { Icon(painterResource(answer.icon), answer.name, tint = clearColors.action) }
             }
         }
     }

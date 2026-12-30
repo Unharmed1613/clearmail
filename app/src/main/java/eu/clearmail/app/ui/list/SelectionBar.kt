@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.liveRegion
 import eu.clearmail.app.R
 import eu.clearmail.app.data.FolderKind
 import eu.clearmail.app.mail.MessageFlag
+import eu.clearmail.app.ui.ClearMenu
 import eu.clearmail.app.ui.theme.clearColors
 import java.text.NumberFormat
 
@@ -67,7 +68,7 @@ fun SelectionBar(
             actions.archive?.let { Button(RowAction.Move(it)) }
             actions.delete?.let { Button(RowAction.Move(it)) }
             IconButton({ open = true }) { Icon(painterResource(R.drawable.ic_more), stringResource(R.string.more)) }
-            DropdownMenu(open, { open = false }) {
+            ClearMenu(open, { open = false }) {
                 if (onMove != null) DropdownMenuItem({ Text(stringResource(R.string.move)) }, { open = false; onMove() })
                 actions.spam?.let { Item(RowAction.Move(it)) }
                 Item(RowAction.Flag(MessageFlag.SEEN, rows.any { !it.seen }))

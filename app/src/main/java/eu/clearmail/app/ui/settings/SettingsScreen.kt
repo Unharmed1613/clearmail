@@ -13,10 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,6 +41,7 @@ import eu.clearmail.app.Graph
 import eu.clearmail.app.R
 import eu.clearmail.app.data.SwipeAction
 import eu.clearmail.app.data.undoChoices
+import eu.clearmail.app.ui.ClearMenu
 import eu.clearmail.app.ui.ScreenFrame
 import eu.clearmail.app.ui.list.rememberTimes
 import eu.clearmail.app.ui.problemDetail
@@ -70,12 +71,12 @@ fun SettingsScreen(
                 val detail = delivery?.accounts?.find { it.accountId == account.id }?.let { now -> now.problem?.let { problemDetail(res, it) } ?: fetchedText(now, time) }
                 SettingsRow(account.email, detail) { onAccount(account.id) }
             }
-            SettingsRow(stringResource(R.string.add_account), color = clearColors.mark, onClick = onAddAccount)
+            SettingsRow(stringResource(R.string.add_account), color = clearColors.action, onClick = onAddAccount)
             SectionTitle(stringResource(R.string.new_mail))
             val toCheck = delivery?.checks?.isNotEmpty() == true
             SettingsRow(stringResource(R.string.notifications), if (toCheck) stringResource(R.string.please_check) else null, onClick = onNotifications)
             SectionTitle(stringResource(R.string.inbox))
-            SwitchRow(stringResource(R.string.separate_inboxes), stringResource(R.string.separate_inboxes_detail), state.separateInboxes, model::setSeparateInboxes)
+            SwitchRow(stringResource(R.string.separate_inboxes), stringResource(R.string.separate_inboxes_detail), state.separateInboxes, onChange = model::setSeparateInboxes)
             SectionTitle(stringResource(R.string.swipe))
             fun swipe(action: SwipeAction) = swipeName(res, action)
             ChoiceRow(R.string.swipe_right, state.swipeRight, SwipeAction.entries, ::swipe, model::setSwipeRight)
@@ -96,14 +97,15 @@ fun <T> ChoiceRow(title: Int, chosen: T, choices: List<T>, name: (T) -> String, 
     var open by remember { mutableStateOf(false) }
     Box {
         SettingsRow(stringResource(title), name(chosen)) { open = true }
-        DropdownMenu(open, { open = false }) {
+        ClearMenu(open, { open = false }) {
             for (choice in choices) DropdownMenuItem({ Text(name(choice)) }, { open = false; onChoose(choice) })
         }
     }
 }
 
+/** [quiet]: one of many switches in a row, so not in the strong color. */
 @Composable
-fun SwitchRow(text: String, detail: String?, on: Boolean, onChange: (Boolean) -> Unit) = Row(
+fun SwitchRow(text: String, detail: String?, on: Boolean, quiet: Boolean = false, onChange: (Boolean) -> Unit) = Row(
     Modifier.fillMaxWidth().background(clearColors.raised).toggleable(on, role = Role.Switch, onValueChange = onChange)
         .heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
     verticalAlignment = Alignment.CenterVertically,
@@ -112,7 +114,13 @@ fun SwitchRow(text: String, detail: String?, on: Boolean, onChange: (Boolean) ->
         Text(text)
         if (detail != null) Text(detail, color = clearColors.body, style = MaterialTheme.typography.bodyMedium)
     }
-    Switch(on, onCheckedChange = null)
+    val scheme = MaterialTheme.colorScheme
+    Switch(
+        on, onCheckedChange = null,
+        colors = if (!quiet) SwitchDefaults.colors() else SwitchDefaults.colors(
+            checkedTrackColor = scheme.tertiaryContainer, checkedThumbColor = scheme.onTertiaryContainer, checkedBorderColor = scheme.outline,
+        ),
+    )
 }
 
 @Composable

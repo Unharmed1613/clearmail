@@ -159,7 +159,7 @@ fun SuggestionList(suggestions: List<Suggestion>, onChoose: (MailAddress) -> Uni
         }
         if (onContacts != null) {
             Box(Modifier.fillMaxWidth().clickable(onClick = onContacts).heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 8.dp), Alignment.CenterStart) {
-                Text(stringResource(R.string.suggest_contacts), color = clearColors.mark)
+                Text(stringResource(R.string.suggest_contacts), color = clearColors.action)
             }
         }
     }

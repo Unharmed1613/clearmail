@@ -65,8 +65,8 @@ fun AiScreen(graph: Graph, onBack: () -> Unit) {
             ) { Fields(model) }
             val shown = model.shown ?: return@Column
             SettingsRow(stringResource(R.string.ai_model), model.modelName(shown.model), onClick = model::openModels)
-            SwitchRow(stringResource(R.string.ai_draft), null, AiTask.DRAFT in shown.tasks) { model.setTask(AiTask.DRAFT, it) }
-            SwitchRow(stringResource(R.string.ai_reply), null, AiTask.REPLY in shown.tasks) { model.setTask(AiTask.REPLY, it) }
+            SwitchRow(stringResource(R.string.ai_draft), null, AiTask.DRAFT in shown.tasks, quiet = true) { model.setTask(AiTask.DRAFT, it) }
+            SwitchRow(stringResource(R.string.ai_reply), null, AiTask.REPLY in shown.tasks, quiet = true) { model.setTask(AiTask.REPLY, it) }
             SettingsRow(stringResource(R.string.ai_remove), color = clearColors.error, onClick = model::remove)
         }
     }

@@ -25,7 +25,6 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.maxLengthTrim
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -72,6 +71,7 @@ import eu.clearmail.app.compose.mayReadContacts
 import eu.clearmail.app.data.IdentityEntity
 import eu.clearmail.app.data.OutgoingKind
 import eu.clearmail.app.data.TEXT_LENGTH
+import eu.clearmail.app.ui.ClearMenu
 import eu.clearmail.app.ui.ScreenFrame
 import eu.clearmail.app.ui.theme.clearColors
 
@@ -204,7 +204,7 @@ private fun DiscardMenu(onDiscard: () -> Unit) {
     var asking by rememberSaveable { mutableStateOf(false) }
     Box {
         IconButton({ open = true }) { Icon(painterResource(R.drawable.ic_more), stringResource(R.string.more)) }
-        DropdownMenu(open, { open = false }) {
+        ClearMenu(open, { open = false }) {
             DropdownMenuItem({ Text(stringResource(R.string.discard_draft)) }, { open = false; asking = true })
         }
     }
@@ -251,9 +251,9 @@ private fun Sender(model: ComposeViewModel) {
     Box(Modifier.testTag("sender").then(if (choice) Modifier.clickable(onClickLabel = label) { open = true } else Modifier)) {
         FieldRow(
             stringResource(R.string.from_label),
-            end = { if (choice) Icon(painterResource(R.drawable.ic_expand), contentDescription = null, Modifier.padding(12.dp), tint = clearColors.mark) },
+            end = { if (choice) Icon(painterResource(R.drawable.ic_expand), contentDescription = null, Modifier.padding(12.dp), tint = clearColors.body) },
         ) { Text(sender.address, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-        DropdownMenu(open, { open = false }) {
+        ClearMenu(open, { open = false }) {
             for (identity in identities) {
                 DropdownMenuItem({ IdentityText(identity) }, { open = false; model.changeSender(identity) })
             }
@@ -296,7 +296,7 @@ private fun RecipientLines(model: ComposeViewModel, first: FocusRequester) {
             modifier = if (kind == RecipientKind.TO) Modifier.focusRequester(first) else Modifier,
             end = {
                 if (kind == RecipientKind.TO && !all) {
-                    IconButton({ all = true }) { Icon(painterResource(R.drawable.ic_expand), stringResource(R.string.show_cc)) }
+                    IconButton({ all = true }) { Icon(painterResource(R.drawable.ic_expand), stringResource(R.string.show_cc), tint = clearColors.body) }
                 }
             },
         )

@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -42,6 +41,7 @@ import eu.clearmail.app.MainActivity
 import eu.clearmail.app.R
 import eu.clearmail.app.data.AttachmentEntity
 import eu.clearmail.app.data.BodyFiles
+import eu.clearmail.app.ui.ClearMenu
 import eu.clearmail.app.ui.theme.clearColors
 
 private const val NAME_LENGTH = 120
@@ -121,7 +121,7 @@ fun AttachmentRow(attachment: AttachmentEntity, loading: Boolean, onUse: (Attach
         } else {
             Box {
                 IconButton({ open = true }) { Icon(painterResource(R.drawable.ic_more), stringResource(R.string.attachment_options, name)) }
-                DropdownMenu(open, { open = false }) {
+                ClearMenu(open, { open = false }) {
                     DropdownMenuItem({ Text(stringResource(R.string.save)) }, { open = false; onUse(AttachmentUse.SAVE) })
                     DropdownMenuItem({ Text(stringResource(R.string.share)) }, { open = false; onUse(AttachmentUse.SHARE) })
                 }

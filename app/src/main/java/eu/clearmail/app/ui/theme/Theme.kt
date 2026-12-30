@@ -22,14 +22,14 @@ data class ClearColors(
     val soft: Color,
     /** Selected entries. */
     val tint: Color,
-    /** Buttons. */
+    /** Buttons, and all text and icons to touch. */
     val action: Color,
     val onAction: Color,
     /** Titles, unread messages. */
     val heading: Color,
     /** Additions, messages already read. */
     val body: Color,
-    /** Links, focus, the dot for unread. */
+    /** Signs that do nothing: the dot for unread, the star, the paper clip, the cursor. */
     val mark: Color,
     /** Field borders. */
     val line: Color,

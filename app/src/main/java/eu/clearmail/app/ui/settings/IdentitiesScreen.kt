@@ -131,7 +131,7 @@ fun IdentitiesScreen(graph: Graph, accountId: Long, onBack: () -> Unit) {
                     }
                 }
             }
-            SettingsRow(stringResource(R.string.add_sender), color = clearColors.mark) { open(NEW) }
+            SettingsRow(stringResource(R.string.add_sender), color = clearColors.action) { open(NEW) }
             if (open == NEW) {
                 Editor(null, model, { open = NONE }) {}
             }
