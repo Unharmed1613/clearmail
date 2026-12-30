@@ -173,7 +173,7 @@ class SettingsScreenTest {
         compose.onNodeWithTag("password").performTextInput("new secret")
         click(R.string.save)
         compose.waitUntil(5_000) { account(a)!!.incoming.host == "new.example.org" }
-        assertEquals("new secret", app.credentials.passwords[a])
+        compose.waitUntil(5_000) { app.credentials.passwords[a] == "new secret" }
     }
 
     @Test
