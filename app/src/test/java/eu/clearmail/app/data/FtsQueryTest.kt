@@ -15,6 +15,15 @@ class FtsQueryTest {
         assertEquals("2026*", ftsQuery("(2026)"))
     }
 
+    /** The index ends a word at each mark, and Chinese has no spaces. */
+    @Test
+    fun whatTheIndexTakesApartIsSoughtInARow() {
+        assertEquals("\"च ब*\"", ftsQuery("चाबी"))
+        assertEquals("\"钥 匙*\" 5*", ftsQuery("钥匙 5"))
+        assertEquals("\"我 的 a*\"", ftsQuery("我的A"))
+        assertEquals("书*", ftsQuery("书"))
+    }
+
     @Test
     fun signsOfTheQueryLanguageMeanNothing() {
         assertEquals("not* x* or* y*", ftsQuery("NOT x OR \"y*\""))

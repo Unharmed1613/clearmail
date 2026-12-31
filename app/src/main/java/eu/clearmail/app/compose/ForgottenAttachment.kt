@@ -2,9 +2,16 @@ package eu.clearmail.app.compose
 
 import java.text.Normalizer
 
-/** Whole words: neither "Anhänger" nor "unattached". "Anlage" alone is just as often a machine or a garden. */
+/** Neither "Anhänger" nor "unattached". "Anlage" alone is just as often a machine or a garden. */
+private const val GERMAN_AND_ENGLISH =
+    "anhang|anhangs|anhänge|anhängen|anbei|angehängte?[nmrs]?|beigefügte?[nmrs]?|(?:in der|als|siehe) anlage|attached|attachments?|enclosed"
+
+/** Whole words, so nothing that belongs to a word stands beside them. */
+private const val IN_WORDS = "[\\p{L}\\p{M}\\p{N}]"
+
 private val announcing = Regex(
-    "(?<![\\p{L}\\p{N}])(?:anhang|anhangs|anhänge|anhängen|anbei|angehängte?[nmrs]?|beigefügte?[nmrs]?|(?:in der|als|siehe) anlage|attached|attachments?|enclosed)(?![\\p{L}\\p{N}])",
+    "(?<!$IN_WORDS)(?:$GERMAN_AND_ENGLISH|${attachmentWords.joinToString("|") { it.replace(" ", "\\s+") }})(?!$IN_WORDS)|" +
+        attachmentWordsChinese.joinToString("|"),
     RegexOption.IGNORE_CASE,
 )
 

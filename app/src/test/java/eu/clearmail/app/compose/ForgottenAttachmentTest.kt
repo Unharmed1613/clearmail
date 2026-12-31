@@ -18,6 +18,20 @@ class ForgottenAttachmentTest {
     }
 
     @Test
+    fun wordsInTheOtherLanguagesOfTheApp() {
+        for (text in listOf(
+            "Te envío la lista en el archivo adjunto.", "Vous trouverez la liste en pièce jointe.", "La liste est ci-jointe", "In allegato trovi la lista.",
+            "Segue em anexo a lista.", "Zie de bijlage.", "W załączniku przesyłam listę.", "V priponki je seznam.", "Список во вложении.",
+            "Список у вкладенні.", "Liste ektedir.", "Daftarnya terlampir.", "تجد القائمة في المرفق.", "सूची संलग्न है।", "清单见附件。", "清單請見附檔。",
+        )) assertEquals(text, true, announces(text))
+        for (text in listOf(
+            "Nos vemos el lunes en la estación.", "On se voit lundi, d’accord ?", "Ci vediamo lunedì.", "Até segunda-feira!", "Tot maandag!", "Do zobaczenia!",
+            "Se vidimo v ponedeljek.", "До понедельника!", "Do pondělí", "До понеділка!", "Pazartesi görüşürüz, eklemek istediğin bir şey var mı?", "Sampai jumpa!",
+            "نلتقي يوم الاثنين", "सोमवार को मिलते हैं", "星期一见", "星期一見",
+        )) assertEquals(text, false, announces(text))
+    }
+
+    @Test
     fun wordsThatOnlyLookAlike() {
         for (text in listOf("Die Anlage im Garten", "Der Anhänger ist kaputt", "unattached", "Anbeißen", "", "Bis morgen")) assertEquals(text, false, announces(text))
     }

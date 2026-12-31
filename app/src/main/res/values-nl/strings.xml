@@ -1,0 +1,422 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back">Terug</string>
+    <string name="next">Volgende</string>
+    <string name="cancel">Annuleren</string>
+
+    <!-- Setting up an account -->
+    <string name="add_account">Account toevoegen</string>
+    <string name="setup_intro">Vul het e-mailadres in dat je in clearmail wilt lezen.</string>
+    <string name="address">E-mailadres</string>
+    <string name="address_invalid">Dit is geen e-mailadres.</string>
+    <string name="account_exists">Dit account bestaat al.</string>
+    <string name="searching">Servers zoeken…</string>
+    <string name="needs_oauth">Outlook.com, Hotmail en Live werken nog niet in clearmail. Microsoft staat inloggen alleen toe op een eigen manier. Die volgt later.</string>
+    <string name="password">Wachtwoord</string>
+    <string name="show">Tonen</string>
+    <string name="hide">Verbergen</string>
+    <string name="sign_in">Inloggen</string>
+    <string name="checking">Inloggen…</string>
+    <string name="servers_found">Inkomend: %1$s\nUitgaand: %2$s</string>
+    <string name="app_password">Deze provider vereist een app-wachtwoord. Je maakt het aan in de beveiligingsinstellingen van je account. Je gewone wachtwoord werkt hier niet.</string>
+    <string name="enable_imap">Lukt inloggen niet? Sta dan eerst toegang via IMAP toe op de website van je provider.</string>
+    <string name="enter_servers">Servers zelf invullen</string>
+    <string name="servers_intro">Je vindt deze gegevens op de helppagina’s van je provider.</string>
+    <string name="incoming_server">Inkomende mail (IMAP)</string>
+    <string name="outgoing_server">Uitgaande mail (SMTP)</string>
+    <string name="host">Server</string>
+    <string name="check_entry">Controleer dit veld.</string>
+    <string name="port">Poort</string>
+    <string name="security">Versleuteling</string>
+    <string name="user_name">Gebruikersnaam</string>
+    <string name="outgoing_failed">Mail ontvangen werkt, verzenden niet. Controleer de server voor uitgaande mail.</string>
+
+    <string name="your_name">Je naam (optioneel)</string>
+    <string name="your_name_detail">Ontvangers zien die naast je adres.</string>
+
+    <!-- Problems -->
+    <string name="problem_sign_in">De server heeft het adres of het wachtwoord geweigerd.</string>
+    <string name="problem_sign_in_short">Inloggen mislukt</string>
+    <string name="problem_no_connection">Geen verbinding met de server.</string>
+    <string name="problem_certificate">De verbinding is niet veilig: het certificaat van de server is ongeldig. Gebruik je wifi met een inlogpagina, log daar dan eerst in.</string>
+    <string name="problem_server">De server antwoordde met een fout.</string>
+    <string name="problem_message_gone">Deze mail staat niet meer op de server.</string>
+    <string name="problem_no_space">Er is niet genoeg ruimte op de telefoon.</string>
+    <string name="problem_of_account">%1$s: %2$s</string>
+
+    <!-- Lists -->
+    <string name="inbox">Inbox</string>
+    <string name="shared_inbox">Alle inboxen</string>
+    <string name="folder_drafts">Concepten</string>
+    <string name="folder_sent">Verzonden</string>
+    <string name="folder_archive">Archief</string>
+    <string name="folder_spam">Spam</string>
+    <string name="folder_trash">Prullenbak</string>
+    <string name="menu">Mappen en accounts</string>
+    <string name="more">Meer opties</string>
+    <string name="settings">Instellingen</string>
+    <string name="fetch">Mail ophalen</string>
+    <string name="yesterday">Gisteren</string>
+    <string name="unread">Ongelezen</string>
+    <string name="starred">Met ster</string>
+    <string name="has_attachments">Met bijlage</string>
+    <string name="no_subject">(Geen onderwerp)</string>
+    <string name="unknown_sender">(Onbekende afzender)</string>
+    <string name="offline">Offline</string>
+    <string name="change_password">Wachtwoord wijzigen</string>
+    <string name="try_again">Opnieuw proberen</string>
+    <string name="no_messages">Geen mails.</string>
+    <string name="loading_messages">Mails laden…</string>
+    <string name="load_older">Oudere laden</string>
+    <plurals name="unread_count">
+        <item quantity="one">%d ongelezen</item>
+        <item quantity="other">%d ongelezen</item>
+    </plurals>
+
+    <plurals name="messages">
+        <item quantity="one">%d mail</item>
+        <item quantity="other">%d mails</item>
+    </plurals>
+
+    <!-- Archiving and deleting -->
+    <string name="archive">Archiveren</string>
+    <string name="delete">Verwijderen</string>
+    <string name="to_spam">Markeren als spam</string>
+    <string name="not_spam">Geen spam</string>
+    <string name="to_inbox">Naar inbox</string>
+    <string name="move">Verplaatsen naar…</string>
+    <string name="move_to">Verplaatsen naar</string>
+    <string name="mark_read">Markeren als gelezen</string>
+    <string name="undo_failed">Dit kon niet ongedaan worden gemaakt.</string>
+    <plurals name="archived">
+        <item quantity="one">Gearchiveerd</item>
+        <item quantity="other">%d mails gearchiveerd</item>
+    </plurals>
+    <plurals name="moved_to_trash">
+        <item quantity="one">Naar prullenbak verplaatst</item>
+        <item quantity="other">%d mails naar prullenbak verplaatst</item>
+    </plurals>
+    <plurals name="moved_to_spam">
+        <item quantity="one">Naar spam verplaatst</item>
+        <item quantity="other">%d mails naar spam verplaatst</item>
+    </plurals>
+    <plurals name="moved_to_inbox">
+        <item quantity="one">Naar inbox verplaatst</item>
+        <item quantity="other">%d mails naar inbox verplaatst</item>
+    </plurals>
+    <plurals name="moved_to_folder">
+        <item quantity="one">%1$d mail naar “%2$s” verplaatst</item>
+        <item quantity="other">%1$d mails naar “%2$s” verplaatst</item>
+    </plurals>
+    <plurals name="moves_returned">
+        <item quantity="one">De server heeft %d mail niet verplaatst. Die staat er weer.</item>
+        <item quantity="other">De server heeft %d mails niet verplaatst. Ze staan er weer.</item>
+    </plurals>
+    <plurals name="delete_forever_question">
+        <item quantity="one">%d mail definitief verwijderen? Dit kan niet ongedaan worden gemaakt.</item>
+        <item quantity="other">%d mails definitief verwijderen? Dit kan niet ongedaan worden gemaakt.</item>
+    </plurals>
+
+    <string name="select">Selecteren</string>
+    <string name="select_all">Alles selecteren</string>
+    <string name="end_selection">Selectie opheffen</string>
+    <plurals name="selected">
+        <item quantity="one">%d geselecteerd</item>
+        <item quantity="other">%d geselecteerd</item>
+    </plurals>
+    <plurals name="no_suitable_folder">
+        <item quantity="one">Voor %d mail is er geen geschikte map.</item>
+        <item quantity="other">Voor %d mails is er geen geschikte map.</item>
+    </plurals>
+
+    <!-- Searching -->
+    <string name="search">Zoeken</string>
+    <string name="search_all">Zoeken in alle accounts</string>
+    <string name="clear_search">Zoekopdracht wissen</string>
+    <string name="nothing_found">Geen mails gevonden.</string>
+
+    <string name="search_server">Zoeken op de server</string>
+    <string name="searching_server">Zoeken op de server…</string>
+    <string name="more_on_server">Er zijn meer resultaten op de server. Zoek preciezer.</string>
+    <string name="searched_offline">Offline. Er is alleen op de telefoon gezocht.</string>
+
+    <!-- Reading a message -->
+    <string name="star">Ster toevoegen</string>
+    <string name="unstar">Ster verwijderen</string>
+    <string name="mark_unread">Markeren als ongelezen</string>
+    <string name="forward_attached">Doorsturen als bijlage</string>
+    <string name="edit_as_new">Bewerken als nieuwe mail</string>
+    <string name="show_headers">Headers tonen</string>
+    <string name="headers">Headers</string>
+    <string name="print">Afdrukken</string>
+    <string name="show_plain">Zonder opmaak tonen</string>
+    <string name="show_formatted">Met opmaak tonen</string>
+    <string name="close">Sluiten</string>
+    <string name="print_failed">Afdrukken is niet mogelijk op deze telefoon.</string>
+    <string name="delete_this">Deze mail verwijderen</string>
+    <string name="me">Ik</string>
+    <plurals name="more_messages">
+        <item quantity="one">Nog %d mail</item>
+        <item quantity="other">Nog %d mails</item>
+    </plurals>
+    <string name="show_original">Oorspronkelijke kleuren tonen</string>
+    <string name="show_original_message">Origineel tonen</string>
+    <string name="show_dark">In donkere kleuren tonen</string>
+    <string name="to">Aan: %1$s</string>
+    <string name="cc">Cc: %1$s</string>
+    <string name="unsubscribe">Afmelden voor nieuwsbrief</string>
+    <string name="unsubscribed">Afgemeld</string>
+    <string name="unsubscribing">Afmelden…</string>
+    <string name="unsubscribe_direct">Afmelden bij %1$s? De afzender komt dan te weten dat je deze mail hebt geopend.</string>
+    <string name="unsubscribe_by_mail">Een mail naar %1$s schrijven om je af te melden? Je verzendt hem zelf.</string>
+    <string name="unsubscribe_on_page">De afmeldpagina van %1$s openen in de browser?</string>
+    <string name="unsubscribe_now">Afmelden</string>
+    <string name="unsubscribe_open_mail">Mail openen</string>
+    <string name="unsubscribe_open_page">Pagina openen</string>
+    <string name="not_unsubscribed">De server heeft niet bevestigd dat je bent afgemeld.</string>
+    <string name="show_recipients">Alle ontvangers tonen</string>
+    <string name="hide_recipients">Minder ontvangers tonen</string>
+    <string name="images_hidden">Afbeeldingen van internet zijn verborgen. Anders ziet de afzender dat je de mail hebt geopend.</string>
+    <string name="load_images">Afbeeldingen laden</string>
+    <string name="load_images_always">Altijd van deze afzender</string>
+    <string name="not_on_phone">Deze mail staat nog niet op de telefoon.</string>
+    <string name="no_text">Deze mail heeft geen tekst.</string>
+    <string name="only_as_text">Deze mail kan alleen als tekst worden getoond.</string>
+    <string name="message_cut">Deze mail is erg groot en wordt ingekort getoond.</string>
+    <string name="loading_message">Mail laden…</string>
+    <string name="open">Openen</string>
+    <string name="copy">Kopiëren</string>
+    <string name="save">Opslaan</string>
+    <string name="share">Delen</string>
+    <string name="saved">Opgeslagen</string>
+    <string name="save_failed">Het bestand kon niet worden opgeslagen.</string>
+    <string name="attachment_options">Opties voor %1$s</string>
+    <string name="loading_attachment">%1$s laden</string>
+    <string name="no_app_for_file">Geen enkele app kan dit bestand openen.</string>
+    <string name="no_app_for_link">Geen enkele app kan deze link openen.</string>
+    <string name="warning_other_host">De tekst noemt een ander adres dan waar de link heen gaat.</string>
+    <string name="warning_lookalike">Het adres bevat ongebruikelijke tekens die op andere kunnen lijken.</string>
+    <string name="warning_hidden">Het adres verhult waar het heen gaat.</string>
+    <string name="warning_not_encrypted">De verbinding is niet versleuteld.</string>
+    <plurals name="tracking_removed">
+        <item quantity="one">%d trackingonderdeel verwijderd</item>
+        <item quantity="other">%d trackingonderdelen verwijderd</item>
+    </plurals>
+
+    <!-- Writing -->
+    <string name="write">Schrijven</string>
+    <string name="write_message">Mail schrijven</string>
+    <string name="new_message">Nieuwe mail</string>
+    <string name="reply">Beantwoorden</string>
+    <string name="reply_all">Allen beantwoorden</string>
+    <string name="forward">Doorsturen</string>
+    <string name="from_label">Van</string>
+    <string name="to_label">Aan</string>
+    <string name="cc_label">Cc</string>
+    <string name="bcc_label">Bcc</string>
+    <string name="subject_label">Onderwerp</string>
+    <string name="text_label">Tekst</string>
+    <string name="write_text">Schrijf je mail</string>
+    <string name="show_cc">Cc en Bcc tonen</string>
+    <string name="show_address">Adres tonen</string>
+    <string name="remove_item">%1$s verwijderen</string>
+    <string name="change_sender">Afzender wijzigen</string>
+    <string name="suggest_contacts">Ook contacten van de telefoon voorstellen</string>
+    <string name="attach_file">Bestand bijvoegen</string>
+    <string name="file_not_attached">Een bestand kon niet worden bijgevoegd.</string>
+    <string name="attachments_large">Veel providers accepteren zulke grote mails niet.</string>
+    <string name="attachment_failed">De bijlage staat niet op de telefoon.</string>
+    <string name="attachment_loading">Een bijlage wordt nog geladen.</string>
+    <string name="attachment_missing">Er ontbreekt een bijlage. Probeer het opnieuw of verwijder de bijlage.</string>
+    <string name="send">Verzenden</string>
+    <string name="no_recipient">Vul een ontvanger in.</string>
+    <string name="send_without_subject">Zonder onderwerp verzenden?</string>
+    <string name="attachment_forgotten">Bijlage vergeten?</string>
+    <string name="send_anyway">Toch verzenden</string>
+    <string name="discard_draft">Concept weggooien</string>
+    <string name="discard_question">Dit concept weggooien? Het wordt ook van de server verwijderd.</string>
+    <string name="discard">Weggooien</string>
+    <string name="draft_saved">Concept opgeslagen</string>
+    <string name="suggest_reply">Antwoord voorstellen</string>
+    <string name="suggest_text">Tekst voorstellen</string>
+    <string name="notes">Steekwoorden</string>
+    <string name="notes_optional">Steekwoorden (optioneel)</string>
+    <string name="suggestion_goes_reply">Gaat naar %1$s: je steekwoorden, je naam en deze mail met onderwerp, naam van de afzender en tekst.</string>
+    <string name="suggestion_goes_text">Gaat naar %1$s: je steekwoorden en je naam.</string>
+    <string name="get_suggestion">Voorstel ophalen</string>
+    <string name="agree_and_get">Akkoord en voorstel ophalen</string>
+    <string name="suggesting">Voorstel schrijven…</string>
+    <string name="suggestion_inserted">Voorstel ingevoegd. Controleer het even.</string>
+    <string name="revise_text">Tekst bewerken</string>
+    <string name="revision_goes_marked">Gaat naar %1$s: de geselecteerde tekst.</string>
+    <string name="revision_goes_own">Gaat naar %1$s: je tekst zonder handtekening en citaat.</string>
+    <string name="revise_shorter">Korter</string>
+    <string name="revise_formal">Formeler</string>
+    <string name="revise_friendly">Vriendelijker</string>
+    <string name="translate_to">Taal: %1$s</string>
+    <string name="revising">Tekst bewerken…</string>
+    <string name="text_revised">Tekst bewerkt. Controleer hem even.</string>
+    <string name="summarize">Samenvatten</string>
+    <string name="reading_goes">Gaat naar %1$s: deze mail met onderwerp, naam van de afzender en tekst.</string>
+    <string name="get_summary">Samenvatting ophalen</string>
+    <string name="get_translation">Vertaling ophalen</string>
+    <string name="reading_message">Mail lezen…</string>
+    <string name="from_the_ai">Van de AI, kan fouten bevatten.</string>
+    <string name="only_the_beginning">Alleen het begin van de mail.</string>
+    <string name="suggestion_cut">De tekst is niet volledig.</string>
+    <string name="account_first">Stel eerst een account in. Deel daarna opnieuw.</string>
+
+    <!-- Outbox -->
+    <string name="sending_message">Mail verzenden</string>
+    <string name="undo">Ongedaan maken</string>
+    <string name="undo_too_late">Te laat, de mail is al onderweg.</string>
+    <string name="outbox">Outbox</string>
+    <string name="outbox_empty">Er wacht niets op verzending.</string>
+    <string name="view">Bekijken</string>
+    <string name="nobody_yet">(Geen ontvanger)</string>
+    <string name="edit">Bewerken</string>
+    <string name="send_now">Nu verzenden</string>
+    <string name="send_again">Opnieuw verzenden</string>
+    <string name="file_as_sent">Bij Verzonden zetten</string>
+    <string name="remove_without_copy">Verwijderen zonder kopie</string>
+    <string name="send_waiting">Wordt verzonden zodra er verbinding is.</string>
+    <string name="send_unclear">De verbinding viel weg tijdens het verzenden. Misschien is de mail al aangekomen.</string>
+    <string name="send_filing">Verzonden. De kopie in de map Verzonden ontbreekt nog.</string>
+    <string name="send_refused">Je provider heeft de mail geweigerd.</string>
+    <string name="send_too_large">De mail is te groot voor je provider.</string>
+    <string name="send_file_missing">Er ontbreekt een bijlage op de telefoon.</string>
+    <plurals name="waiting_count">
+        <item quantity="one">%d wacht</item>
+        <item quantity="other">%d wachten</item>
+    </plurals>
+    <plurals name="not_sent">
+        <item quantity="one">%d mail is niet verzonden</item>
+        <item quantity="other">%d mails zijn niet verzonden</item>
+    </plurals>
+
+    <!-- Text in replies and forwarded messages -->
+    <string name="quote_intro">Op %1$s om %2$s schreef %3$s:</string>
+    <string name="forward_title">Doorgestuurde mail</string>
+    <string name="forward_from">Van: %1$s</string>
+    <string name="forward_date">Datum: %1$s, %2$s</string>
+    <string name="forward_subject">Onderwerp: %1$s</string>
+    <string name="forward_to">Aan: %1$s</string>
+
+    <!-- Settings -->
+    <string name="accounts">Accounts</string>
+    <string name="separate_inboxes">Inboxen apart tonen</string>
+    <string name="separate_inboxes_detail">Elk account heeft een eigen inbox in plaats van één gezamenlijke.</string>
+    <string name="change_servers">Servers wijzigen</string>
+    <string name="new_password">Nieuw wachtwoord</string>
+    <string name="new_password_if">Nieuw wachtwoord, als het is gewijzigd</string>
+    <string name="password_missing">Vul eerst het wachtwoord in bij “Wachtwoord wijzigen”.</string>
+    <string name="remove_account">Account verwijderen</string>
+    <string name="remove_account_question">%1$s van deze telefoon verwijderen? De mails op de server blijven staan.</string>
+    <string name="remove">Verwijderen</string>
+    <string name="ai_data_text">Als je de AI-hulp gebruikt, gaat de tekst waar het om gaat rechtstreeks naar de provider die je hebt ingesteld: je steekwoorden en je naam, je eigen tekst, of de mail met onderwerp, naam van de afzender en tekst. Daar gelden de regels van die provider, ook voor hoelang alles wordt bewaard.</string>
+    <string name="your_data">Je gegevens</string>
+    <string name="your_data_text">clearmail maakt alleen verbinding met de mailservers die je invult, met je domein als je een account instelt (de app kan de mailservers daarvan ook in de DNS opzoeken), met adressen van afbeeldingen als je die laadt of voor een afzender altijd toestaat, met de server van een afzender als je je afmeldt voor een nieuwsbrief, en met je AI-provider als je de AI gebruikt. Als de app gesloten is, haalt die alleen mail op bij je mailservers, zonder pushdienst van Google. De app verzendt alleen wat jij met “Verzenden” verstuurt, en nooit leesbevestigingen. Als je een mail deelt of afdrukt, geeft Android die door aan de app of printer die je kiest. Waar je naar zoekt, gaat alleen naar je mailservers als je op “Zoeken op de server” tikt, en het wordt niet bewaard. Je contacten worden alleen doorzocht als je dat toestaat en worden niet opgeslagen. Mails staan op de telefoon en komen niet in de back-up van Google. Op een nieuwe telefoon stel je je accounts opnieuw in.</string>
+    <string name="swipe">Swipen</string>
+    <string name="swipe_right">Naar rechts swipen</string>
+    <string name="swipe_left">Naar links swipen</string>
+    <string name="reading">Lezen</string>
+    <string name="images_always">Afbeeldingen altijd tonen</string>
+    <plurals name="senders_count">
+        <item quantity="one">%d afzender</item>
+        <item quantity="other">%d afzenders</item>
+    </plurals>
+    <string name="no_image_senders">Nog geen afzenders. Je voegt ze toe vanuit een geopende mail.</string>
+    <string name="image_senders_hint">Een vreemde kan een afzenderadres vervalsen. Als de afbeeldingen dan laden, ziet die persoon dat je de mail hebt geopend.</string>
+    <string name="read_or_unread">Gelezen of ongelezen</string>
+    <string name="nothing">Niets</string>
+    <string name="undo_sending">Verzenden ongedaan maken</string>
+    <string name="ai_writing">AI-hulp</string>
+    <string name="ai_intro">De AI stelt teksten voor, bewerkt die van jou en helpt je bij het lezen. Je hebt een eigen sleutel (API-sleutel) van een provider nodig en betaalt daar per verzoek.</string>
+    <string name="ai_provider">Provider</string>
+    <string name="ai_own_server">Eigen server</string>
+    <string name="ai_key">API-sleutel</string>
+    <string name="ai_key_optional">API-sleutel (optioneel)</string>
+    <string name="ai_key_saved">Er is een sleutel opgeslagen. Vul er alleen een in als je hem wilt wijzigen.</string>
+    <string name="ai_address">Adres (https)</string>
+    <string name="ai_address_wrong">Vul een adres met https in, zoals https://ai.example.org/v1.</string>
+    <string name="ai_model">Model</string>
+    <string name="ai_model_missing">Vul het model in.</string>
+    <string name="ai_check">Controleren en opslaan</string>
+    <string name="ai_checking">Controleren…</string>
+    <string name="ai_draft">Tekst uit steekwoorden</string>
+    <string name="ai_reply">Antwoorden voorstellen</string>
+    <string name="ai_correct">Corrigeren</string>
+    <string name="ai_rephrase">Anders verwoorden</string>
+    <string name="ai_translate">Vertalen</string>
+    <string name="ai_summarize">Mails samenvatten</string>
+    <string name="ai_remove">AI verwijderen</string>
+    <string name="ai_problem_no_connection">Geen verbinding met de provider. Controleer je internetverbinding.</string>
+    <string name="ai_problem_timeout">De provider antwoordde niet op tijd. Probeer het opnieuw.</string>
+    <string name="ai_problem_key">De provider accepteert de sleutel niet. Controleer die in de instellingen.</string>
+    <string name="ai_problem_credit">Je tegoed bij de provider is op. Vul het daar aan.</string>
+    <string name="ai_problem_limit">Op dit moment te veel verzoeken. Probeer het over een minuut opnieuw.</string>
+    <string name="ai_problem_model">De provider heeft dit model niet meer. Kies een ander model.</string>
+    <string name="ai_problem_too_large">De tekst is te lang. Kort hem in of kies een ander model.</string>
+    <string name="ai_problem_refused">De provider heeft dit verzoek geweigerd. Probeer het met een andere tekst of een ander model.</string>
+    <string name="ai_problem_provider">De provider antwoordde met een fout. Probeer het later opnieuw.</string>
+    <string name="ai_problem_incomplete">Het antwoord kwam onvolledig aan. Je tekst is niet gewijzigd.</string>
+    <string name="ai_problem_text_changed">De tekst is intussen gewijzigd. Probeer het opnieuw.</string>
+    <string name="off">Uit</string>
+    <string name="senders">Afzenders</string>
+    <string name="senders_detail">Namen en adressen waarmee je schrijft</string>
+    <string name="default_sender">Standaard</string>
+    <string name="use_as_default">Als standaard gebruiken</string>
+    <string name="add_sender">Afzender toevoegen</string>
+    <string name="sender_exists">Deze afzender bestaat al.</string>
+    <string name="sender_must_be_allowed">Je provider moet verzenden met dit adres toestaan.</string>
+    <string name="signature">Handtekening</string>
+    <plurals name="seconds">
+        <item quantity="one">%d seconde</item>
+        <item quantity="other">%d seconden</item>
+    </plurals>
+
+    <!-- Notifications -->
+    <string name="new_mail">Nieuwe mails</string>
+    <plurals name="new_mails">
+        <item quantity="one">%d nieuwe mail</item>
+        <item quantity="other">%d nieuwe mails</item>
+    </plurals>
+    <string name="channel_problems">Problemen met ophalen</string>
+    <string name="problem_notice">%1$s: er komen geen nieuwe mails binnen</string>
+    <string name="mark_read_short">Gelezen</string>
+    <string name="test_notice">Testmelding</string>
+    <string name="test_notice_text">Zo meldt clearmail nieuwe mails.</string>
+    <string name="push">Direct melden</string>
+    <string name="push_waiting">clearmail wacht op nieuwe mails</string>
+    <string name="message_not_there">Deze mail is er niet meer.</string>
+    <string name="delivery_question">Wanneer wil je horen dat er nieuwe mail is?</string>
+    <string name="every_15_minutes">Ongeveer elke 15 minuten</string>
+    <string name="every_15_minutes_detail">Spaart de batterij. Als de telefoon lang stilligt, kan het langer duren.</string>
+    <string name="push_detail">Gebruikt meer batterij. Android toont hiervoor voortdurend een stille melding.</string>
+    <string name="done">Klaar</string>
+    <string name="battery_question">Sta onbeperkt batterijgebruik toe, zodat Android de verbinding van clearmail niet verbreekt als de telefoon in slaapstand is.</string>
+    <string name="open_setting">Instelling openen</string>
+    <string name="later">Later</string>
+    <string name="fetched_at">Laatst opgehaald: %1$s</string>
+    <string name="never_fetched">Nog nooit opgehaald</string>
+    <string name="sound_and_display">Geluid en weergave</string>
+    <string name="push_refused">%1$s: de server kan nieuwe mails niet direct melden. clearmail haalt ongeveer elke 15 minuten mail op.</string>
+    <string name="understood">Begrepen</string>
+    <string name="notifications">Meldingen</string>
+    <string name="please_check">Even controleren</string>
+    <string name="all_is_well">Alles is in orde.</string>
+    <string name="check_not_allowed">Android toont geen meldingen van clearmail.</string>
+    <string name="check_account_blocked">Meldingen staan in Android uit voor: %1$s</string>
+    <string name="check_background">Android laat clearmail niet op de achtergrond werken. Nieuwe mails komen pas binnen als je de app opent.</string>
+    <string name="check_push">“Direct melden” werkt op dit moment niet. Tot die tijd haalt clearmail ongeveer elke 15 minuten mail op.</string>
+    <string name="allow">Toestaan</string>
+    <string name="connect_again">Opnieuw verbinden</string>
+    <string name="push_connected">Direct melden: verbonden</string>
+    <string name="push_connecting">Direct melden: verbinden…</string>
+    <string name="push_not_connected">Direct melden: niet verbonden</string>
+    <string name="push_not_running">Direct melden: niet actief</string>
+    <string name="background_at">Laatst opgehaald op de achtergrond: %1$s</string>
+    <string name="background_never">Nog niet op de achtergrond opgehaald</string>
+    <string name="send_test_notice">Testmelding versturen</string>
+    <string name="interval_explained">Vaker dan ongeveer elke 15 minuten staat Android niet toe. Als de telefoon stilligt, duurt het langer.</string>
+</resources>

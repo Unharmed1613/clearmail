@@ -6,7 +6,9 @@ import eu.clearmail.app.R
 val ThisApp = InfoApp(
     name = "clearmail",
     icon = R.drawable.ic_launcher_foreground,
-    websiteLanguages = setOf("en", "de"),
+    websiteLanguages = setOf(
+        "en", "ar", "de", "es", "fr", "hi", "id", "it", "nl", "pl", "pt-br", "ru", "sl", "tr", "uk", "zh-hans", "zh-hant",
+    ),
     // From `gradlew :app:dependencies --configuration releaseRuntimeClasspath`.
     libraries = listOf(
         InfoLibrary("Mail core from Thunderbird for Android (K-9 Mail), changed", Apache2),

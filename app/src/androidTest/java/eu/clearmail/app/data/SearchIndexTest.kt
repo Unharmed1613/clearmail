@@ -70,6 +70,18 @@ class SearchIndexTest {
     }
 
     @Test
+    fun wordsAreFoundInHindiAndChinese() = runBlocking {
+        account(
+            FakeMessage(1, "चाबी किसके पास है?"), FakeMessage(2, "बढ़िया, तो मैं चलती हूं"),
+            FakeMessage(3, "晚上体育馆的钥匙在谁那里"), FakeMessage(4, "匙和钥", text = "我们的钥匙", fromName = "周浩然"),
+        )
+        assertEquals(listOf("चाबी किसके पास है?"), subjects("चाबी"))
+        assertEquals(listOf("匙和钥", "晚上体育馆的钥匙在谁那里"), subjects("钥匙"))
+        assertEquals(listOf("匙和钥"), subjects("浩然"))
+        assertEquals(listOf("晚上体育馆的钥匙在谁那里"), subjects("体育馆"))
+    }
+
+    @Test
     fun messagesFromBeforeThereWasASearchAreAdded() = runBlocking {
         account(FakeMessage(1, "Harbour"), FakeMessage(2, "Two", text = "lighthouse"))
         db.search().delete(db.messages().allIds())

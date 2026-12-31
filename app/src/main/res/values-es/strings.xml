@@ -1,0 +1,440 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back">Atrás</string>
+    <string name="next">Siguiente</string>
+    <string name="cancel">Cancelar</string>
+
+    <!-- Setting up an account -->
+    <string name="add_account">Añadir cuenta</string>
+    <string name="setup_intro">Introduce la dirección de correo que quieres leer en clearmail.</string>
+    <string name="address">Dirección de correo</string>
+    <string name="address_invalid">Esto no es una dirección de correo.</string>
+    <string name="account_exists">Esta cuenta ya existe.</string>
+    <string name="searching">Buscando los servidores…</string>
+    <string name="needs_oauth">Outlook.com, Hotmail y Live todavía no funcionan en clearmail. Microsoft solo permite iniciar sesión con su propio sistema, que llegará más adelante.</string>
+    <string name="password">Contraseña</string>
+    <string name="show">Mostrar</string>
+    <string name="hide">Ocultar</string>
+    <string name="sign_in">Iniciar sesión</string>
+    <string name="checking">Iniciando sesión…</string>
+    <string name="servers_found">Entrada: %1$s\nSalida: %2$s</string>
+    <string name="app_password">Este proveedor exige una contraseña de aplicación. Se crea en los ajustes de seguridad de tu cuenta. Tu contraseña normal no funciona aquí.</string>
+    <string name="enable_imap">Si no puedes iniciar sesión, permite primero el acceso por IMAP en la web de tu proveedor.</string>
+    <string name="enter_servers">Introducir los servidores a mano</string>
+    <string name="servers_intro">Encontrarás estos datos en las páginas de ayuda de tu proveedor.</string>
+    <string name="incoming_server">Correo entrante (IMAP)</string>
+    <string name="outgoing_server">Correo saliente (SMTP)</string>
+    <string name="host">Servidor</string>
+    <string name="check_entry">Revisa este dato.</string>
+    <string name="port">Puerto</string>
+    <string name="security">Cifrado</string>
+    <string name="user_name">Nombre de usuario</string>
+    <string name="outgoing_failed">Se puede recibir correo, pero no enviarlo. Revisa el servidor de salida.</string>
+
+    <string name="your_name">Tu nombre (opcional)</string>
+    <string name="your_name_detail">Los destinatarios lo ven junto a tu dirección.</string>
+
+    <!-- Problems -->
+    <string name="problem_sign_in">El servidor ha rechazado la dirección o la contraseña.</string>
+    <string name="problem_sign_in_short">Error al iniciar sesión</string>
+    <string name="problem_no_connection">Sin conexión con el servidor.</string>
+    <string name="problem_certificate">La conexión no es segura: el certificado del servidor no es válido. Si la red Wi-Fi tiene una página de acceso, inicia sesión allí primero.</string>
+    <string name="problem_server">El servidor ha respondido con un error.</string>
+    <string name="problem_message_gone">Este mensaje ya no existe en el servidor.</string>
+    <string name="problem_no_space">No hay suficiente espacio en el móvil.</string>
+    <string name="problem_of_account">%1$s: %2$s</string>
+
+    <!-- Lists -->
+    <string name="inbox">Bandeja de entrada</string>
+    <string name="shared_inbox">Todas las bandejas</string>
+    <string name="folder_drafts">Borradores</string>
+    <string name="folder_sent">Enviados</string>
+    <string name="folder_archive">Archivados</string>
+    <string name="folder_spam">Spam</string>
+    <string name="folder_trash">Papelera</string>
+    <string name="menu">Carpetas y cuentas</string>
+    <string name="more">Más opciones</string>
+    <string name="settings">Ajustes</string>
+    <string name="fetch">Comprobar si hay mensajes</string>
+    <string name="yesterday">Ayer</string>
+    <string name="unread">Sin leer</string>
+    <string name="starred">Destacado</string>
+    <string name="has_attachments">Con adjunto</string>
+    <string name="no_subject">(Sin asunto)</string>
+    <string name="unknown_sender">(Remitente desconocido)</string>
+    <string name="offline">Sin conexión</string>
+    <string name="change_password">Cambiar contraseña</string>
+    <string name="try_again">Reintentar</string>
+    <string name="no_messages">No hay mensajes.</string>
+    <string name="loading_messages">Cargando mensajes…</string>
+    <string name="load_older">Cargar anteriores</string>
+    <plurals name="unread_count">
+        <item quantity="one">%d sin leer</item>
+        <item quantity="many">%d sin leer</item>
+        <item quantity="other">%d sin leer</item>
+    </plurals>
+
+    <plurals name="messages">
+        <item quantity="one">%d mensaje</item>
+        <item quantity="many">%d de mensajes</item>
+        <item quantity="other">%d mensajes</item>
+    </plurals>
+
+    <!-- Archiving and deleting -->
+    <string name="archive">Archivar</string>
+    <string name="delete">Eliminar</string>
+    <string name="to_spam">Marcar como spam</string>
+    <string name="not_spam">No es spam</string>
+    <string name="to_inbox">Mover a la bandeja de entrada</string>
+    <string name="move">Mover a…</string>
+    <string name="move_to">Mover a</string>
+    <string name="mark_read">Marcar como leído</string>
+    <string name="undo_failed">No se ha podido deshacer.</string>
+    <plurals name="archived">
+        <item quantity="one">Archivado</item>
+        <item quantity="many">%d de mensajes archivados</item>
+        <item quantity="other">%d mensajes archivados</item>
+    </plurals>
+    <plurals name="moved_to_trash">
+        <item quantity="one">Movido a la papelera</item>
+        <item quantity="many">%d de mensajes movidos a la papelera</item>
+        <item quantity="other">%d mensajes movidos a la papelera</item>
+    </plurals>
+    <plurals name="moved_to_spam">
+        <item quantity="one">Movido a spam</item>
+        <item quantity="many">%d de mensajes movidos a spam</item>
+        <item quantity="other">%d mensajes movidos a spam</item>
+    </plurals>
+    <plurals name="moved_to_inbox">
+        <item quantity="one">Movido a la bandeja de entrada</item>
+        <item quantity="many">%d de mensajes movidos a la bandeja de entrada</item>
+        <item quantity="other">%d mensajes movidos a la bandeja de entrada</item>
+    </plurals>
+    <plurals name="moved_to_folder">
+        <item quantity="one">%1$d mensaje movido a «%2$s»</item>
+        <item quantity="many">%1$d de mensajes movidos a «%2$s»</item>
+        <item quantity="other">%1$d mensajes movidos a «%2$s»</item>
+    </plurals>
+    <plurals name="moves_returned">
+        <item quantity="one">El servidor no ha movido %d mensaje. Vuelve a estar en su sitio.</item>
+        <item quantity="many">El servidor no ha movido %d de mensajes. Vuelven a estar en su sitio.</item>
+        <item quantity="other">El servidor no ha movido %d mensajes. Vuelven a estar en su sitio.</item>
+    </plurals>
+    <plurals name="delete_forever_question">
+        <item quantity="one">¿Eliminar %d mensaje definitivamente? No se puede deshacer.</item>
+        <item quantity="many">¿Eliminar %d de mensajes definitivamente? No se puede deshacer.</item>
+        <item quantity="other">¿Eliminar %d mensajes definitivamente? No se puede deshacer.</item>
+    </plurals>
+
+    <string name="select">Seleccionar</string>
+    <string name="select_all">Seleccionar todo</string>
+    <string name="end_selection">Terminar selección</string>
+    <plurals name="selected">
+        <item quantity="one">%d seleccionado</item>
+        <item quantity="many">%d seleccionados</item>
+        <item quantity="other">%d seleccionados</item>
+    </plurals>
+    <plurals name="no_suitable_folder">
+        <item quantity="one">%d mensaje no tiene una carpeta adecuada.</item>
+        <item quantity="many">%d de mensajes no tienen una carpeta adecuada.</item>
+        <item quantity="other">%d mensajes no tienen una carpeta adecuada.</item>
+    </plurals>
+
+    <!-- Searching -->
+    <string name="search">Buscar</string>
+    <string name="search_all">Buscar en todas las cuentas</string>
+    <string name="clear_search">Borrar búsqueda</string>
+    <string name="nothing_found">No se han encontrado mensajes.</string>
+
+    <string name="search_server">Buscar en el servidor</string>
+    <string name="searching_server">Buscando en el servidor…</string>
+    <string name="more_on_server">Hay más resultados en el servidor. Afina la búsqueda.</string>
+    <string name="searched_offline">Sin conexión. Solo se ha buscado en el móvil.</string>
+
+    <!-- Reading a message -->
+    <string name="star">Destacar</string>
+    <string name="unstar">Dejar de destacar</string>
+    <string name="mark_unread">Marcar como no leído</string>
+    <string name="forward_attached">Reenviar como adjunto</string>
+    <string name="edit_as_new">Editar como mensaje nuevo</string>
+    <string name="show_headers">Mostrar cabeceras</string>
+    <string name="headers">Cabeceras</string>
+    <string name="print">Imprimir</string>
+    <string name="show_plain">Mostrar sin formato</string>
+    <string name="show_formatted">Mostrar con formato</string>
+    <string name="close">Cerrar</string>
+    <string name="print_failed">No se puede imprimir desde este móvil.</string>
+    <string name="delete_this">Eliminar este mensaje</string>
+    <string name="me">Yo</string>
+    <plurals name="more_messages">
+        <item quantity="one">%d mensaje más</item>
+        <item quantity="many">%d de mensajes más</item>
+        <item quantity="other">%d mensajes más</item>
+    </plurals>
+    <string name="show_original">Mostrar colores originales</string>
+    <string name="show_original_message">Mostrar original</string>
+    <string name="show_dark">Mostrar en colores oscuros</string>
+    <string name="to">Para: %1$s</string>
+    <string name="cc">Cc: %1$s</string>
+    <string name="unsubscribe">Darse de baja del boletín</string>
+    <string name="unsubscribed">Te has dado de baja</string>
+    <string name="unsubscribing">Tramitando la baja…</string>
+    <string name="unsubscribe_direct">¿Darte de baja en %1$s? El remitente sabrá que has abierto este mensaje.</string>
+    <string name="unsubscribe_by_mail">¿Escribir un mensaje a %1$s para darte de baja? Lo envías tú.</string>
+    <string name="unsubscribe_on_page">¿Abrir en el navegador la página de %1$s para darte de baja?</string>
+    <string name="unsubscribe_now">Darse de baja</string>
+    <string name="unsubscribe_open_mail">Abrir mensaje</string>
+    <string name="unsubscribe_open_page">Abrir página</string>
+    <string name="not_unsubscribed">El servidor no ha confirmado la baja.</string>
+    <string name="show_recipients">Mostrar todos los destinatarios</string>
+    <string name="hide_recipients">Mostrar menos destinatarios</string>
+    <string name="images_hidden">Las imágenes de internet están ocultas. Si se cargan, el remitente ve que has abierto el mensaje.</string>
+    <string name="load_images">Cargar imágenes</string>
+    <string name="load_images_always">Siempre de este remitente</string>
+    <string name="not_on_phone">Este mensaje todavía no está en el móvil.</string>
+    <string name="no_text">Este mensaje no tiene texto.</string>
+    <string name="only_as_text">Este mensaje solo se puede mostrar como texto.</string>
+    <string name="message_cut">Este mensaje es muy grande y se muestra recortado.</string>
+    <string name="loading_message">Cargando mensaje…</string>
+    <string name="open">Abrir</string>
+    <string name="copy">Copiar</string>
+    <string name="save">Guardar</string>
+    <string name="share">Compartir</string>
+    <string name="saved">Guardado</string>
+    <string name="save_failed">No se ha podido guardar el archivo.</string>
+    <string name="attachment_options">Opciones de %1$s</string>
+    <string name="loading_attachment">Cargando %1$s</string>
+    <string name="no_app_for_file">Ninguna aplicación puede abrir este archivo.</string>
+    <string name="no_app_for_link">Ninguna aplicación puede abrir este enlace.</string>
+    <string name="warning_other_host">El texto indica una dirección distinta de la de destino.</string>
+    <string name="warning_lookalike">La dirección contiene caracteres poco habituales que se pueden confundir con otros.</string>
+    <string name="warning_hidden">La dirección oculta su destino.</string>
+    <string name="warning_not_encrypted">La conexión no está cifrada.</string>
+    <plurals name="tracking_removed">
+        <item quantity="one">%d elemento de rastreo eliminado</item>
+        <item quantity="many">%d de elementos de rastreo eliminados</item>
+        <item quantity="other">%d elementos de rastreo eliminados</item>
+    </plurals>
+
+    <!-- Writing -->
+    <string name="write">Redactar</string>
+    <string name="write_message">Redactar mensaje</string>
+    <string name="new_message">Mensaje nuevo</string>
+    <string name="reply">Responder</string>
+    <string name="reply_all">Responder a todos</string>
+    <string name="forward">Reenviar</string>
+    <string name="from_label">De</string>
+    <string name="to_label">Para</string>
+    <string name="cc_label">Cc</string>
+    <string name="bcc_label">Cco</string>
+    <string name="subject_label">Asunto</string>
+    <string name="text_label">Texto</string>
+    <string name="write_text">Escribe tu mensaje</string>
+    <string name="show_cc">Mostrar Cc y Cco</string>
+    <string name="show_address">Mostrar dirección</string>
+    <string name="remove_item">Quitar %1$s</string>
+    <string name="change_sender">Cambiar remitente</string>
+    <string name="suggest_contacts">Sugerir también contactos del móvil</string>
+    <string name="attach_file">Adjuntar archivo</string>
+    <string name="file_not_attached">No se ha podido adjuntar un archivo.</string>
+    <string name="attachments_large">Muchos proveedores no aceptan mensajes tan grandes.</string>
+    <string name="attachment_failed">El adjunto no está en el móvil.</string>
+    <string name="attachment_loading">Todavía se está cargando un adjunto.</string>
+    <string name="attachment_missing">Falta un adjunto. Reinténtalo o quítalo.</string>
+    <string name="send">Enviar</string>
+    <string name="no_recipient">Introduce un destinatario.</string>
+    <string name="send_without_subject">¿Enviar sin asunto?</string>
+    <string name="attachment_forgotten">¿Has olvidado el adjunto?</string>
+    <string name="send_anyway">Enviar de todos modos</string>
+    <string name="discard_draft">Descartar borrador</string>
+    <string name="discard_question">¿Descartar este borrador? También se eliminará del servidor.</string>
+    <string name="discard">Descartar</string>
+    <string name="draft_saved">Borrador guardado</string>
+    <string name="suggest_reply">Sugerir respuesta</string>
+    <string name="suggest_text">Sugerir texto</string>
+    <string name="notes">Notas</string>
+    <string name="notes_optional">Notas (opcional)</string>
+    <string name="suggestion_goes_reply">Se envía a %1$s: tus notas, tu nombre y este mensaje con el asunto, el nombre del remitente y el texto.</string>
+    <string name="suggestion_goes_text">Se envía a %1$s: tus notas y tu nombre.</string>
+    <string name="get_suggestion">Pedir sugerencia</string>
+    <string name="agree_and_get">Aceptar y pedir sugerencia</string>
+    <string name="suggesting">Escribiendo una sugerencia…</string>
+    <string name="suggestion_inserted">Sugerencia insertada. Revísala, por favor.</string>
+    <string name="revise_text">Retocar texto</string>
+    <string name="revision_goes_marked">Se envía a %1$s: el texto seleccionado.</string>
+    <string name="revision_goes_own">Se envía a %1$s: tu texto sin la firma ni la cita.</string>
+    <string name="revise_shorter">Más corto</string>
+    <string name="revise_formal">Más formal</string>
+    <string name="revise_friendly">Más cordial</string>
+    <string name="translate_to">Idioma: %1$s</string>
+    <string name="revising">Retocando el texto…</string>
+    <string name="text_revised">Texto retocado. Revísalo, por favor.</string>
+    <string name="summarize">Resumir</string>
+    <string name="reading_goes">Se envía a %1$s: este mensaje con el asunto, el nombre del remitente y el texto.</string>
+    <string name="get_summary">Pedir resumen</string>
+    <string name="get_translation">Pedir traducción</string>
+    <string name="reading_message">Leyendo el mensaje…</string>
+    <string name="from_the_ai">Generado por la IA, puede contener errores.</string>
+    <string name="only_the_beginning">Solo el principio del mensaje.</string>
+    <string name="suggestion_cut">El texto está incompleto.</string>
+    <string name="account_first">Configura primero una cuenta. Después, vuelve a compartir.</string>
+
+    <!-- Outbox -->
+    <string name="sending_message">Enviando mensaje</string>
+    <string name="undo">Deshacer</string>
+    <string name="undo_too_late">Demasiado tarde, el mensaje ya está en camino.</string>
+    <string name="outbox">Bandeja de salida</string>
+    <string name="outbox_empty">No hay nada pendiente de envío.</string>
+    <string name="view">Ver</string>
+    <string name="nobody_yet">(Sin destinatario)</string>
+    <string name="edit">Editar</string>
+    <string name="send_now">Enviar ahora</string>
+    <string name="send_again">Volver a enviar</string>
+    <string name="file_as_sent">Guardar como enviado</string>
+    <string name="remove_without_copy">Quitar sin guardar copia</string>
+    <string name="send_waiting">Se enviará en cuanto haya conexión.</string>
+    <string name="send_unclear">La conexión se ha cortado durante el envío. Es posible que el mensaje ya haya llegado.</string>
+    <string name="send_filing">Enviado. Todavía falta la copia en la carpeta Enviados.</string>
+    <string name="send_refused">Tu proveedor ha rechazado el mensaje.</string>
+    <string name="send_too_large">El mensaje es demasiado grande para tu proveedor.</string>
+    <string name="send_file_missing">Falta un adjunto en el móvil.</string>
+    <plurals name="waiting_count">
+        <item quantity="one">%d pendiente</item>
+        <item quantity="many">%d pendientes</item>
+        <item quantity="other">%d pendientes</item>
+    </plurals>
+    <plurals name="not_sent">
+        <item quantity="one">%d mensaje no se ha enviado</item>
+        <item quantity="many">%d de mensajes no se han enviado</item>
+        <item quantity="other">%d mensajes no se han enviado</item>
+    </plurals>
+
+    <!-- Text in replies and forwarded messages -->
+    <string name="quote_intro">El %1$s a las %2$s, %3$s escribió:</string>
+    <string name="forward_title">Mensaje reenviado</string>
+    <string name="forward_from">De: %1$s</string>
+    <string name="forward_date">Fecha: %1$s, %2$s</string>
+    <string name="forward_subject">Asunto: %1$s</string>
+    <string name="forward_to">Para: %1$s</string>
+
+    <!-- Settings -->
+    <string name="accounts">Cuentas</string>
+    <string name="separate_inboxes">Mostrar las bandejas por separado</string>
+    <string name="separate_inboxes_detail">Cada cuenta tiene su propia bandeja de entrada en lugar de una común.</string>
+    <string name="change_servers">Cambiar servidores</string>
+    <string name="new_password">Contraseña nueva</string>
+    <string name="new_password_if">Contraseña nueva, si ha cambiado</string>
+    <string name="password_missing">Introduce primero la contraseña en «Cambiar contraseña».</string>
+    <string name="remove_account">Quitar cuenta</string>
+    <string name="remove_account_question">¿Quitar %1$s de este móvil? Los mensajes se conservan en el servidor.</string>
+    <string name="remove">Quitar</string>
+    <string name="ai_data_text">Si usas la ayuda con IA, el texto en cuestión va directamente al proveedor que has configurado: tus notas y tu nombre, tu propio texto, o el mensaje con el asunto, el nombre del remitente y el texto. Allí se aplican sus normas, también sobre el tiempo que lo conserva.</string>
+    <string name="your_data">Tus datos</string>
+    <string name="your_data_text">clearmail solo se conecta a los servidores de correo que indicas, a tu dominio cuando configuras una cuenta (la aplicación también puede consultar sus servidores de correo en el DNS), a las direcciones de las imágenes cuando las cargas o las permites siempre para un remitente, al servidor de un remitente cuando te das de baja de su boletín y a tu proveedor de IA si usas la IA. Cuando está cerrada, solo consulta tus servidores de correo, sin ningún servicio push de Google. Solo envía lo que tú envías con «Enviar», nunca confirmaciones de lectura. Cuando compartes o imprimes un mensaje, Android lo pasa a la aplicación o la impresora que elijas. Lo que buscas solo llega a tus servidores de correo cuando tocas «Buscar en el servidor», y no se guarda. Tus contactos solo se consultan si lo permites y no se almacenan. Los mensajes se guardan en el móvil y no se incluyen en la copia de seguridad de Google. En un móvil nuevo tienes que volver a configurar tus cuentas.</string>
+    <string name="swipe">Deslizar</string>
+    <string name="swipe_right">Deslizar a la derecha</string>
+    <string name="swipe_left">Deslizar a la izquierda</string>
+    <string name="reading">Lectura</string>
+    <string name="images_always">Mostrar siempre las imágenes</string>
+    <plurals name="senders_count">
+        <item quantity="one">%d remitente</item>
+        <item quantity="many">%d de remitentes</item>
+        <item quantity="other">%d remitentes</item>
+    </plurals>
+    <string name="no_image_senders">Todavía no hay remitentes. Se añaden desde un mensaje abierto.</string>
+    <string name="image_senders_hint">Cualquiera puede falsificar la dirección de un remitente. En ese caso, al cargar las imágenes sabrá que has abierto el mensaje.</string>
+    <string name="read_or_unread">Leído o no leído</string>
+    <string name="nothing">Nada</string>
+    <string name="undo_sending">Deshacer envío</string>
+    <string name="ai_writing">Ayuda con IA</string>
+    <string name="ai_intro">La IA sugiere textos, retoca los tuyos y te ayuda a leer. Necesitas tu propia clave (clave de API) de un proveedor, al que pagas por cada solicitud.</string>
+    <string name="ai_provider">Proveedor</string>
+    <string name="ai_own_server">Servidor propio</string>
+    <string name="ai_key">Clave de API</string>
+    <string name="ai_key_optional">Clave de API (opcional)</string>
+    <string name="ai_key_saved">Hay una clave guardada. Introduce otra solo si quieres cambiarla.</string>
+    <string name="ai_address">Dirección (https)</string>
+    <string name="ai_address_wrong">Introduce una dirección con https, por ejemplo https://ia.example.org/v1.</string>
+    <string name="ai_model">Modelo</string>
+    <string name="ai_model_missing">Introduce el modelo.</string>
+    <string name="ai_check">Comprobar y guardar</string>
+    <string name="ai_checking">Comprobando…</string>
+    <string name="ai_draft">Texto a partir de notas</string>
+    <string name="ai_reply">Sugerir respuestas</string>
+    <string name="ai_correct">Corregir</string>
+    <string name="ai_rephrase">Reformular</string>
+    <string name="ai_translate">Traducir</string>
+    <string name="ai_summarize">Resumir mensajes</string>
+    <string name="ai_remove">Quitar IA</string>
+    <string name="ai_problem_no_connection">Sin conexión con el proveedor. Comprueba tu conexión a internet.</string>
+    <string name="ai_problem_timeout">El proveedor no ha respondido a tiempo. Inténtalo de nuevo.</string>
+    <string name="ai_problem_key">El proveedor no acepta la clave. Revísala en los ajustes.</string>
+    <string name="ai_problem_credit">Se ha agotado tu saldo con el proveedor. Recárgalo allí.</string>
+    <string name="ai_problem_limit">Demasiadas solicitudes en este momento. Inténtalo de nuevo en un minuto.</string>
+    <string name="ai_problem_model">El proveedor ya no ofrece este modelo. Elige otro.</string>
+    <string name="ai_problem_too_large">El texto es demasiado largo. Acórtalo o elige otro modelo.</string>
+    <string name="ai_problem_refused">El proveedor ha rechazado esta solicitud. Prueba con otro texto o modelo.</string>
+    <string name="ai_problem_provider">El proveedor ha respondido con un error. Inténtalo más tarde.</string>
+    <string name="ai_problem_incomplete">La respuesta ha llegado incompleta. Tu texto no ha cambiado.</string>
+    <string name="ai_problem_text_changed">El texto ha cambiado mientras tanto. Inténtalo de nuevo.</string>
+    <string name="off">Desactivado</string>
+    <string name="senders">Remitentes</string>
+    <string name="senders_detail">Nombres y direcciones desde los que escribes</string>
+    <string name="default_sender">Predeterminado</string>
+    <string name="use_as_default">Usar como predeterminado</string>
+    <string name="add_sender">Añadir remitente</string>
+    <string name="sender_exists">Este remitente ya existe.</string>
+    <string name="sender_must_be_allowed">Tu proveedor debe permitir el envío con esta dirección.</string>
+    <string name="signature">Firma</string>
+    <plurals name="seconds">
+        <item quantity="one">%d segundo</item>
+        <item quantity="many">%d de segundos</item>
+        <item quantity="other">%d segundos</item>
+    </plurals>
+
+    <!-- Notifications -->
+    <string name="new_mail">Mensajes nuevos</string>
+    <plurals name="new_mails">
+        <item quantity="one">%d mensaje nuevo</item>
+        <item quantity="many">%d de mensajes nuevos</item>
+        <item quantity="other">%d mensajes nuevos</item>
+    </plurals>
+    <string name="channel_problems">Problemas al recibir correo</string>
+    <string name="problem_notice">%1$s: no llegan mensajes nuevos</string>
+    <string name="mark_read_short">Leído</string>
+    <string name="test_notice">Notificación de prueba</string>
+    <string name="test_notice_text">Así avisa clearmail de los mensajes nuevos.</string>
+    <string name="push">Avisar al instante</string>
+    <string name="push_waiting">clearmail está a la espera de mensajes nuevos</string>
+    <string name="message_not_there">Este mensaje ya no está.</string>
+    <string name="delivery_question">¿Cuándo quieres enterarte de los mensajes nuevos?</string>
+    <string name="every_15_minutes">Cada 15 minutos aproximadamente</string>
+    <string name="every_15_minutes_detail">Ahorra batería. Si el móvil pasa mucho tiempo sin moverse, puede tardar más.</string>
+    <string name="push_detail">Gasta más batería. Android muestra para ello una notificación silenciosa permanente.</string>
+    <string name="done">Listo</string>
+    <string name="battery_question">Para que Android no desconecte clearmail mientras el móvil está en reposo, permite que use la batería sin restricciones.</string>
+    <string name="open_setting">Abrir ajuste</string>
+    <string name="later">Más tarde</string>
+    <string name="fetched_at">Última comprobación: %1$s</string>
+    <string name="never_fetched">Aún sin comprobar</string>
+    <string name="sound_and_display">Sonido y visualización</string>
+    <string name="push_refused">%1$s: el servidor no puede avisar al instante de los mensajes nuevos. clearmail los comprueba cada 15 minutos aproximadamente.</string>
+    <string name="understood">Entendido</string>
+    <string name="notifications">Notificaciones</string>
+    <string name="please_check">Revisa esto</string>
+    <string name="all_is_well">Todo está en orden.</string>
+    <string name="check_not_allowed">Android no muestra ninguna notificación de clearmail.</string>
+    <string name="check_account_blocked">Las notificaciones están desactivadas en Android para: %1$s</string>
+    <string name="check_background">Android no deja que clearmail funcione en segundo plano. Los mensajes nuevos solo llegan cuando abres la aplicación.</string>
+    <string name="check_push">«Avisar al instante» no está funcionando ahora mismo. Mientras tanto, clearmail comprueba el correo cada 15 minutos aproximadamente.</string>
+    <string name="allow">Permitir</string>
+    <string name="connect_again">Volver a conectar</string>
+    <string name="push_connected">Avisar al instante: conectado</string>
+    <string name="push_connecting">Avisar al instante: conectando…</string>
+    <string name="push_not_connected">Avisar al instante: sin conexión</string>
+    <string name="push_not_running">Avisar al instante: no está en marcha</string>
+    <string name="background_at">Última comprobación en segundo plano: %1$s</string>
+    <string name="background_never">Aún sin comprobar en segundo plano</string>
+    <string name="send_test_notice">Enviar notificación de prueba</string>
+    <string name="interval_explained">Unos 15 minutos es el intervalo más corto que permite Android. Si el móvil no se mueve, tarda más.</string>
+</resources>

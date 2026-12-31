@@ -1,0 +1,422 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back">Geri</string>
+    <string name="next">İleri</string>
+    <string name="cancel">İptal</string>
+
+    <!-- Setting up an account -->
+    <string name="add_account">Hesap ekle</string>
+    <string name="setup_intro">clearmail’de okumak istediğiniz e-posta adresini girin.</string>
+    <string name="address">E-posta adresi</string>
+    <string name="address_invalid">Bu bir e-posta adresi değil.</string>
+    <string name="account_exists">Bu hesap zaten var.</string>
+    <string name="searching">Sunucular aranıyor…</string>
+    <string name="needs_oauth">Outlook.com, Hotmail ve Live henüz clearmail’de çalışmıyor. Microsoft yalnızca kendi oturum açma yöntemine izin veriyor. Bu yöntem daha sonra eklenecek.</string>
+    <string name="password">Şifre</string>
+    <string name="show">Göster</string>
+    <string name="hide">Gizle</string>
+    <string name="sign_in">Oturum aç</string>
+    <string name="checking">Oturum açılıyor…</string>
+    <string name="servers_found">Gelen: %1$s\nGiden: %2$s</string>
+    <string name="app_password">Bu sağlayıcı uygulama şifresi istiyor. Şifreyi hesabınızın güvenlik ayarlarında oluşturabilirsiniz. Normal şifreniz burada çalışmaz.</string>
+    <string name="enable_imap">Oturum açılamıyorsa önce sağlayıcınızın web sitesinde IMAP erişimine izin verin.</string>
+    <string name="enter_servers">Sunucuları kendim gireceğim</string>
+    <string name="servers_intro">Bu bilgileri sağlayıcınızın yardım sayfalarında bulabilirsiniz.</string>
+    <string name="incoming_server">Gelen e-posta (IMAP)</string>
+    <string name="outgoing_server">Giden e-posta (SMTP)</string>
+    <string name="host">Sunucu</string>
+    <string name="check_entry">Bu bilgiyi kontrol edin.</string>
+    <string name="port">Port</string>
+    <string name="security">Şifreleme</string>
+    <string name="user_name">Kullanıcı adı</string>
+    <string name="outgoing_failed">E-posta alınabiliyor ama gönderilemiyor. Giden e-posta sunucusunu kontrol edin.</string>
+
+    <string name="your_name">Adınız (isteğe bağlı)</string>
+    <string name="your_name_detail">Alıcılar bunu adresinizin yanında görür.</string>
+
+    <!-- Problems -->
+    <string name="problem_sign_in">Sunucu, adresi veya şifreyi kabul etmedi.</string>
+    <string name="problem_sign_in_short">Oturum açılamadı</string>
+    <string name="problem_no_connection">Sunucuya bağlanılamıyor.</string>
+    <string name="problem_certificate">Bağlantı güvenli değil: Sunucunun sertifikası geçersiz. Giriş sayfası olan bir Wi-Fi ağındaysanız önce orada oturum açın.</string>
+    <string name="problem_server">Sunucu hata bildirdi.</string>
+    <string name="problem_message_gone">Bu e-posta artık sunucuda yok.</string>
+    <string name="problem_no_space">Telefonda yeterli yer yok.</string>
+    <string name="problem_of_account">%1$s: %2$s</string>
+
+    <!-- Lists -->
+    <string name="inbox">Gelen kutusu</string>
+    <string name="shared_inbox">Tüm gelen kutuları</string>
+    <string name="folder_drafts">Taslaklar</string>
+    <string name="folder_sent">Gönderilenler</string>
+    <string name="folder_archive">Arşiv</string>
+    <string name="folder_spam">Spam</string>
+    <string name="folder_trash">Çöp kutusu</string>
+    <string name="menu">Klasörler ve hesaplar</string>
+    <string name="more">Diğer seçenekler</string>
+    <string name="settings">Ayarlar</string>
+    <string name="fetch">E-postaları al</string>
+    <string name="yesterday">Dün</string>
+    <string name="unread">Okunmamış</string>
+    <string name="starred">Yıldızlı</string>
+    <string name="has_attachments">Ekli</string>
+    <string name="no_subject">(Konu yok)</string>
+    <string name="unknown_sender">(Bilinmeyen gönderen)</string>
+    <string name="offline">Çevrimdışı</string>
+    <string name="change_password">Şifreyi değiştir</string>
+    <string name="try_again">Tekrar dene</string>
+    <string name="no_messages">E-posta yok.</string>
+    <string name="loading_messages">E-postalar yükleniyor…</string>
+    <string name="load_older">Daha eskileri yükle</string>
+    <plurals name="unread_count">
+        <item quantity="one">%d okunmamış</item>
+        <item quantity="other">%d okunmamış</item>
+    </plurals>
+
+    <plurals name="messages">
+        <item quantity="one">%d e-posta</item>
+        <item quantity="other">%d e-posta</item>
+    </plurals>
+
+    <!-- Archiving and deleting -->
+    <string name="archive">Arşivle</string>
+    <string name="delete">Sil</string>
+    <string name="to_spam">Spam olarak işaretle</string>
+    <string name="not_spam">Spam değil</string>
+    <string name="to_inbox">Gelen kutusuna taşı</string>
+    <string name="move">Taşı…</string>
+    <string name="move_to">Şuraya taşı</string>
+    <string name="mark_read">Okundu olarak işaretle</string>
+    <string name="undo_failed">Bu işlem geri alınamadı.</string>
+    <plurals name="archived">
+        <item quantity="one">Arşivlendi</item>
+        <item quantity="other">%d e-posta arşivlendi</item>
+    </plurals>
+    <plurals name="moved_to_trash">
+        <item quantity="one">Çöp kutusuna taşındı</item>
+        <item quantity="other">%d e-posta çöp kutusuna taşındı</item>
+    </plurals>
+    <plurals name="moved_to_spam">
+        <item quantity="one">Spam klasörüne taşındı</item>
+        <item quantity="other">%d e-posta spam klasörüne taşındı</item>
+    </plurals>
+    <plurals name="moved_to_inbox">
+        <item quantity="one">Gelen kutusuna taşındı</item>
+        <item quantity="other">%d e-posta gelen kutusuna taşındı</item>
+    </plurals>
+    <plurals name="moved_to_folder">
+        <item quantity="one">%1$d e-posta “%2$s” klasörüne taşındı</item>
+        <item quantity="other">%1$d e-posta “%2$s” klasörüne taşındı</item>
+    </plurals>
+    <plurals name="moves_returned">
+        <item quantity="one">Sunucu %d e-postayı taşımadı. E-posta eski yerine döndü.</item>
+        <item quantity="other">Sunucu %d e-postayı taşımadı. E-postalar eski yerlerine döndü.</item>
+    </plurals>
+    <plurals name="delete_forever_question">
+        <item quantity="one">%d e-posta kalıcı olarak silinsin mi? Bu işlem geri alınamaz.</item>
+        <item quantity="other">%d e-posta kalıcı olarak silinsin mi? Bu işlem geri alınamaz.</item>
+    </plurals>
+
+    <string name="select">Seç</string>
+    <string name="select_all">Tümünü seç</string>
+    <string name="end_selection">Seçimi bitir</string>
+    <plurals name="selected">
+        <item quantity="one">%d seçildi</item>
+        <item quantity="other">%d seçildi</item>
+    </plurals>
+    <plurals name="no_suitable_folder">
+        <item quantity="one">%d e-posta için uygun klasör yok.</item>
+        <item quantity="other">%d e-posta için uygun klasör yok.</item>
+    </plurals>
+
+    <!-- Searching -->
+    <string name="search">Ara</string>
+    <string name="search_all">Tüm hesaplarda ara</string>
+    <string name="clear_search">Aramayı temizle</string>
+    <string name="nothing_found">E-posta bulunamadı.</string>
+
+    <string name="search_server">Sunucuda ara</string>
+    <string name="searching_server">Sunucuda aranıyor…</string>
+    <string name="more_on_server">Sunucuda daha fazla sonuç var. Aramanızı daraltın.</string>
+    <string name="searched_offline">Çevrimdışı. Yalnızca telefonda arandı.</string>
+
+    <!-- Reading a message -->
+    <string name="star">Yıldız ekle</string>
+    <string name="unstar">Yıldızı kaldır</string>
+    <string name="mark_unread">Okunmadı olarak işaretle</string>
+    <string name="forward_attached">Ek olarak yönlendir</string>
+    <string name="edit_as_new">Yeni e-posta olarak düzenle</string>
+    <string name="show_headers">Başlık bilgilerini göster</string>
+    <string name="headers">Başlık bilgileri</string>
+    <string name="print">Yazdır</string>
+    <string name="show_plain">Biçimlendirmeden göster</string>
+    <string name="show_formatted">Biçimlendirilmiş göster</string>
+    <string name="close">Kapat</string>
+    <string name="print_failed">Bu telefonda yazdırma yapılamıyor.</string>
+    <string name="delete_this">Bu e-postayı sil</string>
+    <string name="me">Ben</string>
+    <plurals name="more_messages">
+        <item quantity="one">%d e-posta daha</item>
+        <item quantity="other">%d e-posta daha</item>
+    </plurals>
+    <string name="show_original">Orijinal renkleri göster</string>
+    <string name="show_original_message">Orijinali göster</string>
+    <string name="show_dark">Koyu renklerle göster</string>
+    <string name="to">Kime: %1$s</string>
+    <string name="cc">Cc: %1$s</string>
+    <string name="unsubscribe">Bülten aboneliğinden çık</string>
+    <string name="unsubscribed">Abonelikten çıkıldı</string>
+    <string name="unsubscribing">Abonelikten çıkılıyor…</string>
+    <string name="unsubscribe_direct">%1$s üzerinden abonelikten çıkılsın mı? Gönderen, bu e-postayı açtığınızı öğrenir.</string>
+    <string name="unsubscribe_by_mail">Abonelikten çıkmak için %1$s adresine e-posta yazılsın mı? E-postayı siz gönderirsiniz.</string>
+    <string name="unsubscribe_on_page">%1$s sitesindeki abonelikten çıkma sayfası tarayıcıda açılsın mı?</string>
+    <string name="unsubscribe_now">Abonelikten çık</string>
+    <string name="unsubscribe_open_mail">E-postayı aç</string>
+    <string name="unsubscribe_open_page">Sayfayı aç</string>
+    <string name="not_unsubscribed">Sunucu, abonelikten çıktığınızı doğrulamadı.</string>
+    <string name="show_recipients">Tüm alıcıları göster</string>
+    <string name="hide_recipients">Daha az alıcı göster</string>
+    <string name="images_hidden">İnternetteki resimler gizlendi. Aksi halde gönderen, e-postayı açtığınızı görür.</string>
+    <string name="load_images">Resimleri yükle</string>
+    <string name="load_images_always">Bu gönderenden her zaman</string>
+    <string name="not_on_phone">Bu e-posta henüz telefonda değil.</string>
+    <string name="no_text">Bu e-postada metin yok.</string>
+    <string name="only_as_text">Bu e-posta yalnızca metin olarak gösterilebiliyor.</string>
+    <string name="message_cut">Bu e-posta çok büyük olduğu için kısaltılarak gösteriliyor.</string>
+    <string name="loading_message">E-posta yükleniyor…</string>
+    <string name="open">Aç</string>
+    <string name="copy">Kopyala</string>
+    <string name="save">Kaydet</string>
+    <string name="share">Paylaş</string>
+    <string name="saved">Kaydedildi</string>
+    <string name="save_failed">Dosya kaydedilemedi.</string>
+    <string name="attachment_options">%1$s için seçenekler</string>
+    <string name="loading_attachment">%1$s yükleniyor</string>
+    <string name="no_app_for_file">Bu dosyayı açabilecek uygulama yok.</string>
+    <string name="no_app_for_link">Bu bağlantıyı açabilecek uygulama yok.</string>
+    <string name="warning_other_host">Metinde yazan adres, bağlantının gittiği adresten farklı.</string>
+    <string name="warning_lookalike">Adres, başka karakterlere benzeyebilen alışılmadık karakterler içeriyor.</string>
+    <string name="warning_hidden">Adres, gerçek hedefini gizliyor.</string>
+    <string name="warning_not_encrypted">Bağlantı şifreli değil.</string>
+    <plurals name="tracking_removed">
+        <item quantity="one">%d izleme kodu kaldırıldı</item>
+        <item quantity="other">%d izleme kodu kaldırıldı</item>
+    </plurals>
+
+    <!-- Writing -->
+    <string name="write">Yaz</string>
+    <string name="write_message">E-posta yaz</string>
+    <string name="new_message">Yeni e-posta</string>
+    <string name="reply">Yanıtla</string>
+    <string name="reply_all">Tümünü yanıtla</string>
+    <string name="forward">Yönlendir</string>
+    <string name="from_label">Kimden</string>
+    <string name="to_label">Kime</string>
+    <string name="cc_label">Cc</string>
+    <string name="bcc_label">Bcc</string>
+    <string name="subject_label">Konu</string>
+    <string name="text_label">Metin</string>
+    <string name="write_text">E-postanızı yazın</string>
+    <string name="show_cc">Cc ve Bcc’yi göster</string>
+    <string name="show_address">Adresi göster</string>
+    <string name="remove_item">%1$s öğesini kaldır</string>
+    <string name="change_sender">Göndereni değiştir</string>
+    <string name="suggest_contacts">Telefondaki kişileri de öner</string>
+    <string name="attach_file">Dosya ekle</string>
+    <string name="file_not_attached">Bir dosya eklenemedi.</string>
+    <string name="attachments_large">Birçok sağlayıcı bu kadar büyük e-postaları kabul etmez.</string>
+    <string name="attachment_failed">Ek telefonda değil.</string>
+    <string name="attachment_loading">Bir ek hâlâ yükleniyor.</string>
+    <string name="attachment_missing">Bir ek eksik. Tekrar deneyin veya eki kaldırın.</string>
+    <string name="send">Gönder</string>
+    <string name="no_recipient">Bir alıcı girin.</string>
+    <string name="send_without_subject">Konu olmadan gönderilsin mi?</string>
+    <string name="attachment_forgotten">Eki unuttunuz mu?</string>
+    <string name="send_anyway">Yine de gönder</string>
+    <string name="discard_draft">Taslağı sil</string>
+    <string name="discard_question">Bu taslak silinsin mi? Sunucudan da silinir.</string>
+    <string name="discard">Sil</string>
+    <string name="draft_saved">Taslak kaydedildi</string>
+    <string name="suggest_reply">Yanıt öner</string>
+    <string name="suggest_text">Metin öner</string>
+    <string name="notes">Notlar</string>
+    <string name="notes_optional">Notlar (isteğe bağlı)</string>
+    <string name="suggestion_goes_reply">%1$s şunları alır: notlarınız, adınız ve konusu, gönderenin adı ve metniyle birlikte bu e-posta.</string>
+    <string name="suggestion_goes_text">%1$s şunları alır: notlarınız ve adınız.</string>
+    <string name="get_suggestion">Öneri al</string>
+    <string name="agree_and_get">Kabul et ve öneri al</string>
+    <string name="suggesting">Öneri yazılıyor…</string>
+    <string name="suggestion_inserted">Öneri eklendi. Lütfen kontrol edin.</string>
+    <string name="revise_text">Metni iyileştir</string>
+    <string name="revision_goes_marked">%1$s şunu alır: seçili metin.</string>
+    <string name="revision_goes_own">%1$s şunu alır: imza ve alıntı olmadan metniniz.</string>
+    <string name="revise_shorter">Daha kısa</string>
+    <string name="revise_formal">Daha resmî</string>
+    <string name="revise_friendly">Daha samimi</string>
+    <string name="translate_to">Dil: %1$s</string>
+    <string name="revising">Metin iyileştiriliyor…</string>
+    <string name="text_revised">Metin iyileştirildi. Lütfen kontrol edin.</string>
+    <string name="summarize">Özetle</string>
+    <string name="reading_goes">%1$s şunu alır: konusu, gönderenin adı ve metniyle birlikte bu e-posta.</string>
+    <string name="get_summary">Özet al</string>
+    <string name="get_translation">Çeviri al</string>
+    <string name="reading_message">E-posta okunuyor…</string>
+    <string name="from_the_ai">Yapay zekâ yazdı, hatalı olabilir.</string>
+    <string name="only_the_beginning">E-postanın yalnızca başı.</string>
+    <string name="suggestion_cut">Metin eksik.</string>
+    <string name="account_first">Önce bir hesap ekleyin. Sonra yeniden paylaşın.</string>
+
+    <!-- Outbox -->
+    <string name="sending_message">E-posta gönderiliyor</string>
+    <string name="undo">Geri al</string>
+    <string name="undo_too_late">Çok geç, e-posta çoktan yola çıktı.</string>
+    <string name="outbox">Giden kutusu</string>
+    <string name="outbox_empty">Gönderilmeyi bekleyen e-posta yok.</string>
+    <string name="view">Göster</string>
+    <string name="nobody_yet">(Alıcı yok)</string>
+    <string name="edit">Düzenle</string>
+    <string name="send_now">Şimdi gönder</string>
+    <string name="send_again">Tekrar gönder</string>
+    <string name="file_as_sent">Gönderilenlere taşı</string>
+    <string name="remove_without_copy">Kopyasız kaldır</string>
+    <string name="send_waiting">Bağlantı kurulur kurulmaz gönderilecek.</string>
+    <string name="send_unclear">Gönderirken bağlantı koptu. E-posta alıcıya ulaşmış olabilir.</string>
+    <string name="send_filing">Gönderildi. Gönderilenler klasöründeki kopyası henüz yok.</string>
+    <string name="send_refused">Sağlayıcınız e-postayı reddetti.</string>
+    <string name="send_too_large">E-posta, sağlayıcınız için çok büyük.</string>
+    <string name="send_file_missing">Eklerden biri telefonda yok.</string>
+    <plurals name="waiting_count">
+        <item quantity="one">%d bekliyor</item>
+        <item quantity="other">%d bekliyor</item>
+    </plurals>
+    <plurals name="not_sent">
+        <item quantity="one">%d e-posta gönderilemedi</item>
+        <item quantity="other">%d e-posta gönderilemedi</item>
+    </plurals>
+
+    <!-- Text in replies and forwarded messages -->
+    <string name="quote_intro">%1$s, %2$s tarihinde %3$s şunu yazdı:</string>
+    <string name="forward_title">Yönlendirilen e-posta</string>
+    <string name="forward_from">Kimden: %1$s</string>
+    <string name="forward_date">Tarih: %1$s, %2$s</string>
+    <string name="forward_subject">Konu: %1$s</string>
+    <string name="forward_to">Kime: %1$s</string>
+
+    <!-- Settings -->
+    <string name="accounts">Hesaplar</string>
+    <string name="separate_inboxes">Gelen kutularını ayrı göster</string>
+    <string name="separate_inboxes_detail">Ortak bir gelen kutusu yerine her hesabın kendi gelen kutusu olur.</string>
+    <string name="change_servers">Sunucuları değiştir</string>
+    <string name="new_password">Yeni şifre</string>
+    <string name="new_password_if">Yeni şifre (değiştiyse)</string>
+    <string name="password_missing">Önce “Şifreyi değiştir” altında şifreyi girin.</string>
+    <string name="remove_account">Hesabı kaldır</string>
+    <string name="remove_account_question">%1$s bu telefondan kaldırılsın mı? Sunucudaki e-postalar kalır.</string>
+    <string name="remove">Kaldır</string>
+    <string name="ai_data_text">Yapay zekâ yardımını kullandığınızda ilgili metin doğrudan ayarladığınız sağlayıcıya gider: notlarınız ve adınız, kendi metniniz ya da konusu, gönderenin adı ve metniyle birlikte e-posta. Orada sağlayıcının kuralları geçerlidir. Verilerin ne kadar süre saklanacağını da bu kurallar belirler.</string>
+    <string name="your_data">Verileriniz</string>
+    <string name="your_data_text">clearmail yalnızca şuralara bağlanır: girdiğiniz e-posta sunucularına, hesap eklerken alan adınıza (uygulama, alan adının e-posta sunucularını DNS’te de arayabilir), resimleri yüklediğinizde veya bir gönderen için her zaman izin verdiğinizde resim adreslerine, bir bültenin aboneliğinden çıktığınızda gönderenin sunucusuna ve yapay zekâyı kullanıyorsanız yapay zekâ sağlayıcınıza. Uygulama kapalıyken de e-postaları yalnızca sizin e-posta sunucularınızdan alır, Google’ın anlık bildirim hizmetini kullanmaz. Yalnızca “Gönder” ile gönderdiklerinizi gönderir, asla okundu bilgisi göndermez. Bir e-postayı paylaştığınızda veya yazdırdığınızda Android onu seçtiğiniz uygulamaya veya yazıcıya iletir. Aradığınız sözcükler, yalnızca “Sunucuda ara” seçeneğine dokunduğunuzda e-posta sunucularınıza gider ve saklanmaz. Kişilerinizde yalnızca izin verirseniz arama yapılır ve kişileriniz kaydedilmez. E-postalar telefonda saklanır ve Google’a yedeklenmez. Yeni bir telefonda hesaplarınızı yeniden eklersiniz.</string>
+    <string name="swipe">Kaydırma</string>
+    <string name="swipe_right">Sağa kaydırma</string>
+    <string name="swipe_left">Sola kaydırma</string>
+    <string name="reading">Okuma</string>
+    <string name="images_always">Resimleri her zaman göster</string>
+    <plurals name="senders_count">
+        <item quantity="one">%d gönderen</item>
+        <item quantity="other">%d gönderen</item>
+    </plurals>
+    <string name="no_image_senders">Henüz gönderen yok. Gönderenleri açık bir e-postadan ekleyebilirsiniz.</string>
+    <string name="image_senders_hint">Yabancı biri gönderen adresini taklit edebilir. Bu durumda resimler yüklenince e-postayı açtığınızı görür.</string>
+    <string name="read_or_unread">Okundu veya okunmadı</string>
+    <string name="nothing">Hiçbir şey</string>
+    <string name="undo_sending">Göndermeyi geri al</string>
+    <string name="ai_writing">Yapay zekâ yardımı</string>
+    <string name="ai_intro">Yapay zekâ metin önerir, metinlerinizi iyileştirir ve okumanıza yardımcı olur. Bunun için bir sağlayıcıdan alacağınız kendi anahtarınız (API anahtarı) gerekir. Her istek için ücreti o sağlayıcıya ödersiniz.</string>
+    <string name="ai_provider">Sağlayıcı</string>
+    <string name="ai_own_server">Kendi sunucum</string>
+    <string name="ai_key">API anahtarı</string>
+    <string name="ai_key_optional">API anahtarı (isteğe bağlı)</string>
+    <string name="ai_key_saved">Kayıtlı bir anahtar var. Yalnızca değiştirmek istiyorsanız yenisini girin.</string>
+    <string name="ai_address">Adres (https)</string>
+    <string name="ai_address_wrong">https ile başlayan bir adres girin, örneğin https://ai.example.org/v1.</string>
+    <string name="ai_model">Model</string>
+    <string name="ai_model_missing">Modeli girin.</string>
+    <string name="ai_check">Kontrol et ve kaydet</string>
+    <string name="ai_checking">Kontrol ediliyor…</string>
+    <string name="ai_draft">Notlardan metin</string>
+    <string name="ai_reply">Yanıt önerme</string>
+    <string name="ai_correct">Düzelt</string>
+    <string name="ai_rephrase">Farklı ifade et</string>
+    <string name="ai_translate">Çevir</string>
+    <string name="ai_summarize">E-postaları özetle</string>
+    <string name="ai_remove">Yapay zekâyı kaldır</string>
+    <string name="ai_problem_no_connection">Sağlayıcıya bağlanılamıyor. İnternet bağlantınızı kontrol edin.</string>
+    <string name="ai_problem_timeout">Sağlayıcı zamanında yanıt vermedi. Tekrar deneyin.</string>
+    <string name="ai_problem_key">Sağlayıcı anahtarı kabul etmiyor. Anahtarı ayarlarda kontrol edin.</string>
+    <string name="ai_problem_credit">Sağlayıcıdaki bakiyeniz bitti. Oradan bakiye yükleyin.</string>
+    <string name="ai_problem_limit">Şu anda çok fazla istek var. Bir dakika sonra tekrar deneyin.</string>
+    <string name="ai_problem_model">Bu model artık sağlayıcıda yok. Başka bir model seçin.</string>
+    <string name="ai_problem_too_large">Metin çok uzun. Kısaltın veya başka bir model seçin.</string>
+    <string name="ai_problem_refused">Sağlayıcı bu isteği reddetti. Başka bir metin veya modelle deneyin.</string>
+    <string name="ai_problem_provider">Sağlayıcı hata bildirdi. Daha sonra tekrar deneyin.</string>
+    <string name="ai_problem_incomplete">Yanıt eksik geldi. Metniniz değişmedi.</string>
+    <string name="ai_problem_text_changed">Metin bu arada değişti. Tekrar deneyin.</string>
+    <string name="off">Kapalı</string>
+    <string name="senders">Gönderenler</string>
+    <string name="senders_detail">E-posta yazarken kullandığınız adlar ve adresler</string>
+    <string name="default_sender">Varsayılan</string>
+    <string name="use_as_default">Varsayılan olarak kullan</string>
+    <string name="add_sender">Gönderen ekle</string>
+    <string name="sender_exists">Bu gönderen zaten var.</string>
+    <string name="sender_must_be_allowed">Sağlayıcınızın bu adresle göndermeye izin vermesi gerekir.</string>
+    <string name="signature">İmza</string>
+    <plurals name="seconds">
+        <item quantity="one">%d saniye</item>
+        <item quantity="other">%d saniye</item>
+    </plurals>
+
+    <!-- Notifications -->
+    <string name="new_mail">Yeni e-postalar</string>
+    <plurals name="new_mails">
+        <item quantity="one">%d yeni e-posta</item>
+        <item quantity="other">%d yeni e-posta</item>
+    </plurals>
+    <string name="channel_problems">E-posta alma sorunları</string>
+    <string name="problem_notice">%1$s: yeni e-postalar gelmiyor</string>
+    <string name="mark_read_short">Okundu yap</string>
+    <string name="test_notice">Test bildirimi</string>
+    <string name="test_notice_text">clearmail yeni e-postaları böyle bildirir.</string>
+    <string name="push">Anında bildir</string>
+    <string name="push_waiting">clearmail yeni e-postaları bekliyor</string>
+    <string name="message_not_there">Bu e-posta artık yok.</string>
+    <string name="delivery_question">Yeni e-postalardan ne zaman haberdar olmak istersiniz?</string>
+    <string name="every_15_minutes">Yaklaşık 15 dakikada bir</string>
+    <string name="every_15_minutes_detail">Pil tasarrufu sağlar. Telefon uzun süre hareketsiz kalırsa daha uzun sürebilir.</string>
+    <string name="push_detail">Daha fazla pil kullanır. Android bunun için sürekli sessiz bir bildirim gösterir.</string>
+    <string name="done">Bitti</string>
+    <string name="battery_question">Telefon uyku modundayken Android’in clearmail bağlantısını kesmemesi için pili kısıtlama olmadan kullanmasına izin verin.</string>
+    <string name="open_setting">Ayarı aç</string>
+    <string name="later">Daha sonra</string>
+    <string name="fetched_at">Son kontrol: %1$s</string>
+    <string name="never_fetched">Henüz kontrol edilmedi</string>
+    <string name="sound_and_display">Ses ve görünüm</string>
+    <string name="push_refused">%1$s: Sunucu yeni e-postaları anında bildiremiyor. clearmail yaklaşık 15 dakikada bir kontrol eder.</string>
+    <string name="understood">Anladım</string>
+    <string name="notifications">Bildirimler</string>
+    <string name="please_check">Lütfen kontrol edin</string>
+    <string name="all_is_well">Her şey yolunda.</string>
+    <string name="check_not_allowed">Android, clearmail bildirimlerini göstermiyor.</string>
+    <string name="check_account_blocked">Android’de şunun için bildirimler kapalı: %1$s</string>
+    <string name="check_background">Android, clearmail’in arka planda çalışmasına izin vermiyor. Yeni e-postalar yalnızca uygulamayı açtığınızda gelir.</string>
+    <string name="check_push">“Anında bildir” şu anda çalışmıyor. Bu sırada clearmail yaklaşık 15 dakikada bir kontrol eder.</string>
+    <string name="allow">İzin ver</string>
+    <string name="connect_again">Yeniden bağlan</string>
+    <string name="push_connected">Anında bildir: bağlı</string>
+    <string name="push_connecting">Anında bildir: bağlanıyor…</string>
+    <string name="push_not_connected">Anında bildir: bağlı değil</string>
+    <string name="push_not_running">Anında bildir: çalışmıyor</string>
+    <string name="background_at">Arka planda son kontrol: %1$s</string>
+    <string name="background_never">Arka planda henüz kontrol edilmedi</string>
+    <string name="send_test_notice">Test bildirimi gönder</string>
+    <string name="interval_explained">Android’in izin verdiği en kısa aralık yaklaşık 15 dakikadır. Telefon hareketsiz kalırsa daha uzun sürer.</string>
+</resources>

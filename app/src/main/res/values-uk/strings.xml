@@ -1,0 +1,458 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back">Назад</string>
+    <string name="next">Далі</string>
+    <string name="cancel">Скасувати</string>
+
+    <!-- Setting up an account -->
+    <string name="add_account">Додати обліковий запис</string>
+    <string name="setup_intro">Введіть адресу електронної пошти, яку хочете читати в clearmail.</string>
+    <string name="address">Електронна адреса</string>
+    <string name="address_invalid">Це не електронна адреса.</string>
+    <string name="account_exists">Цей обліковий запис уже додано.</string>
+    <string name="searching">Шукаємо сервери…</string>
+    <string name="needs_oauth">Outlook.com, Hotmail і Live поки що не працюють у clearmail. Microsoft дозволяє вхід лише власним способом, він з’явиться пізніше.</string>
+    <string name="password">Пароль</string>
+    <string name="show">Показати</string>
+    <string name="hide">Сховати</string>
+    <string name="sign_in">Увійти</string>
+    <string name="checking">Виконується вхід…</string>
+    <string name="servers_found">Вхідна пошта: %1$s\nВихідна пошта: %2$s</string>
+    <string name="app_password">Цей сервіс вимагає пароль додатка. Його можна створити в налаштуваннях безпеки вашого облікового запису. Звичайний пароль тут не підійде.</string>
+    <string name="enable_imap">Якщо увійти не вдається, спершу дозвольте доступ через IMAP на сайті поштового сервісу.</string>
+    <string name="enter_servers">Указати сервери вручну</string>
+    <string name="servers_intro">Ці дані є в довідці вашого поштового сервісу.</string>
+    <string name="incoming_server">Вхідна пошта (IMAP)</string>
+    <string name="outgoing_server">Вихідна пошта (SMTP)</string>
+    <string name="host">Сервер</string>
+    <string name="check_entry">Перевірте це поле.</string>
+    <string name="port">Порт</string>
+    <string name="security">Шифрування</string>
+    <string name="user_name">Ім’я користувача</string>
+    <string name="outgoing_failed">Пошта надходить, але не надсилається. Перевірте сервер вихідної пошти.</string>
+
+    <string name="your_name">Ваше ім’я (необов’язково)</string>
+    <string name="your_name_detail">Одержувачі бачитимуть його поруч із вашою адресою.</string>
+
+    <!-- Problems -->
+    <string name="problem_sign_in">Сервер не прийняв адресу або пароль.</string>
+    <string name="problem_sign_in_short">Не вдалося ввійти</string>
+    <string name="problem_no_connection">Немає зв’язку із сервером.</string>
+    <string name="problem_certificate">З’єднання небезпечне: сертифікат сервера недійсний. Якщо в мережі Wi-Fi є сторінка входу, спершу ввійдіть там.</string>
+    <string name="problem_server">Сервер відповів помилкою.</string>
+    <string name="problem_message_gone">Цього листа вже немає на сервері.</string>
+    <string name="problem_no_space">На телефоні недостатньо місця.</string>
+    <string name="problem_of_account">%1$s: %2$s</string>
+
+    <!-- Lists -->
+    <string name="inbox">Вхідні</string>
+    <string name="shared_inbox">Усі вхідні</string>
+    <string name="folder_drafts">Чернетки</string>
+    <string name="folder_sent">Надіслані</string>
+    <string name="folder_archive">Архів</string>
+    <string name="folder_spam">Спам</string>
+    <string name="folder_trash">Кошик</string>
+    <string name="menu">Папки й облікові записи</string>
+    <string name="more">Інші опції</string>
+    <string name="settings">Налаштування</string>
+    <string name="fetch">Перевірити пошту</string>
+    <string name="yesterday">Учора</string>
+    <string name="unread">Непрочитаний</string>
+    <string name="starred">Із зірочкою</string>
+    <string name="has_attachments">Із вкладенням</string>
+    <string name="no_subject">(Без теми)</string>
+    <string name="unknown_sender">(Без відправника)</string>
+    <string name="offline">Немає мережі</string>
+    <string name="change_password">Змінити пароль</string>
+    <string name="try_again">Повторити</string>
+    <string name="no_messages">Листів немає.</string>
+    <string name="loading_messages">Листи завантажуються…</string>
+    <string name="load_older">Завантажити старіші</string>
+    <plurals name="unread_count">
+        <item quantity="one">%d непрочитаний</item>
+        <item quantity="few">%d непрочитані</item>
+        <item quantity="many">%d непрочитаних</item>
+        <item quantity="other">%d непрочитаного</item>
+    </plurals>
+
+    <plurals name="messages">
+        <item quantity="one">%d лист</item>
+        <item quantity="few">%d листи</item>
+        <item quantity="many">%d листів</item>
+        <item quantity="other">%d листа</item>
+    </plurals>
+
+    <!-- Archiving and deleting -->
+    <string name="archive">Архівувати</string>
+    <string name="delete">Видалити</string>
+    <string name="to_spam">У спам</string>
+    <string name="not_spam">Не спам</string>
+    <string name="to_inbox">Перемістити у вхідні</string>
+    <string name="move">Перемістити в …</string>
+    <string name="move_to">Перемістити в</string>
+    <string name="mark_read">Позначити як прочитане</string>
+    <string name="undo_failed">Цю дію не вдалося скасувати.</string>
+    <plurals name="archived">
+        <item quantity="one">%d лист в архіві</item>
+        <item quantity="few">%d листи в архіві</item>
+        <item quantity="many">%d листів в архіві</item>
+        <item quantity="other">%d листа в архіві</item>
+    </plurals>
+    <plurals name="moved_to_trash">
+        <item quantity="one">%d лист переміщено в кошик</item>
+        <item quantity="few">%d листи переміщено в кошик</item>
+        <item quantity="many">%d листів переміщено в кошик</item>
+        <item quantity="other">%d листа переміщено в кошик</item>
+    </plurals>
+    <plurals name="moved_to_spam">
+        <item quantity="one">%d лист переміщено в спам</item>
+        <item quantity="few">%d листи переміщено в спам</item>
+        <item quantity="many">%d листів переміщено в спам</item>
+        <item quantity="other">%d листа переміщено в спам</item>
+    </plurals>
+    <plurals name="moved_to_inbox">
+        <item quantity="one">%d лист переміщено у вхідні</item>
+        <item quantity="few">%d листи переміщено у вхідні</item>
+        <item quantity="many">%d листів переміщено у вхідні</item>
+        <item quantity="other">%d листа переміщено у вхідні</item>
+    </plurals>
+    <plurals name="moved_to_folder">
+        <item quantity="one">%1$d лист переміщено в папку «%2$s»</item>
+        <item quantity="few">%1$d листи переміщено в папку «%2$s»</item>
+        <item quantity="many">%1$d листів переміщено в папку «%2$s»</item>
+        <item quantity="other">%1$d листа переміщено в папку «%2$s»</item>
+    </plurals>
+    <plurals name="moves_returned">
+        <item quantity="one">Сервер не перемістив %d лист. Він знову на місці.</item>
+        <item quantity="few">Сервер не перемістив %d листи. Вони знову на місці.</item>
+        <item quantity="many">Сервер не перемістив %d листів. Вони знову на місці.</item>
+        <item quantity="other">Сервер не перемістив %d листа. Вони знову на місці.</item>
+    </plurals>
+    <plurals name="delete_forever_question">
+        <item quantity="one">Видалити %d лист назавжди? Скасувати це не можна.</item>
+        <item quantity="few">Видалити %d листи назавжди? Скасувати це не можна.</item>
+        <item quantity="many">Видалити %d листів назавжди? Скасувати це не можна.</item>
+        <item quantity="other">Видалити %d листа назавжди? Скасувати це не можна.</item>
+    </plurals>
+
+    <string name="select">Вибрати</string>
+    <string name="select_all">Вибрати всі</string>
+    <string name="end_selection">Завершити вибір</string>
+    <plurals name="selected">
+        <item quantity="one">Вибрано: %d</item>
+        <item quantity="few">Вибрано: %d</item>
+        <item quantity="many">Вибрано: %d</item>
+        <item quantity="other">Вибрано: %d</item>
+    </plurals>
+    <plurals name="no_suitable_folder">
+        <item quantity="one">Для %d листа немає відповідної папки.</item>
+        <item quantity="few">Для %d листів немає відповідної папки.</item>
+        <item quantity="many">Для %d листів немає відповідної папки.</item>
+        <item quantity="other">Для %d листа немає відповідної папки.</item>
+    </plurals>
+
+    <!-- Searching -->
+    <string name="search">Пошук</string>
+    <string name="search_all">Пошук у всіх облікових записах</string>
+    <string name="clear_search">Очистити пошук</string>
+    <string name="nothing_found">Листів не знайдено.</string>
+
+    <string name="search_server">Шукати на сервері</string>
+    <string name="searching_server">Триває пошук на сервері…</string>
+    <string name="more_on_server">На сервері є ще результати. Уточніть запит.</string>
+    <string name="searched_offline">Немає мережі. Пошук виконано лише на телефоні.</string>
+
+    <!-- Reading a message -->
+    <string name="star">Додати зірочку</string>
+    <string name="unstar">Прибрати зірочку</string>
+    <string name="mark_unread">Позначити як непрочитане</string>
+    <string name="forward_attached">Переслати як вкладення</string>
+    <string name="edit_as_new">Редагувати як новий лист</string>
+    <string name="show_headers">Показати заголовки</string>
+    <string name="headers">Заголовки</string>
+    <string name="print">Друкувати</string>
+    <string name="show_plain">Показати без форматування</string>
+    <string name="show_formatted">Показати з форматуванням</string>
+    <string name="close">Закрити</string>
+    <string name="print_failed">Друк на цьому телефоні неможливий.</string>
+    <string name="delete_this">Видалити цей лист</string>
+    <string name="me">Я</string>
+    <plurals name="more_messages">
+        <item quantity="one">Ще %d лист</item>
+        <item quantity="few">Ще %d листи</item>
+        <item quantity="many">Ще %d листів</item>
+        <item quantity="other">Ще %d листа</item>
+    </plurals>
+    <string name="show_original">Показати початкові кольори</string>
+    <string name="show_original_message">Показати оригінал</string>
+    <string name="show_dark">Показати в темних кольорах</string>
+    <string name="to">Кому: %1$s</string>
+    <string name="cc">Копія: %1$s</string>
+    <string name="unsubscribe">Відписатися від розсилки</string>
+    <string name="unsubscribed">Підписку скасовано</string>
+    <string name="unsubscribing">Відписуємося…</string>
+    <string name="unsubscribe_direct">Відписатися на %1$s? Відправник дізнається, що ви відкрили цей лист.</string>
+    <string name="unsubscribe_by_mail">Написати лист на %1$s, щоб відписатися? Ви надішлете його самі.</string>
+    <string name="unsubscribe_on_page">Відкрити в браузері сторінку відписки %1$s?</string>
+    <string name="unsubscribe_now">Відписатися</string>
+    <string name="unsubscribe_open_mail">Відкрити лист</string>
+    <string name="unsubscribe_open_page">Відкрити сторінку</string>
+    <string name="not_unsubscribed">Сервер не підтвердив скасування підписки.</string>
+    <string name="show_recipients">Показати всіх одержувачів</string>
+    <string name="hide_recipients">Показати менше одержувачів</string>
+    <string name="images_hidden">Зображення з інтернету приховано. Інакше відправник побачить, що ви відкрили лист.</string>
+    <string name="load_images">Завантажити зображення</string>
+    <string name="load_images_always">Завжди для цього відправника</string>
+    <string name="not_on_phone">Цього листа ще немає на телефоні.</string>
+    <string name="no_text">У цьому листі немає тексту.</string>
+    <string name="only_as_text">Цей лист можна показати лише як текст.</string>
+    <string name="message_cut">Цей лист дуже великий, тому показаний не повністю.</string>
+    <string name="loading_message">Лист завантажується…</string>
+    <string name="open">Відкрити</string>
+    <string name="copy">Копіювати</string>
+    <string name="save">Зберегти</string>
+    <string name="share">Поділитися</string>
+    <string name="saved">Збережено</string>
+    <string name="save_failed">Не вдалося зберегти файл.</string>
+    <string name="attachment_options">Дії з файлом %1$s</string>
+    <string name="loading_attachment">Завантажується %1$s</string>
+    <string name="no_app_for_file">Немає додатка, який може відкрити цей файл.</string>
+    <string name="no_app_for_link">Немає додатка, який може відкрити це посилання.</string>
+    <string name="warning_other_host">У тексті вказано не ту адресу, на яку веде посилання.</string>
+    <string name="warning_lookalike">В адресі є незвичні символи, які можна сплутати з іншими.</string>
+    <string name="warning_hidden">Адреса приховує, куди веде насправді.</string>
+    <string name="warning_not_encrypted">З’єднання не зашифроване.</string>
+    <plurals name="tracking_removed">
+        <item quantity="one">Вилучено %d мітку відстеження</item>
+        <item quantity="few">Вилучено %d мітки відстеження</item>
+        <item quantity="many">Вилучено %d міток відстеження</item>
+        <item quantity="other">Вилучено %d мітки відстеження</item>
+    </plurals>
+
+    <!-- Writing -->
+    <string name="write">Написати</string>
+    <string name="write_message">Написати лист</string>
+    <string name="new_message">Новий лист</string>
+    <string name="reply">Відповісти</string>
+    <string name="reply_all">Відповісти всім</string>
+    <string name="forward">Переслати</string>
+    <string name="from_label">Від</string>
+    <string name="to_label">Кому</string>
+    <string name="cc_label">Копія</string>
+    <string name="bcc_label">Прихована копія</string>
+    <string name="subject_label">Тема</string>
+    <string name="text_label">Текст</string>
+    <string name="write_text">Напишіть лист</string>
+    <string name="show_cc">Показати копію та приховану копію</string>
+    <string name="show_address">Показати адресу</string>
+    <string name="remove_item">Вилучити %1$s</string>
+    <string name="change_sender">Змінити відправника</string>
+    <string name="suggest_contacts">Пропонувати також контакти з телефона</string>
+    <string name="attach_file">Прикріпити файл</string>
+    <string name="file_not_attached">Не вдалося прикріпити один із файлів.</string>
+    <string name="attachments_large">Багато поштових сервісів не приймають таких великих листів.</string>
+    <string name="attachment_failed">Вкладення немає на телефоні.</string>
+    <string name="attachment_loading">Вкладення ще завантажується.</string>
+    <string name="attachment_missing">Бракує вкладення. Повторіть спробу або вилучіть його.</string>
+    <string name="send">Надіслати</string>
+    <string name="no_recipient">Укажіть одержувача.</string>
+    <string name="send_without_subject">Надіслати без теми?</string>
+    <string name="attachment_forgotten">Забули вкладення?</string>
+    <string name="send_anyway">Усе одно надіслати</string>
+    <string name="discard_draft">Видалити чернетку</string>
+    <string name="discard_question">Видалити цю чернетку? Її буде видалено й на сервері.</string>
+    <string name="discard">Видалити</string>
+    <string name="draft_saved">Чернетку збережено</string>
+    <string name="suggest_reply">Запропонувати відповідь</string>
+    <string name="suggest_text">Запропонувати текст</string>
+    <string name="notes">Тези</string>
+    <string name="notes_optional">Тези (необов’язково)</string>
+    <string name="suggestion_goes_reply">%1$s отримає ваші тези, ваше ім’я та цей лист: тему, ім’я відправника й текст.</string>
+    <string name="suggestion_goes_text">%1$s отримає ваші тези та ваше ім’я.</string>
+    <string name="get_suggestion">Отримати варіант</string>
+    <string name="agree_and_get">Погодитися й отримати варіант</string>
+    <string name="suggesting">Готуємо варіант тексту…</string>
+    <string name="suggestion_inserted">Варіант вставлено. Перевірте його.</string>
+    <string name="revise_text">Доопрацювати текст</string>
+    <string name="revision_goes_marked">%1$s отримає виділений текст.</string>
+    <string name="revision_goes_own">%1$s отримає ваш текст без підпису й цитати.</string>
+    <string name="revise_shorter">Коротше</string>
+    <string name="revise_formal">Офіційніше</string>
+    <string name="revise_friendly">Дружніше</string>
+    <string name="translate_to">Мова: %1$s</string>
+    <string name="revising">Текст доопрацьовується…</string>
+    <string name="text_revised">Текст доопрацьовано. Перевірте його.</string>
+    <string name="summarize">Стисло переказати</string>
+    <string name="reading_goes">%1$s отримає цей лист: тему, ім’я відправника й текст.</string>
+    <string name="get_summary">Отримати переказ</string>
+    <string name="get_translation">Отримати переклад</string>
+    <string name="reading_message">Лист читається…</string>
+    <string name="from_the_ai">Текст створив ШІ, у ньому можуть бути помилки.</string>
+    <string name="only_the_beginning">Лише початок листа.</string>
+    <string name="suggestion_cut">Текст неповний.</string>
+    <string name="account_first">Спершу налаштуйте обліковий запис, а потім поділіться ще раз.</string>
+
+    <!-- Outbox -->
+    <string name="sending_message">Лист надсилається</string>
+    <string name="undo">Відмінити</string>
+    <string name="undo_too_late">Запізно, лист уже в дорозі.</string>
+    <string name="outbox">Вихідні</string>
+    <string name="outbox_empty">Немає листів, що чекають на надсилання.</string>
+    <string name="view">Переглянути</string>
+    <string name="nobody_yet">(Немає одержувача)</string>
+    <string name="edit">Редагувати</string>
+    <string name="send_now">Надіслати зараз</string>
+    <string name="send_again">Надіслати ще раз</string>
+    <string name="file_as_sent">Зберегти в надісланих</string>
+    <string name="remove_without_copy">Вилучити без копії</string>
+    <string name="send_waiting">Буде надіслано, щойно з’явиться зв’язок.</string>
+    <string name="send_unclear">Зв’язок перервався під час надсилання. Можливо, лист уже дійшов.</string>
+    <string name="send_filing">Надіслано. У папці «Надіслані» ще немає копії.</string>
+    <string name="send_refused">Ваш поштовий сервіс відхилив лист.</string>
+    <string name="send_too_large">Лист завеликий для вашого поштового сервісу.</string>
+    <string name="send_file_missing">На телефоні бракує вкладення.</string>
+    <plurals name="waiting_count">
+        <item quantity="one">%d у черзі</item>
+        <item quantity="few">%d у черзі</item>
+        <item quantity="many">%d у черзі</item>
+        <item quantity="other">%d у черзі</item>
+    </plurals>
+    <plurals name="not_sent">
+        <item quantity="one">%d лист не надіслано</item>
+        <item quantity="few">%d листи не надіслано</item>
+        <item quantity="many">%d листів не надіслано</item>
+        <item quantity="other">%d листа не надіслано</item>
+    </plurals>
+
+    <!-- Text in replies and forwarded messages -->
+    <string name="quote_intro">%1$s о %2$s, %3$s пише:</string>
+    <string name="forward_title">Пересланий лист</string>
+    <string name="forward_from">Від: %1$s</string>
+    <string name="forward_date">Дата: %1$s, %2$s</string>
+    <string name="forward_subject">Тема: %1$s</string>
+    <string name="forward_to">Кому: %1$s</string>
+
+    <!-- Settings -->
+    <string name="accounts">Облікові записи</string>
+    <string name="separate_inboxes">Показувати вхідні окремо</string>
+    <string name="separate_inboxes_detail">Кожен обліковий запис має власну папку вхідних замість спільної.</string>
+    <string name="change_servers">Змінити сервери</string>
+    <string name="new_password">Новий пароль</string>
+    <string name="new_password_if">Новий пароль, якщо він змінився</string>
+    <string name="password_missing">Спершу введіть пароль у розділі «Змінити пароль».</string>
+    <string name="remove_account">Вилучити обліковий запис</string>
+    <string name="remove_account_question">Вилучити %1$s із цього телефона? Листи на сервері залишаться.</string>
+    <string name="remove">Вилучити</string>
+    <string name="ai_data_text">Коли ви користуєтеся допомогою ШІ, потрібний для цього текст надсилається безпосередньо сервісу, який ви налаштували: ваші тези та ім’я, ваш власний текст або лист із темою, іменем відправника й текстом. Там діють правила цього сервісу, зокрема щодо строку зберігання.</string>
+    <string name="your_data">Ваші дані</string>
+    <string name="your_data_text">clearmail з’єднується лише з поштовими серверами, які ви вказали, з вашим доменом під час налаштування облікового запису (додаток може також шукати його поштові сервери в DNS), з адресами зображень, коли ви їх завантажуєте або дозволяєте завжди показувати для відправника, із сервером відправника, коли ви відписуєтеся від його розсилки, і з вашим ШІ-сервісом, якщо ви користуєтеся ШІ. Коли додаток закритий, він лише перевіряє ваші поштові сервери, без служби push-сповіщень Google. Надсилається тільки те, що ви надсилаєте кнопкою «Надіслати», і ніколи не надсилаються сповіщення про прочитання. Коли ви ділитеся листом або друкуєте його, Android передає його вибраному вами додатку чи принтеру. Пошуковий запит потрапляє на ваші поштові сервери, лише якщо ви натиснете «Шукати на сервері», і не зберігається. Пошук у контактах виконується тільки з вашого дозволу, самі контакти не зберігаються. Листи зберігаються на телефоні й не потрапляють у резервну копію Google. На новому телефоні облікові записи потрібно налаштувати заново.</string>
+    <string name="swipe">Проведення пальцем</string>
+    <string name="swipe_right">Провести вправо</string>
+    <string name="swipe_left">Провести вліво</string>
+    <string name="reading">Читання</string>
+    <string name="images_always">Завжди показувати зображення</string>
+    <plurals name="senders_count">
+        <item quantity="one">%d відправник</item>
+        <item quantity="few">%d відправники</item>
+        <item quantity="many">%d відправників</item>
+        <item quantity="other">%d відправника</item>
+    </plurals>
+    <string name="no_image_senders">Відправників поки що немає. Додати їх можна у відкритому листі.</string>
+    <string name="image_senders_hint">Адресу відправника можуть підробити сторонні. Тоді завдяки завантаженню зображень вони дізнаються, що ви відкрили лист.</string>
+    <string name="read_or_unread">Прочитане або непрочитане</string>
+    <string name="nothing">Нічого</string>
+    <string name="undo_sending">Скасування надсилання</string>
+    <string name="ai_writing">Допомога ШІ</string>
+    <string name="ai_intro">ШІ пропонує тексти, доопрацьовує ваші та допомагає читати. Вам потрібен власний ключ (API-ключ) від ШІ-сервісу, кожен запит оплачується там.</string>
+    <string name="ai_provider">Сервіс</string>
+    <string name="ai_own_server">Власний сервер</string>
+    <string name="ai_key">API-ключ</string>
+    <string name="ai_key_optional">API-ключ (необов’язково)</string>
+    <string name="ai_key_saved">Ключ збережено. Вводьте новий, лише якщо хочете його замінити.</string>
+    <string name="ai_address">Адреса (https)</string>
+    <string name="ai_address_wrong">Введіть адресу з https, наприклад https://ai.example.org/v1.</string>
+    <string name="ai_model">Модель</string>
+    <string name="ai_model_missing">Укажіть модель.</string>
+    <string name="ai_check">Перевірити й зберегти</string>
+    <string name="ai_checking">Перевіряємо…</string>
+    <string name="ai_draft">Текст із тез</string>
+    <string name="ai_reply">Пропонувати відповіді</string>
+    <string name="ai_correct">Виправити помилки</string>
+    <string name="ai_rephrase">Перефразувати</string>
+    <string name="ai_translate">Перекласти</string>
+    <string name="ai_summarize">Стисло переказувати листи</string>
+    <string name="ai_remove">Вилучити ШІ</string>
+    <string name="ai_problem_no_connection">Немає зв’язку із сервісом. Перевірте підключення до інтернету.</string>
+    <string name="ai_problem_timeout">Сервіс не відповів вчасно. Повторіть спробу.</string>
+    <string name="ai_problem_key">Сервіс не приймає ключ. Перевірте його в налаштуваннях.</string>
+    <string name="ai_problem_credit">Кошти на вашому рахунку в сервісі закінчилися. Поповніть рахунок там.</string>
+    <string name="ai_problem_limit">Зараз забагато запитів. Повторіть спробу за хвилину.</string>
+    <string name="ai_problem_model">Цієї моделі в сервісі вже немає. Виберіть іншу.</string>
+    <string name="ai_problem_too_large">Текст задовгий. Скоротіть його або виберіть іншу модель.</string>
+    <string name="ai_problem_refused">Сервіс відхилив цей запит. Спробуйте інший текст або іншу модель.</string>
+    <string name="ai_problem_provider">Сервіс відповів помилкою. Повторіть спробу пізніше.</string>
+    <string name="ai_problem_incomplete">Відповідь надійшла не повністю. Ваш текст не змінено.</string>
+    <string name="ai_problem_text_changed">За цей час текст змінився. Повторіть спробу.</string>
+    <string name="off">Вимкнено</string>
+    <string name="senders">Відправники</string>
+    <string name="senders_detail">Імена та адреси, від яких ви пишете</string>
+    <string name="default_sender">За умовчанням</string>
+    <string name="use_as_default">Використовувати за умовчанням</string>
+    <string name="add_sender">Додати відправника</string>
+    <string name="sender_exists">Такий відправник уже є.</string>
+    <string name="sender_must_be_allowed">Ваш поштовий сервіс має дозволяти надсилання із цієї адреси.</string>
+    <string name="signature">Підпис</string>
+    <plurals name="seconds">
+        <item quantity="one">%d секунда</item>
+        <item quantity="few">%d секунди</item>
+        <item quantity="many">%d секунд</item>
+        <item quantity="other">%d секунди</item>
+    </plurals>
+
+    <!-- Notifications -->
+    <string name="new_mail">Нові листи</string>
+    <plurals name="new_mails">
+        <item quantity="one">%d новий лист</item>
+        <item quantity="few">%d нові листи</item>
+        <item quantity="many">%d нових листів</item>
+        <item quantity="other">%d нового листа</item>
+    </plurals>
+    <string name="channel_problems">Проблеми з отриманням пошти</string>
+    <string name="problem_notice">%1$s: нові листи не надходять</string>
+    <string name="mark_read_short">Прочитано</string>
+    <string name="test_notice">Тестове сповіщення</string>
+    <string name="test_notice_text">Так clearmail сповіщає про нові листи.</string>
+    <string name="push">Сповіщати одразу</string>
+    <string name="push_waiting">clearmail чекає на нові листи</string>
+    <string name="message_not_there">Цього листа вже немає.</string>
+    <string name="delivery_question">Коли сповіщати про нові листи?</string>
+    <string name="every_15_minutes">Приблизно кожні 15 хвилин</string>
+    <string name="every_15_minutes_detail">Заощаджує заряд акумулятора. Якщо телефон довго лежить без руху, може минути більше часу.</string>
+    <string name="push_detail">Витрачає більше заряду. Android постійно показує для цього беззвучне сповіщення.</string>
+    <string name="done">Готово</string>
+    <string name="battery_question">Щоб Android не від’єднував clearmail, поки телефон у режимі сну, дозвольте додатку використовувати акумулятор без обмежень.</string>
+    <string name="open_setting">Відкрити налаштування</string>
+    <string name="later">Пізніше</string>
+    <string name="fetched_at">Остання перевірка пошти: %1$s</string>
+    <string name="never_fetched">Пошту ще не перевіряли</string>
+    <string name="sound_and_display">Звук і відображення</string>
+    <string name="push_refused">%1$s: сервер не може одразу сповіщати про нові листи. clearmail перевіряє пошту приблизно кожні 15 хвилин.</string>
+    <string name="understood">Зрозуміло</string>
+    <string name="notifications">Сповіщення</string>
+    <string name="please_check">Потребує уваги</string>
+    <string name="all_is_well">Усе гаразд.</string>
+    <string name="check_not_allowed">Android не показує сповіщень clearmail.</string>
+    <string name="check_account_blocked">В Android вимкнено сповіщення для: %1$s</string>
+    <string name="check_background">Android не дає clearmail працювати у фоновому режимі. Нові листи надходять, лише коли ви відкриваєте додаток.</string>
+    <string name="check_push">Функція «Сповіщати одразу» зараз не працює. Поки що clearmail перевіряє пошту приблизно кожні 15 хвилин.</string>
+    <string name="allow">Дозволити</string>
+    <string name="connect_again">Під’єднати знову</string>
+    <string name="push_connected">Сповіщати одразу: під’єднано</string>
+    <string name="push_connecting">Сповіщати одразу: з’єднання…</string>
+    <string name="push_not_connected">Сповіщати одразу: не під’єднано</string>
+    <string name="push_not_running">Сповіщати одразу: не працює</string>
+    <string name="background_at">Остання перевірка у фоні: %1$s</string>
+    <string name="background_never">У фоні пошту ще не перевіряли</string>
+    <string name="send_test_notice">Надіслати тестове сповіщення</string>
+    <string name="interval_explained">Частіше ніж приблизно раз на 15 хвилин Android перевіряти не дозволяє. Якщо телефон лежить без руху, минає більше часу.</string>
+</resources>

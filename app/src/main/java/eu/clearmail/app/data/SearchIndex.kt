@@ -30,8 +30,15 @@ private const val INDEXED_TEXT = 20_000
 
 /** [plain]: the text of the message, empty while it is not loaded. */
 fun MessageEntity.toText(plain: String) = MessageText(
-    id, subject.orEmpty(), listOfNotNull(fromName, fromAddress, toList, ccList, bccList).joinToString(" "), plain.take(INDEXED_TEXT),
+    id, spaced(subject.orEmpty()), spaced(listOfNotNull(fromName, fromAddress, toList, ccList, bccList).joinToString(" ")),
+    spaced(plain.take(INDEXED_TEXT)),
 )
+
+private const val WITHOUT_SPACES = "[\\p{IsHan}\\p{IsHiragana}\\p{IsKatakana}]"
+private val besideSuchLetters = Regex("(?<=$WITHOUT_SPACES)(?=[\\p{L}\\p{N}])|(?<=[\\p{L}\\p{N}])(?=$WITHOUT_SPACES)")
+
+/** Chinese and Japanese are written without spaces. Each letter becomes a word, or only the beginning of a sentence would be found. */
+private fun spaced(text: String) = text.replace(besideSuchLetters, " ")
 
 /** [folderName]: as the server names it. */
 class SearchRow(@Embedded val message: MessageRow, val folderKind: FolderKind, val folderName: String)
@@ -84,14 +91,19 @@ fun searchWords(text: String): List<String> = Normalizer.normalize(text, Normali
     .map { it.replace(aroundWords, "") }.filter(String::isNotEmpty).take(MOST_WORDS)
     .map { word -> word.take(LONGEST_WORD).let { if (it.last().isHighSurrogate()) it.dropLast(1) else it } }.filter(String::isNotEmpty)
 
-/** The same for the index on the phone, where each word counts by its beginning. Null: there is nothing to search for. */
+private val betweenIndexed = Regex("[^$IN_WORDS]+")
+private val endsIndexed = Regex("[^\\p{L}\\p{N}]+")
+
+/**
+ * The same for the index on the phone, where each word counts by its beginning. What the index takes apart, at the marks of Hindi or between
+ * Chinese letters, is sought in a row. Null: there is nothing to search for.
+ */
 fun ftsQuery(text: String): String? {
     // Only letters and digits are left, in lower case: so nothing in it can be a sign of the query language.
-    val words = searchWords(text).flatMap { word ->
-        val letters = StringBuilder()
-        word.codePoints()
-            .forEach { if (Character.isLetterOrDigit(it)) letters.appendCodePoint(it) else letters.append(' ') }
-        letters.split(' ').filter(String::isNotEmpty)
-    }
-    return words.joinToString(" ") { "${it.lowercase(Locale.ROOT)}*" }.ifEmpty { null }
+    val words = searchWords(text).flatMap { it.split(betweenIndexed) }
+        .map { word -> spaced(word).split(endsIndexed).filter(String::isNotEmpty) }.filter { it.isNotEmpty() }
+    return words.joinToString(" ") { parts ->
+        val sought = parts.joinToString(" ").lowercase(Locale.ROOT)
+        if (parts.size == 1) "$sought*" else "\"$sought*\""
+    }.ifEmpty { null }
 }

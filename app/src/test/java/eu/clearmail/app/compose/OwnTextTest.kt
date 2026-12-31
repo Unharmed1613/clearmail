@@ -24,6 +24,7 @@ class OwnTextTest {
         assertEquals("Ja.", own("Ja.\n\nAm 1. schrieb Anna:\n> Kommst du?"))
         assertEquals("Ja.", own("Ja.\n> Kommst du?"))
         assertEquals("> 5 Personen", null, own("> 5 Personen"))
+        assertEquals("Chinese has a colon of its own", null, own("\n\n陈思雨 于 2026年12月31日 08:51 写道：\n> 太好了"))
     }
 
     @Test

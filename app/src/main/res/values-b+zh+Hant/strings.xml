@@ -1,0 +1,404 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back">返回</string>
+    <string name="next">下一步</string>
+    <string name="cancel">取消</string>
+
+    <!-- Setting up an account -->
+    <string name="add_account">新增帳戶</string>
+    <string name="setup_intro">請輸入你想在 clearmail 中使用的電子郵件地址。</string>
+    <string name="address">電子郵件地址</string>
+    <string name="address_invalid">這不是有效的電子郵件地址。</string>
+    <string name="account_exists">這個帳戶已經存在。</string>
+    <string name="searching">正在尋找伺服器…</string>
+    <string name="needs_oauth">clearmail 目前還不支援 Outlook.com、Hotmail 和 Live。Microsoft 只允許透過自家的方式登入，我們之後會支援。</string>
+    <string name="password">密碼</string>
+    <string name="show">顯示</string>
+    <string name="hide">隱藏</string>
+    <string name="sign_in">登入</string>
+    <string name="checking">正在登入…</string>
+    <string name="servers_found">收件：%1$s\n寄件：%2$s</string>
+    <string name="app_password">這家服務商要求使用應用程式密碼。你可以在帳戶的安全性設定中建立。平常用的密碼在這裡無法使用。</string>
+    <string name="enable_imap">如果無法登入，請先到服務商的網站上開啟 IMAP 存取權。</string>
+    <string name="enter_servers">自行輸入伺服器</string>
+    <string name="servers_intro">這些資料可以在服務商的說明頁面上找到。</string>
+    <string name="incoming_server">收件伺服器 (IMAP)</string>
+    <string name="outgoing_server">寄件伺服器 (SMTP)</string>
+    <string name="host">伺服器</string>
+    <string name="check_entry">請檢查這個項目。</string>
+    <string name="port">連接埠</string>
+    <string name="security">加密方式</string>
+    <string name="user_name">使用者名稱</string>
+    <string name="outgoing_failed">可以收信，但無法寄信。請檢查寄件伺服器。</string>
+
+    <string name="your_name">你的名字（選填）</string>
+    <string name="your_name_detail">收件者會在你的地址旁看到這個名字。</string>
+
+    <!-- Problems -->
+    <string name="problem_sign_in">伺服器拒絕了這個地址或密碼。</string>
+    <string name="problem_sign_in_short">登入失敗</string>
+    <string name="problem_no_connection">無法連線到伺服器。</string>
+    <string name="problem_certificate">連線不安全：伺服器的憑證無效。如果你使用的 Wi-Fi 有登入頁面，請先在那裡登入。</string>
+    <string name="problem_server">伺服器回報錯誤。</string>
+    <string name="problem_message_gone">伺服器上已經沒有這封郵件。</string>
+    <string name="problem_no_space">手機的儲存空間不足。</string>
+    <string name="problem_of_account">%1$s：%2$s</string>
+
+    <!-- Lists -->
+    <string name="inbox">收件匣</string>
+    <string name="shared_inbox">所有收件匣</string>
+    <string name="folder_drafts">草稿</string>
+    <string name="folder_sent">寄件備份</string>
+    <string name="folder_archive">封存</string>
+    <string name="folder_spam">垃圾郵件</string>
+    <string name="folder_trash">垃圾桶</string>
+    <string name="menu">資料夾和帳戶</string>
+    <string name="more">更多選項</string>
+    <string name="settings">設定</string>
+    <string name="fetch">收取郵件</string>
+    <string name="yesterday">昨天</string>
+    <string name="unread">未讀</string>
+    <string name="starred">已加星號</string>
+    <string name="has_attachments">有附件</string>
+    <string name="no_subject">（無主旨）</string>
+    <string name="unknown_sender">（不明的寄件者）</string>
+    <string name="offline">離線</string>
+    <string name="change_password">變更密碼</string>
+    <string name="try_again">再試一次</string>
+    <string name="no_messages">沒有郵件。</string>
+    <string name="loading_messages">正在載入郵件…</string>
+    <string name="load_older">載入較舊的郵件</string>
+    <plurals name="unread_count">
+        <item quantity="other">%d 封未讀</item>
+    </plurals>
+
+    <plurals name="messages">
+        <item quantity="other">%d 封郵件</item>
+    </plurals>
+
+    <!-- Archiving and deleting -->
+    <string name="archive">封存</string>
+    <string name="delete">刪除</string>
+    <string name="to_spam">標示為垃圾郵件</string>
+    <string name="not_spam">不是垃圾郵件</string>
+    <string name="to_inbox">移至收件匣</string>
+    <string name="move">移至…</string>
+    <string name="move_to">移至</string>
+    <string name="mark_read">標示為已讀</string>
+    <string name="undo_failed">無法復原這個動作。</string>
+    <plurals name="archived">
+        <item quantity="other">已封存 %d 封郵件</item>
+    </plurals>
+    <plurals name="moved_to_trash">
+        <item quantity="other">已將 %d 封郵件移至垃圾桶</item>
+    </plurals>
+    <plurals name="moved_to_spam">
+        <item quantity="other">已將 %d 封郵件移至垃圾郵件</item>
+    </plurals>
+    <plurals name="moved_to_inbox">
+        <item quantity="other">已將 %d 封郵件移至收件匣</item>
+    </plurals>
+    <plurals name="moved_to_folder">
+        <item quantity="other">已將 %1$d 封郵件移至「%2$s」</item>
+    </plurals>
+    <plurals name="moves_returned">
+        <item quantity="other">伺服器未能移動 %d 封郵件，郵件已回到原處。</item>
+    </plurals>
+    <plurals name="delete_forever_question">
+        <item quantity="other">要永久刪除 %d 封郵件嗎？這個動作無法復原。</item>
+    </plurals>
+
+    <string name="select">選取</string>
+    <string name="select_all">全選</string>
+    <string name="end_selection">結束選取</string>
+    <plurals name="selected">
+        <item quantity="other">已選取 %d 封</item>
+    </plurals>
+    <plurals name="no_suitable_folder">
+        <item quantity="other">%d 封郵件沒有合適的資料夾。</item>
+    </plurals>
+
+    <!-- Searching -->
+    <string name="search">搜尋</string>
+    <string name="search_all">搜尋所有帳戶</string>
+    <string name="clear_search">清除搜尋內容</string>
+    <string name="nothing_found">找不到郵件。</string>
+
+    <string name="search_server">在伺服器上搜尋</string>
+    <string name="searching_server">正在伺服器上搜尋…</string>
+    <string name="more_on_server">伺服器上還有更多結果。請用更明確的關鍵字搜尋。</string>
+    <string name="searched_offline">目前離線，只搜尋了手機上的郵件。</string>
+
+    <!-- Reading a message -->
+    <string name="star">加上星號</string>
+    <string name="unstar">移除星號</string>
+    <string name="mark_unread">標示為未讀</string>
+    <string name="forward_attached">以附件形式轉寄</string>
+    <string name="edit_as_new">當作新郵件編輯</string>
+    <string name="show_headers">顯示郵件標頭</string>
+    <string name="headers">郵件標頭</string>
+    <string name="print">列印</string>
+    <string name="show_plain">以純文字顯示</string>
+    <string name="show_formatted">顯示原有格式</string>
+    <string name="close">關閉</string>
+    <string name="print_failed">這支手機無法列印。</string>
+    <string name="delete_this">刪除這封郵件</string>
+    <string name="me">我</string>
+    <plurals name="more_messages">
+        <item quantity="other">還有 %d 封郵件</item>
+    </plurals>
+    <string name="show_original">顯示原始色彩</string>
+    <string name="show_original_message">顯示原文</string>
+    <string name="show_dark">以深色顯示</string>
+    <string name="to">收件者：%1$s</string>
+    <string name="cc">副本：%1$s</string>
+    <string name="unsubscribe">取消訂閱電子報</string>
+    <string name="unsubscribed">已取消訂閱</string>
+    <string name="unsubscribing">正在取消訂閱…</string>
+    <string name="unsubscribe_direct">要向 %1$s 取消訂閱嗎？寄件者會知道你開啟過這封郵件。</string>
+    <string name="unsubscribe_by_mail">要寫郵件給 %1$s 來取消訂閱嗎？郵件由你自己傳送。</string>
+    <string name="unsubscribe_on_page">要在瀏覽器中開啟 %1$s 的取消訂閱頁面嗎？</string>
+    <string name="unsubscribe_now">取消訂閱</string>
+    <string name="unsubscribe_open_mail">開啟郵件</string>
+    <string name="unsubscribe_open_page">開啟頁面</string>
+    <string name="not_unsubscribed">伺服器並未確認你已取消訂閱。</string>
+    <string name="show_recipients">顯示所有收件者</string>
+    <string name="hide_recipients">收合收件者</string>
+    <string name="images_hidden">來自網路的圖片已隱藏。否則寄件者會知道你開啟了這封郵件。</string>
+    <string name="load_images">載入圖片</string>
+    <string name="load_images_always">一律載入這位寄件者的圖片</string>
+    <string name="not_on_phone">這封郵件還沒有下載到手機上。</string>
+    <string name="no_text">這封郵件沒有內文。</string>
+    <string name="only_as_text">這封郵件只能以文字顯示。</string>
+    <string name="message_cut">這封郵件很大，只顯示部分內容。</string>
+    <string name="loading_message">正在載入郵件…</string>
+    <string name="open">開啟</string>
+    <string name="copy">複製</string>
+    <string name="save">儲存</string>
+    <string name="share">分享</string>
+    <string name="saved">已儲存</string>
+    <string name="save_failed">無法儲存檔案。</string>
+    <string name="attachment_options">%1$s 的選項</string>
+    <string name="loading_attachment">正在載入 %1$s</string>
+    <string name="no_app_for_file">沒有應用程式可以開啟這個檔案。</string>
+    <string name="no_app_for_link">沒有應用程式可以開啟這個連結。</string>
+    <string name="warning_other_host">文字中顯示的網址與實際目標不同。</string>
+    <string name="warning_lookalike">這個網址含有不常見的字元，可能與其他字元混淆。</string>
+    <string name="warning_hidden">這個網址掩飾了真正的目標。</string>
+    <string name="warning_not_encrypted">連線未加密。</string>
+    <plurals name="tracking_removed">
+        <item quantity="other">已移除 %d 個追蹤參數</item>
+    </plurals>
+
+    <!-- Writing -->
+    <string name="write">撰寫</string>
+    <string name="write_message">撰寫郵件</string>
+    <string name="new_message">新郵件</string>
+    <string name="reply">回覆</string>
+    <string name="reply_all">全部回覆</string>
+    <string name="forward">轉寄</string>
+    <string name="from_label">寄件者</string>
+    <string name="to_label">收件者</string>
+    <string name="cc_label">副本</string>
+    <string name="bcc_label">密件副本</string>
+    <string name="subject_label">主旨</string>
+    <string name="text_label">內文</string>
+    <string name="write_text">撰寫郵件內容</string>
+    <string name="show_cc">顯示副本和密件副本</string>
+    <string name="show_address">顯示地址</string>
+    <string name="remove_item">移除 %1$s</string>
+    <string name="change_sender">變更寄件者</string>
+    <string name="suggest_contacts">同時建議手機中的聯絡人</string>
+    <string name="attach_file">附加檔案</string>
+    <string name="file_not_attached">有一個檔案無法附加。</string>
+    <string name="attachments_large">許多服務商不接受這麼大的郵件。</string>
+    <string name="attachment_failed">附件不在手機上。</string>
+    <string name="attachment_loading">有附件仍在載入。</string>
+    <string name="attachment_missing">缺少一個附件。請再試一次或將它移除。</string>
+    <string name="send">傳送</string>
+    <string name="no_recipient">請輸入收件者。</string>
+    <string name="send_without_subject">不寫主旨就傳送嗎？</string>
+    <string name="attachment_forgotten">忘了加上附件嗎？</string>
+    <string name="send_anyway">仍要傳送</string>
+    <string name="discard_draft">捨棄草稿</string>
+    <string name="discard_question">要捨棄這份草稿嗎？伺服器上的草稿也會一併刪除。</string>
+    <string name="discard">捨棄</string>
+    <string name="draft_saved">草稿已儲存</string>
+    <string name="suggest_reply">建議回覆</string>
+    <string name="suggest_text">建議內文</string>
+    <string name="notes">重點</string>
+    <string name="notes_optional">重點（選填）</string>
+    <string name="suggestion_goes_reply">將傳送給 %1$s：你的重點、你的名字，以及這封郵件的主旨、寄件者名字和內文。</string>
+    <string name="suggestion_goes_text">將傳送給 %1$s：你的重點和你的名字。</string>
+    <string name="get_suggestion">取得建議</string>
+    <string name="agree_and_get">同意並取得建議</string>
+    <string name="suggesting">正在撰寫建議…</string>
+    <string name="suggestion_inserted">已插入建議，請檢查。</string>
+    <string name="revise_text">潤飾文字</string>
+    <string name="revision_goes_marked">將傳送給 %1$s：選取的文字。</string>
+    <string name="revision_goes_own">將傳送給 %1$s：你寫的文字，不含簽名和引用內容。</string>
+    <string name="revise_shorter">更簡短</string>
+    <string name="revise_formal">更正式</string>
+    <string name="revise_friendly">更親切</string>
+    <string name="translate_to">語言：%1$s</string>
+    <string name="revising">正在潤飾文字…</string>
+    <string name="text_revised">文字已潤飾，請檢查。</string>
+    <string name="summarize">產生摘要</string>
+    <string name="reading_goes">將傳送給 %1$s：這封郵件的主旨、寄件者名字和內文。</string>
+    <string name="get_summary">取得摘要</string>
+    <string name="get_translation">取得翻譯</string>
+    <string name="reading_message">正在閱讀郵件…</string>
+    <string name="from_the_ai">由 AI 產生，可能有誤。</string>
+    <string name="only_the_beginning">只包含郵件的開頭部分。</string>
+    <string name="suggestion_cut">文字不完整。</string>
+    <string name="account_first">請先設定帳戶，然後再分享一次。</string>
+
+    <!-- Outbox -->
+    <string name="sending_message">正在傳送郵件</string>
+    <string name="undo">復原</string>
+    <string name="undo_too_late">來不及了，郵件已經送出。</string>
+    <string name="outbox">寄件匣</string>
+    <string name="outbox_empty">沒有等待傳送的郵件。</string>
+    <string name="view">查看</string>
+    <string name="nobody_yet">（無收件者）</string>
+    <string name="edit">編輯</string>
+    <string name="send_now">立即傳送</string>
+    <string name="send_again">再次傳送</string>
+    <string name="file_as_sent">歸入寄件備份</string>
+    <string name="remove_without_copy">移除且不留副本</string>
+    <string name="send_waiting">連上網路後就會傳送。</string>
+    <string name="send_unclear">傳送時連線中斷。郵件可能已經送達。</string>
+    <string name="send_filing">已傳送。「寄件備份」資料夾中還沒有副本。</string>
+    <string name="send_refused">你的服務商拒絕了這封郵件。</string>
+    <string name="send_too_large">郵件太大，你的服務商無法接受。</string>
+    <string name="send_file_missing">手機上缺少一個附件。</string>
+    <plurals name="waiting_count">
+        <item quantity="other">%d 封等待傳送</item>
+    </plurals>
+    <plurals name="not_sent">
+        <item quantity="other">%d 封郵件未傳送</item>
+    </plurals>
+
+    <!-- Text in replies and forwarded messages -->
+    <string name="quote_intro">%3$s 於 %1$s %2$s 寫道：</string>
+    <string name="forward_title">轉寄的郵件</string>
+    <string name="forward_from">寄件者：%1$s</string>
+    <string name="forward_date">日期：%1$s %2$s</string>
+    <string name="forward_subject">主旨：%1$s</string>
+    <string name="forward_to">收件者：%1$s</string>
+
+    <!-- Settings -->
+    <string name="accounts">帳戶</string>
+    <string name="separate_inboxes">分開顯示收件匣</string>
+    <string name="separate_inboxes_detail">每個帳戶都有自己的收件匣，不再共用一個。</string>
+    <string name="change_servers">變更伺服器</string>
+    <string name="new_password">新密碼</string>
+    <string name="new_password_if">新密碼（如果已變更）</string>
+    <string name="password_missing">請先在「變更密碼」中輸入密碼。</string>
+    <string name="remove_account">移除帳戶</string>
+    <string name="remove_account_question">要從這支手機移除 %1$s 嗎？伺服器上的郵件會保留。</string>
+    <string name="remove">移除</string>
+    <string name="ai_data_text">使用 AI 輔助時，相關文字會直接傳送給你設定的服務商：你的重點和名字、你自己寫的文字，或是郵件的主旨、寄件者名字和內文。資料在那裡適用該服務商的規定，包括保存多久。</string>
+    <string name="your_data">你的資料</string>
+    <string name="your_data_text">clearmail 只會連線到：你輸入的郵件伺服器；設定帳戶時，你的郵件網域（應用程式也可能透過 DNS 查詢其郵件伺服器）；載入圖片或一律允許某位寄件者的圖片時，圖片所在的網址；取消訂閱電子報時，該寄件者的伺服器；使用 AI 時，你的 AI 服務商。應用程式關閉後，只會從你的郵件伺服器收取郵件，不使用 Google 的推播服務。它只會送出你按下「傳送」的內容，絕不傳送讀取回條。當你分享或列印郵件時，Android 會將郵件交給你選擇的應用程式或印表機。只有輕觸「在伺服器上搜尋」時，搜尋內容才會傳送到你的郵件伺服器，而且不會保留。只有經你允許，應用程式才會搜尋你的聯絡人，而且不會儲存他們的資料。郵件儲存在手機上，不會備份到 Google。換新手機後，需要重新設定帳戶。</string>
+    <string name="swipe">滑動操作</string>
+    <string name="swipe_right">向右滑動</string>
+    <string name="swipe_left">向左滑動</string>
+    <string name="reading">閱讀</string>
+    <string name="images_always">一律顯示圖片</string>
+    <plurals name="senders_count">
+        <item quantity="other">%d 位寄件者</item>
+    </plurals>
+    <string name="no_image_senders">還沒有寄件者。你可以在開啟的郵件中新增。</string>
+    <string name="image_senders_hint">陌生人可以偽造寄件者地址。這樣一來，載入圖片就會讓對方知道你開啟了郵件。</string>
+    <string name="read_or_unread">已讀或未讀</string>
+    <string name="nothing">無動作</string>
+    <string name="undo_sending">取消傳送</string>
+    <string name="ai_writing">AI 輔助</string>
+    <string name="ai_intro">AI 可以建議文字、潤飾你寫的內容，也能幫你閱讀郵件。你需要自備服務商的金鑰（API 金鑰），每次要求的費用由你向服務商支付。</string>
+    <string name="ai_provider">服務商</string>
+    <string name="ai_own_server">自己的伺服器</string>
+    <string name="ai_key">API 金鑰</string>
+    <string name="ai_key_optional">API 金鑰（選填）</string>
+    <string name="ai_key_saved">已儲存金鑰。需要變更時才輸入新的金鑰。</string>
+    <string name="ai_address">網址 (https)</string>
+    <string name="ai_address_wrong">請輸入以 https 開頭的網址，例如 https://ai.example.org/v1。</string>
+    <string name="ai_model">模型</string>
+    <string name="ai_model_missing">請輸入模型。</string>
+    <string name="ai_check">檢查並儲存</string>
+    <string name="ai_checking">正在檢查…</string>
+    <string name="ai_draft">依重點撰寫內文</string>
+    <string name="ai_reply">建議回覆</string>
+    <string name="ai_correct">校正</string>
+    <string name="ai_rephrase">改寫</string>
+    <string name="ai_translate">翻譯</string>
+    <string name="ai_summarize">產生郵件摘要</string>
+    <string name="ai_remove">移除 AI</string>
+    <string name="ai_problem_no_connection">無法連線到服務商。請檢查網路連線。</string>
+    <string name="ai_problem_timeout">服務商未及時回應。請再試一次。</string>
+    <string name="ai_problem_key">服務商不接受這組金鑰。請在設定中檢查。</string>
+    <string name="ai_problem_credit">你在服務商的餘額已用完。請前往儲值。</string>
+    <string name="ai_problem_limit">目前要求過多。請一分鐘後再試。</string>
+    <string name="ai_problem_model">服務商已不再提供這個模型。請選擇其他模型。</string>
+    <string name="ai_problem_too_large">文字太長。請縮短內容或選擇其他模型。</string>
+    <string name="ai_problem_refused">服務商拒絕了這項要求。請換一段文字或換個模型試試。</string>
+    <string name="ai_problem_provider">服務商回報錯誤。請稍後再試。</string>
+    <string name="ai_problem_incomplete">收到的回答不完整。你的文字沒有變動。</string>
+    <string name="ai_problem_text_changed">文字在這段期間已被修改。請再試一次。</string>
+    <string name="off">關閉</string>
+    <string name="senders">寄件者</string>
+    <string name="senders_detail">你寫郵件時使用的名字和地址</string>
+    <string name="default_sender">預設</string>
+    <string name="use_as_default">設為預設</string>
+    <string name="add_sender">新增寄件者</string>
+    <string name="sender_exists">這位寄件者已經存在。</string>
+    <string name="sender_must_be_allowed">你的服務商必須允許使用這個地址寄信。</string>
+    <string name="signature">簽名</string>
+    <plurals name="seconds">
+        <item quantity="other">%d 秒</item>
+    </plurals>
+
+    <!-- Notifications -->
+    <string name="new_mail">新郵件</string>
+    <plurals name="new_mails">
+        <item quantity="other">%d 封新郵件</item>
+    </plurals>
+    <string name="channel_problems">收取郵件時的問題</string>
+    <string name="problem_notice">%1$s：收不到新郵件</string>
+    <string name="mark_read_short">標示已讀</string>
+    <string name="test_notice">測試通知</string>
+    <string name="test_notice_text">clearmail 會這樣通知你有新郵件。</string>
+    <string name="push">即時通知</string>
+    <string name="push_waiting">clearmail 正在等待新郵件</string>
+    <string name="message_not_there">這封郵件已經不存在。</string>
+    <string name="delivery_question">你想在什麼時候收到新郵件通知？</string>
+    <string name="every_15_minutes">大約每 15 分鐘</string>
+    <string name="every_15_minutes_detail">較省電。如果手機長時間靜置，可能需要更久。</string>
+    <string name="push_detail">較耗電。Android 會因此一直顯示一則靜音通知。</string>
+    <string name="done">完成</string>
+    <string name="battery_question">為了避免手機休眠時 Android 中斷 clearmail 的連線，請允許它不受限制地使用電池。</string>
+    <string name="open_setting">開啟設定</string>
+    <string name="later">稍後再說</string>
+    <string name="fetched_at">上次收取：%1$s</string>
+    <string name="never_fetched">尚未收取過</string>
+    <string name="sound_and_display">音效和顯示</string>
+    <string name="push_refused">%1$s：伺服器不支援即時通知新郵件。clearmail 會大約每 15 分鐘收取一次。</string>
+    <string name="understood">我知道了</string>
+    <string name="notifications">通知</string>
+    <string name="please_check">請檢查</string>
+    <string name="all_is_well">一切正常。</string>
+    <string name="check_not_allowed">Android 未顯示 clearmail 的任何通知。</string>
+    <string name="check_account_blocked">下列帳戶的通知已在 Android 中關閉：%1$s</string>
+    <string name="check_background">Android 不允許 clearmail 在背景執行。只有開啟應用程式時才會收到新郵件。</string>
+    <string name="check_push">「即時通知」目前未執行。在恢復之前，clearmail 會大約每 15 分鐘收取一次。</string>
+    <string name="allow">允許</string>
+    <string name="connect_again">重新連線</string>
+    <string name="push_connected">即時通知：已連線</string>
+    <string name="push_connecting">即時通知：正在連線…</string>
+    <string name="push_not_connected">即時通知：未連線</string>
+    <string name="push_not_running">即時通知：未執行</string>
+    <string name="background_at">上次在背景收取：%1$s</string>
+    <string name="background_never">尚未在背景收取過</string>
+    <string name="send_test_notice">傳送測試通知</string>
+    <string name="interval_explained">大約每 15 分鐘一次，是 Android 允許的最短間隔。如果手機靜置不動，需要的時間會更長。</string>
+</resources>

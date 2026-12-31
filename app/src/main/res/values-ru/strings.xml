@@ -1,0 +1,458 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back">Назад</string>
+    <string name="next">Далее</string>
+    <string name="cancel">Отмена</string>
+
+    <!-- Setting up an account -->
+    <string name="add_account">Добавить аккаунт</string>
+    <string name="setup_intro">Введите адрес электронной почты, которую хотите читать в clearmail.</string>
+    <string name="address">Адрес электронной почты</string>
+    <string name="address_invalid">Это не адрес электронной почты.</string>
+    <string name="account_exists">Этот аккаунт уже добавлен.</string>
+    <string name="searching">Ищем серверы…</string>
+    <string name="needs_oauth">Outlook.com, Hotmail и Live пока не работают в clearmail. Microsoft разрешает вход только собственным способом, он появится позже.</string>
+    <string name="password">Пароль</string>
+    <string name="show">Показать</string>
+    <string name="hide">Скрыть</string>
+    <string name="sign_in">Войти</string>
+    <string name="checking">Выполняется вход…</string>
+    <string name="servers_found">Входящая почта: %1$s\nИсходящая почта: %2$s</string>
+    <string name="app_password">Этот сервис требует пароль приложения. Его можно создать в настройках безопасности вашего аккаунта. Обычный пароль здесь не подойдёт.</string>
+    <string name="enable_imap">Если войти не удаётся, сначала разрешите доступ по IMAP на сайте почтового сервиса.</string>
+    <string name="enter_servers">Указать серверы вручную</string>
+    <string name="servers_intro">Эти данные есть в справке вашего почтового сервиса.</string>
+    <string name="incoming_server">Входящая почта (IMAP)</string>
+    <string name="outgoing_server">Исходящая почта (SMTP)</string>
+    <string name="host">Сервер</string>
+    <string name="check_entry">Проверьте это поле.</string>
+    <string name="port">Порт</string>
+    <string name="security">Шифрование</string>
+    <string name="user_name">Имя пользователя</string>
+    <string name="outgoing_failed">Почта принимается, но не отправляется. Проверьте сервер исходящей почты.</string>
+
+    <string name="your_name">Ваше имя (необязательно)</string>
+    <string name="your_name_detail">Получатели увидят его рядом с вашим адресом.</string>
+
+    <!-- Problems -->
+    <string name="problem_sign_in">Сервер не принял адрес или пароль.</string>
+    <string name="problem_sign_in_short">Не удалось войти</string>
+    <string name="problem_no_connection">Нет связи с сервером.</string>
+    <string name="problem_certificate">Соединение небезопасно: сертификат сервера недействителен. Если в сети Wi-Fi есть страница входа, сначала войдите там.</string>
+    <string name="problem_server">Сервер ответил ошибкой.</string>
+    <string name="problem_message_gone">Этого письма больше нет на сервере.</string>
+    <string name="problem_no_space">На телефоне недостаточно места.</string>
+    <string name="problem_of_account">%1$s: %2$s</string>
+
+    <!-- Lists -->
+    <string name="inbox">Входящие</string>
+    <string name="shared_inbox">Все входящие</string>
+    <string name="folder_drafts">Черновики</string>
+    <string name="folder_sent">Отправленные</string>
+    <string name="folder_archive">Архив</string>
+    <string name="folder_spam">Спам</string>
+    <string name="folder_trash">Корзина</string>
+    <string name="menu">Папки и аккаунты</string>
+    <string name="more">Ещё</string>
+    <string name="settings">Настройки</string>
+    <string name="fetch">Проверить почту</string>
+    <string name="yesterday">Вчера</string>
+    <string name="unread">Непрочитанное</string>
+    <string name="starred">Помеченное</string>
+    <string name="has_attachments">С вложением</string>
+    <string name="no_subject">(Без темы)</string>
+    <string name="unknown_sender">(Без отправителя)</string>
+    <string name="offline">Нет сети</string>
+    <string name="change_password">Изменить пароль</string>
+    <string name="try_again">Повторить</string>
+    <string name="no_messages">Писем нет.</string>
+    <string name="loading_messages">Письма загружаются…</string>
+    <string name="load_older">Загрузить более старые</string>
+    <plurals name="unread_count">
+        <item quantity="one">%d непрочитанное</item>
+        <item quantity="few">%d непрочитанных</item>
+        <item quantity="many">%d непрочитанных</item>
+        <item quantity="other">%d непрочитанного</item>
+    </plurals>
+
+    <plurals name="messages">
+        <item quantity="one">%d письмо</item>
+        <item quantity="few">%d письма</item>
+        <item quantity="many">%d писем</item>
+        <item quantity="other">%d письма</item>
+    </plurals>
+
+    <!-- Archiving and deleting -->
+    <string name="archive">Архивировать</string>
+    <string name="delete">Удалить</string>
+    <string name="to_spam">В спам</string>
+    <string name="not_spam">Не спам</string>
+    <string name="to_inbox">Переместить во входящие</string>
+    <string name="move">Переместить в …</string>
+    <string name="move_to">Переместить в</string>
+    <string name="mark_read">Отметить как прочитанное</string>
+    <string name="undo_failed">Это действие не удалось отменить.</string>
+    <plurals name="archived">
+        <item quantity="one">%d письмо в архиве</item>
+        <item quantity="few">%d письма в архиве</item>
+        <item quantity="many">%d писем в архиве</item>
+        <item quantity="other">%d письма в архиве</item>
+    </plurals>
+    <plurals name="moved_to_trash">
+        <item quantity="one">%d письмо перемещено в корзину</item>
+        <item quantity="few">%d письма перемещены в корзину</item>
+        <item quantity="many">%d писем перемещено в корзину</item>
+        <item quantity="other">%d письма перемещено в корзину</item>
+    </plurals>
+    <plurals name="moved_to_spam">
+        <item quantity="one">%d письмо перемещено в спам</item>
+        <item quantity="few">%d письма перемещены в спам</item>
+        <item quantity="many">%d писем перемещено в спам</item>
+        <item quantity="other">%d письма перемещено в спам</item>
+    </plurals>
+    <plurals name="moved_to_inbox">
+        <item quantity="one">%d письмо перемещено во входящие</item>
+        <item quantity="few">%d письма перемещены во входящие</item>
+        <item quantity="many">%d писем перемещено во входящие</item>
+        <item quantity="other">%d письма перемещено во входящие</item>
+    </plurals>
+    <plurals name="moved_to_folder">
+        <item quantity="one">%1$d письмо перемещено в папку «%2$s»</item>
+        <item quantity="few">%1$d письма перемещены в папку «%2$s»</item>
+        <item quantity="many">%1$d писем перемещено в папку «%2$s»</item>
+        <item quantity="other">%1$d письма перемещено в папку «%2$s»</item>
+    </plurals>
+    <plurals name="moves_returned">
+        <item quantity="one">Сервер не переместил %d письмо. Оно снова на месте.</item>
+        <item quantity="few">Сервер не переместил %d письма. Они снова на месте.</item>
+        <item quantity="many">Сервер не переместил %d писем. Они снова на месте.</item>
+        <item quantity="other">Сервер не переместил %d письма. Они снова на месте.</item>
+    </plurals>
+    <plurals name="delete_forever_question">
+        <item quantity="one">Удалить %d письмо навсегда? Отменить это будет нельзя.</item>
+        <item quantity="few">Удалить %d письма навсегда? Отменить это будет нельзя.</item>
+        <item quantity="many">Удалить %d писем навсегда? Отменить это будет нельзя.</item>
+        <item quantity="other">Удалить %d письма навсегда? Отменить это будет нельзя.</item>
+    </plurals>
+
+    <string name="select">Выбрать</string>
+    <string name="select_all">Выбрать все</string>
+    <string name="end_selection">Завершить выбор</string>
+    <plurals name="selected">
+        <item quantity="one">Выбрано: %d</item>
+        <item quantity="few">Выбрано: %d</item>
+        <item quantity="many">Выбрано: %d</item>
+        <item quantity="other">Выбрано: %d</item>
+    </plurals>
+    <plurals name="no_suitable_folder">
+        <item quantity="one">Для %d письма нет подходящей папки.</item>
+        <item quantity="few">Для %d писем нет подходящей папки.</item>
+        <item quantity="many">Для %d писем нет подходящей папки.</item>
+        <item quantity="other">Для %d письма нет подходящей папки.</item>
+    </plurals>
+
+    <!-- Searching -->
+    <string name="search">Поиск</string>
+    <string name="search_all">Поиск по всем аккаунтам</string>
+    <string name="clear_search">Очистить поиск</string>
+    <string name="nothing_found">Писем не найдено.</string>
+
+    <string name="search_server">Искать на сервере</string>
+    <string name="searching_server">Идёт поиск на сервере…</string>
+    <string name="more_on_server">На сервере есть ещё результаты. Уточните запрос.</string>
+    <string name="searched_offline">Нет сети. Поиск выполнен только на телефоне.</string>
+
+    <!-- Reading a message -->
+    <string name="star">Пометить</string>
+    <string name="unstar">Снять пометку</string>
+    <string name="mark_unread">Отметить как непрочитанное</string>
+    <string name="forward_attached">Переслать как вложение</string>
+    <string name="edit_as_new">Изменить как новое письмо</string>
+    <string name="show_headers">Показать заголовки</string>
+    <string name="headers">Заголовки</string>
+    <string name="print">Печать</string>
+    <string name="show_plain">Показать без форматирования</string>
+    <string name="show_formatted">Показать с форматированием</string>
+    <string name="close">Закрыть</string>
+    <string name="print_failed">Печать на этом телефоне невозможна.</string>
+    <string name="delete_this">Удалить это письмо</string>
+    <string name="me">Я</string>
+    <plurals name="more_messages">
+        <item quantity="one">Ещё %d письмо</item>
+        <item quantity="few">Ещё %d письма</item>
+        <item quantity="many">Ещё %d писем</item>
+        <item quantity="other">Ещё %d письма</item>
+    </plurals>
+    <string name="show_original">Показать исходные цвета</string>
+    <string name="show_original_message">Показать оригинал</string>
+    <string name="show_dark">Показать в тёмных цветах</string>
+    <string name="to">Кому: %1$s</string>
+    <string name="cc">Копия: %1$s</string>
+    <string name="unsubscribe">Отписаться от рассылки</string>
+    <string name="unsubscribed">Подписка отменена</string>
+    <string name="unsubscribing">Отписываемся…</string>
+    <string name="unsubscribe_direct">Отписаться на %1$s? Отправитель узнает, что вы открыли это письмо.</string>
+    <string name="unsubscribe_by_mail">Написать письмо на %1$s, чтобы отписаться? Вы отправите его сами.</string>
+    <string name="unsubscribe_on_page">Открыть в браузере страницу отписки %1$s?</string>
+    <string name="unsubscribe_now">Отписаться</string>
+    <string name="unsubscribe_open_mail">Открыть письмо</string>
+    <string name="unsubscribe_open_page">Открыть страницу</string>
+    <string name="not_unsubscribed">Сервер не подтвердил отмену подписки.</string>
+    <string name="show_recipients">Показать всех получателей</string>
+    <string name="hide_recipients">Показать меньше получателей</string>
+    <string name="images_hidden">Изображения из интернета скрыты. Иначе отправитель увидит, что вы открыли письмо.</string>
+    <string name="load_images">Загрузить изображения</string>
+    <string name="load_images_always">Всегда для этого отправителя</string>
+    <string name="not_on_phone">Этого письма ещё нет на телефоне.</string>
+    <string name="no_text">В этом письме нет текста.</string>
+    <string name="only_as_text">Это письмо можно показать только как текст.</string>
+    <string name="message_cut">Это письмо очень большое, поэтому показано не полностью.</string>
+    <string name="loading_message">Письмо загружается…</string>
+    <string name="open">Открыть</string>
+    <string name="copy">Копировать</string>
+    <string name="save">Сохранить</string>
+    <string name="share">Поделиться</string>
+    <string name="saved">Сохранено</string>
+    <string name="save_failed">Не удалось сохранить файл.</string>
+    <string name="attachment_options">Действия с файлом %1$s</string>
+    <string name="loading_attachment">Загружается %1$s</string>
+    <string name="no_app_for_file">Нет приложения, которое может открыть этот файл.</string>
+    <string name="no_app_for_link">Нет приложения, которое может открыть эту ссылку.</string>
+    <string name="warning_other_host">В тексте указан не тот адрес, на который ведёт ссылка.</string>
+    <string name="warning_lookalike">В адресе есть необычные символы, которые можно принять за другие.</string>
+    <string name="warning_hidden">Адрес скрывает, куда ведёт на самом деле.</string>
+    <string name="warning_not_encrypted">Соединение не зашифровано.</string>
+    <plurals name="tracking_removed">
+        <item quantity="one">Удалена %d метка отслеживания</item>
+        <item quantity="few">Удалены %d метки отслеживания</item>
+        <item quantity="many">Удалено %d меток отслеживания</item>
+        <item quantity="other">Удалено %d метки отслеживания</item>
+    </plurals>
+
+    <!-- Writing -->
+    <string name="write">Написать</string>
+    <string name="write_message">Написать письмо</string>
+    <string name="new_message">Новое письмо</string>
+    <string name="reply">Ответить</string>
+    <string name="reply_all">Ответить всем</string>
+    <string name="forward">Переслать</string>
+    <string name="from_label">От кого</string>
+    <string name="to_label">Кому</string>
+    <string name="cc_label">Копия</string>
+    <string name="bcc_label">Скрытая копия</string>
+    <string name="subject_label">Тема</string>
+    <string name="text_label">Текст</string>
+    <string name="write_text">Напишите письмо</string>
+    <string name="show_cc">Показать копию и скрытую копию</string>
+    <string name="show_address">Показать адрес</string>
+    <string name="remove_item">Удалить %1$s</string>
+    <string name="change_sender">Изменить отправителя</string>
+    <string name="suggest_contacts">Подсказывать и контакты с телефона</string>
+    <string name="attach_file">Прикрепить файл</string>
+    <string name="file_not_attached">Не удалось прикрепить один из файлов.</string>
+    <string name="attachments_large">Многие почтовые сервисы не принимают такие большие письма.</string>
+    <string name="attachment_failed">Вложения нет на телефоне.</string>
+    <string name="attachment_loading">Вложение ещё загружается.</string>
+    <string name="attachment_missing">Не хватает вложения. Повторите попытку или удалите его.</string>
+    <string name="send">Отправить</string>
+    <string name="no_recipient">Укажите получателя.</string>
+    <string name="send_without_subject">Отправить без темы?</string>
+    <string name="attachment_forgotten">Забыли вложение?</string>
+    <string name="send_anyway">Всё равно отправить</string>
+    <string name="discard_draft">Удалить черновик</string>
+    <string name="discard_question">Удалить этот черновик? Он будет удалён и на сервере.</string>
+    <string name="discard">Удалить</string>
+    <string name="draft_saved">Черновик сохранён</string>
+    <string name="suggest_reply">Предложить ответ</string>
+    <string name="suggest_text">Предложить текст</string>
+    <string name="notes">Тезисы</string>
+    <string name="notes_optional">Тезисы (необязательно)</string>
+    <string name="suggestion_goes_reply">%1$s получит ваши тезисы, ваше имя и это письмо: тему, имя отправителя и текст.</string>
+    <string name="suggestion_goes_text">%1$s получит ваши тезисы и ваше имя.</string>
+    <string name="get_suggestion">Получить вариант</string>
+    <string name="agree_and_get">Согласиться и получить вариант</string>
+    <string name="suggesting">Готовим вариант текста…</string>
+    <string name="suggestion_inserted">Вариант вставлен. Проверьте его.</string>
+    <string name="revise_text">Доработать текст</string>
+    <string name="revision_goes_marked">%1$s получит выделенный текст.</string>
+    <string name="revision_goes_own">%1$s получит ваш текст без подписи и цитаты.</string>
+    <string name="revise_shorter">Короче</string>
+    <string name="revise_formal">Официальнее</string>
+    <string name="revise_friendly">Дружелюбнее</string>
+    <string name="translate_to">Язык: %1$s</string>
+    <string name="revising">Текст дорабатывается…</string>
+    <string name="text_revised">Текст доработан. Проверьте его.</string>
+    <string name="summarize">Кратко пересказать</string>
+    <string name="reading_goes">%1$s получит это письмо: тему, имя отправителя и текст.</string>
+    <string name="get_summary">Получить пересказ</string>
+    <string name="get_translation">Получить перевод</string>
+    <string name="reading_message">Письмо читается…</string>
+    <string name="from_the_ai">Текст создан ИИ и может содержать ошибки.</string>
+    <string name="only_the_beginning">Только начало письма.</string>
+    <string name="suggestion_cut">Текст неполный.</string>
+    <string name="account_first">Сначала настройте аккаунт, а потом поделитесь ещё раз.</string>
+
+    <!-- Outbox -->
+    <string name="sending_message">Письмо отправляется</string>
+    <string name="undo">Отменить</string>
+    <string name="undo_too_late">Слишком поздно, письмо уже в пути.</string>
+    <string name="outbox">Исходящие</string>
+    <string name="outbox_empty">Нет писем, ожидающих отправки.</string>
+    <string name="view">Посмотреть</string>
+    <string name="nobody_yet">(Нет получателя)</string>
+    <string name="edit">Изменить</string>
+    <string name="send_now">Отправить сейчас</string>
+    <string name="send_again">Отправить ещё раз</string>
+    <string name="file_as_sent">Сохранить в отправленных</string>
+    <string name="remove_without_copy">Удалить без копии</string>
+    <string name="send_waiting">Будет отправлено, как только появится связь.</string>
+    <string name="send_unclear">Связь прервалась во время отправки. Возможно, письмо уже дошло.</string>
+    <string name="send_filing">Отправлено. В папке «Отправленные» пока нет копии.</string>
+    <string name="send_refused">Ваш почтовый сервис отклонил письмо.</string>
+    <string name="send_too_large">Письмо слишком большое для вашего почтового сервиса.</string>
+    <string name="send_file_missing">На телефоне не хватает вложения.</string>
+    <plurals name="waiting_count">
+        <item quantity="one">%d в очереди</item>
+        <item quantity="few">%d в очереди</item>
+        <item quantity="many">%d в очереди</item>
+        <item quantity="other">%d в очереди</item>
+    </plurals>
+    <plurals name="not_sent">
+        <item quantity="one">%d письмо не отправлено</item>
+        <item quantity="few">%d письма не отправлены</item>
+        <item quantity="many">%d писем не отправлено</item>
+        <item quantity="other">%d письма не отправлено</item>
+    </plurals>
+
+    <!-- Text in replies and forwarded messages -->
+    <string name="quote_intro">%1$s в %2$s, %3$s пишет:</string>
+    <string name="forward_title">Пересылаемое письмо</string>
+    <string name="forward_from">От: %1$s</string>
+    <string name="forward_date">Дата: %1$s, %2$s</string>
+    <string name="forward_subject">Тема: %1$s</string>
+    <string name="forward_to">Кому: %1$s</string>
+
+    <!-- Settings -->
+    <string name="accounts">Аккаунты</string>
+    <string name="separate_inboxes">Показывать входящие отдельно</string>
+    <string name="separate_inboxes_detail">У каждого аккаунта своя папка входящих вместо общей.</string>
+    <string name="change_servers">Изменить серверы</string>
+    <string name="new_password">Новый пароль</string>
+    <string name="new_password_if">Новый пароль, если он изменился</string>
+    <string name="password_missing">Сначала введите пароль в разделе «Изменить пароль».</string>
+    <string name="remove_account">Удалить аккаунт</string>
+    <string name="remove_account_question">Удалить %1$s с этого телефона? Письма на сервере останутся.</string>
+    <string name="remove">Удалить</string>
+    <string name="ai_data_text">Когда вы пользуетесь помощью ИИ, нужный для этого текст отправляется напрямую сервису, который вы настроили: ваши тезисы и имя, ваш собственный текст или письмо с темой, именем отправителя и текстом. Там действуют правила этого сервиса, в том числе о сроке хранения.</string>
+    <string name="your_data">Ваши данные</string>
+    <string name="your_data_text">clearmail подключается только к почтовым серверам, которые вы указали, к вашему домену при настройке аккаунта (приложение может также искать его почтовые серверы в DNS), к адресам изображений, когда вы их загружаете или разрешаете всегда показывать для отправителя, к серверу отправителя, когда вы отписываетесь от его рассылки, и к вашему ИИ-сервису, если вы пользуетесь ИИ. Когда приложение закрыто, оно только проверяет ваши почтовые серверы, без службы push-уведомлений Google. Отправляется только то, что вы отправляете кнопкой «Отправить», и никогда не отправляются уведомления о прочтении. Когда вы делитесь письмом или печатаете его, Android передаёт его выбранному вами приложению или принтеру. Поисковый запрос попадает на ваши почтовые серверы, только если вы нажмёте «Искать на сервере», и не сохраняется. Поиск по контактам выполняется только с вашего разрешения, сами контакты не сохраняются. Письма хранятся на телефоне и не попадают в резервную копию Google. На новом телефоне аккаунты нужно настроить заново.</string>
+    <string name="swipe">Смахивание</string>
+    <string name="swipe_right">Смахнуть вправо</string>
+    <string name="swipe_left">Смахнуть влево</string>
+    <string name="reading">Чтение</string>
+    <string name="images_always">Всегда показывать изображения</string>
+    <plurals name="senders_count">
+        <item quantity="one">%d отправитель</item>
+        <item quantity="few">%d отправителя</item>
+        <item quantity="many">%d отправителей</item>
+        <item quantity="other">%d отправителя</item>
+    </plurals>
+    <string name="no_image_senders">Отправителей пока нет. Добавить их можно в открытом письме.</string>
+    <string name="image_senders_hint">Адрес отправителя могут подделать посторонние. Тогда по загрузке изображений они узнают, что вы открыли письмо.</string>
+    <string name="read_or_unread">Прочитанное или непрочитанное</string>
+    <string name="nothing">Ничего</string>
+    <string name="undo_sending">Отмена отправки</string>
+    <string name="ai_writing">Помощь ИИ</string>
+    <string name="ai_intro">ИИ предлагает тексты, дорабатывает ваши и помогает читать. Вам нужен собственный ключ (API-ключ) от ИИ-сервиса, каждый запрос оплачивается там.</string>
+    <string name="ai_provider">Сервис</string>
+    <string name="ai_own_server">Свой сервер</string>
+    <string name="ai_key">API-ключ</string>
+    <string name="ai_key_optional">API-ключ (необязательно)</string>
+    <string name="ai_key_saved">Ключ сохранён. Вводите новый, только если хотите его заменить.</string>
+    <string name="ai_address">Адрес (https)</string>
+    <string name="ai_address_wrong">Введите адрес с https, например https://ai.example.org/v1.</string>
+    <string name="ai_model">Модель</string>
+    <string name="ai_model_missing">Укажите модель.</string>
+    <string name="ai_check">Проверить и сохранить</string>
+    <string name="ai_checking">Проверяем…</string>
+    <string name="ai_draft">Текст по тезисам</string>
+    <string name="ai_reply">Предлагать ответы</string>
+    <string name="ai_correct">Исправить ошибки</string>
+    <string name="ai_rephrase">Перефразировать</string>
+    <string name="ai_translate">Перевести</string>
+    <string name="ai_summarize">Кратко пересказывать письма</string>
+    <string name="ai_remove">Удалить ИИ</string>
+    <string name="ai_problem_no_connection">Нет связи с сервисом. Проверьте подключение к интернету.</string>
+    <string name="ai_problem_timeout">Сервис не ответил вовремя. Повторите попытку.</string>
+    <string name="ai_problem_key">Сервис не принимает ключ. Проверьте его в настройках.</string>
+    <string name="ai_problem_credit">Средства на вашем счёте в сервисе закончились. Пополните счёт там.</string>
+    <string name="ai_problem_limit">Сейчас слишком много запросов. Повторите попытку через минуту.</string>
+    <string name="ai_problem_model">Этой модели в сервисе больше нет. Выберите другую.</string>
+    <string name="ai_problem_too_large">Текст слишком длинный. Сократите его или выберите другую модель.</string>
+    <string name="ai_problem_refused">Сервис отклонил этот запрос. Попробуйте другой текст или другую модель.</string>
+    <string name="ai_problem_provider">Сервис ответил ошибкой. Повторите попытку позже.</string>
+    <string name="ai_problem_incomplete">Ответ пришёл не полностью. Ваш текст не изменён.</string>
+    <string name="ai_problem_text_changed">За это время текст изменился. Повторите попытку.</string>
+    <string name="off">Выключено</string>
+    <string name="senders">Отправители</string>
+    <string name="senders_detail">Имена и адреса, от которых вы пишете</string>
+    <string name="default_sender">По умолчанию</string>
+    <string name="use_as_default">Использовать по умолчанию</string>
+    <string name="add_sender">Добавить отправителя</string>
+    <string name="sender_exists">Этот отправитель уже есть.</string>
+    <string name="sender_must_be_allowed">Ваш почтовый сервис должен разрешать отправку с этого адреса.</string>
+    <string name="signature">Подпись</string>
+    <plurals name="seconds">
+        <item quantity="one">%d секунда</item>
+        <item quantity="few">%d секунды</item>
+        <item quantity="many">%d секунд</item>
+        <item quantity="other">%d секунды</item>
+    </plurals>
+
+    <!-- Notifications -->
+    <string name="new_mail">Новые письма</string>
+    <plurals name="new_mails">
+        <item quantity="one">%d новое письмо</item>
+        <item quantity="few">%d новых письма</item>
+        <item quantity="many">%d новых писем</item>
+        <item quantity="other">%d нового письма</item>
+    </plurals>
+    <string name="channel_problems">Проблемы с получением почты</string>
+    <string name="problem_notice">%1$s: новые письма не приходят</string>
+    <string name="mark_read_short">Прочитано</string>
+    <string name="test_notice">Тестовое уведомление</string>
+    <string name="test_notice_text">Так clearmail сообщает о новых письмах.</string>
+    <string name="push">Сообщать сразу</string>
+    <string name="push_waiting">clearmail ждёт новых писем</string>
+    <string name="message_not_there">Этого письма больше нет.</string>
+    <string name="delivery_question">Когда сообщать о новых письмах?</string>
+    <string name="every_15_minutes">Примерно каждые 15 минут</string>
+    <string name="every_15_minutes_detail">Экономит заряд батареи. Если телефон долго лежит без движения, может пройти больше времени.</string>
+    <string name="push_detail">Расходует больше заряда. Android постоянно показывает для этого беззвучное уведомление.</string>
+    <string name="done">Готово</string>
+    <string name="battery_question">Чтобы Android не отключал clearmail, пока телефон в режиме сна, разрешите приложению использовать батарею без ограничений.</string>
+    <string name="open_setting">Открыть настройку</string>
+    <string name="later">Позже</string>
+    <string name="fetched_at">Последняя проверка почты: %1$s</string>
+    <string name="never_fetched">Почта ещё не проверялась</string>
+    <string name="sound_and_display">Звук и отображение</string>
+    <string name="push_refused">%1$s: сервер не может сразу сообщать о новых письмах. clearmail проверяет почту примерно каждые 15 минут.</string>
+    <string name="understood">Понятно</string>
+    <string name="notifications">Уведомления</string>
+    <string name="please_check">Требует внимания</string>
+    <string name="all_is_well">Всё в порядке.</string>
+    <string name="check_not_allowed">Android не показывает уведомления clearmail.</string>
+    <string name="check_account_blocked">В Android выключены уведомления для: %1$s</string>
+    <string name="check_background">Android не даёт clearmail работать в фоновом режиме. Новые письма приходят, только когда вы открываете приложение.</string>
+    <string name="check_push">Функция «Сообщать сразу» сейчас не работает. Пока clearmail проверяет почту примерно каждые 15 минут.</string>
+    <string name="allow">Разрешить</string>
+    <string name="connect_again">Подключить снова</string>
+    <string name="push_connected">Сообщать сразу: подключено</string>
+    <string name="push_connecting">Сообщать сразу: подключение…</string>
+    <string name="push_not_connected">Сообщать сразу: не подключено</string>
+    <string name="push_not_running">Сообщать сразу: не работает</string>
+    <string name="background_at">Последняя проверка в фоне: %1$s</string>
+    <string name="background_never">В фоне почта ещё не проверялась</string>
+    <string name="send_test_notice">Отправить тестовое уведомление</string>
+    <string name="interval_explained">Чаще чем примерно раз в 15 минут Android проверять не разрешает. Если телефон лежит без движения, проходит больше времени.</string>
+</resources>

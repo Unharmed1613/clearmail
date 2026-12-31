@@ -1,0 +1,404 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back">Kembali</string>
+    <string name="next">Berikutnya</string>
+    <string name="cancel">Batal</string>
+
+    <!-- Setting up an account -->
+    <string name="add_account">Tambahkan akun</string>
+    <string name="setup_intro">Masukkan alamat email yang ingin Anda baca di clearmail.</string>
+    <string name="address">Alamat email</string>
+    <string name="address_invalid">Ini bukan alamat email.</string>
+    <string name="account_exists">Akun ini sudah ada.</string>
+    <string name="searching">Mencari server…</string>
+    <string name="needs_oauth">Outlook.com, Hotmail, dan Live belum bisa dipakai di clearmail. Microsoft hanya mengizinkan login dengan caranya sendiri, yang akan menyusul nanti.</string>
+    <string name="password">Sandi</string>
+    <string name="show">Tampilkan</string>
+    <string name="hide">Sembunyikan</string>
+    <string name="sign_in">Login</string>
+    <string name="checking">Sedang login…</string>
+    <string name="servers_found">Masuk: %1$s\nKeluar: %2$s</string>
+    <string name="app_password">Penyedia ini mewajibkan sandi aplikasi. Buat sandi itu di setelan keamanan akun Anda. Sandi biasa Anda tidak berfungsi di sini.</string>
+    <string name="enable_imap">Jika login gagal: izinkan dulu akses melalui IMAP di situs penyedia Anda.</string>
+    <string name="enter_servers">Isi server sendiri</string>
+    <string name="servers_intro">Informasi ini ada di halaman bantuan penyedia Anda.</string>
+    <string name="incoming_server">Email masuk (IMAP)</string>
+    <string name="outgoing_server">Email keluar (SMTP)</string>
+    <string name="host">Server</string>
+    <string name="check_entry">Periksa isian ini.</string>
+    <string name="port">Port</string>
+    <string name="security">Enkripsi</string>
+    <string name="user_name">Nama pengguna</string>
+    <string name="outgoing_failed">Menerima email berhasil, mengirim tidak. Periksa server email keluar.</string>
+
+    <string name="your_name">Nama Anda (opsional)</string>
+    <string name="your_name_detail">Penerima melihatnya di samping alamat Anda.</string>
+
+    <!-- Problems -->
+    <string name="problem_sign_in">Server menolak alamat atau sandi.</string>
+    <string name="problem_sign_in_short">Login gagal</string>
+    <string name="problem_no_connection">Tidak ada koneksi ke server.</string>
+    <string name="problem_certificate">Koneksi tidak aman: sertifikat server tidak valid. Jika Wi-Fi Anda memakai halaman login, login dulu di sana.</string>
+    <string name="problem_server">Server membalas dengan error.</string>
+    <string name="problem_message_gone">Email ini sudah tidak ada di server.</string>
+    <string name="problem_no_space">Ruang penyimpanan di ponsel tidak cukup.</string>
+    <string name="problem_of_account">%1$s: %2$s</string>
+
+    <!-- Lists -->
+    <string name="inbox">Kotak Masuk</string>
+    <string name="shared_inbox">Semua kotak masuk</string>
+    <string name="folder_drafts">Draf</string>
+    <string name="folder_sent">Terkirim</string>
+    <string name="folder_archive">Arsip</string>
+    <string name="folder_spam">Spam</string>
+    <string name="folder_trash">Sampah</string>
+    <string name="menu">Folder dan akun</string>
+    <string name="more">Opsi lainnya</string>
+    <string name="settings">Setelan</string>
+    <string name="fetch">Ambil email</string>
+    <string name="yesterday">Kemarin</string>
+    <string name="unread">Belum dibaca</string>
+    <string name="starred">Berbintang</string>
+    <string name="has_attachments">Dengan lampiran</string>
+    <string name="no_subject">(Tanpa subjek)</string>
+    <string name="unknown_sender">(Pengirim tidak dikenal)</string>
+    <string name="offline">Offline</string>
+    <string name="change_password">Ubah sandi</string>
+    <string name="try_again">Coba lagi</string>
+    <string name="no_messages">Tidak ada email.</string>
+    <string name="loading_messages">Memuat email…</string>
+    <string name="load_older">Muat yang lebih lama</string>
+    <plurals name="unread_count">
+        <item quantity="other">%d belum dibaca</item>
+    </plurals>
+
+    <plurals name="messages">
+        <item quantity="other">%d email</item>
+    </plurals>
+
+    <!-- Archiving and deleting -->
+    <string name="archive">Arsipkan</string>
+    <string name="delete">Hapus</string>
+    <string name="to_spam">Tandai sebagai spam</string>
+    <string name="not_spam">Bukan spam</string>
+    <string name="to_inbox">Pindahkan ke kotak masuk</string>
+    <string name="move">Pindahkan ke…</string>
+    <string name="move_to">Pindahkan ke</string>
+    <string name="mark_read">Tandai sudah dibaca</string>
+    <string name="undo_failed">Tindakan ini tidak bisa diurungkan.</string>
+    <plurals name="archived">
+        <item quantity="other">%d email diarsipkan</item>
+    </plurals>
+    <plurals name="moved_to_trash">
+        <item quantity="other">%d email dipindahkan ke sampah</item>
+    </plurals>
+    <plurals name="moved_to_spam">
+        <item quantity="other">%d email dipindahkan ke spam</item>
+    </plurals>
+    <plurals name="moved_to_inbox">
+        <item quantity="other">%d email dipindahkan ke kotak masuk</item>
+    </plurals>
+    <plurals name="moved_to_folder">
+        <item quantity="other">%1$d email dipindahkan ke “%2$s”</item>
+    </plurals>
+    <plurals name="moves_returned">
+        <item quantity="other">Server tidak memindahkan %d email. Email itu kembali ke tempat semula.</item>
+    </plurals>
+    <plurals name="delete_forever_question">
+        <item quantity="other">Hapus %d email secara permanen? Tindakan ini tidak bisa diurungkan.</item>
+    </plurals>
+
+    <string name="select">Pilih</string>
+    <string name="select_all">Pilih semua</string>
+    <string name="end_selection">Akhiri pemilihan</string>
+    <plurals name="selected">
+        <item quantity="other">%d dipilih</item>
+    </plurals>
+    <plurals name="no_suitable_folder">
+        <item quantity="other">Tidak ada folder yang cocok untuk %d email.</item>
+    </plurals>
+
+    <!-- Searching -->
+    <string name="search">Telusuri</string>
+    <string name="search_all">Telusuri semua akun</string>
+    <string name="clear_search">Hapus penelusuran</string>
+    <string name="nothing_found">Email tidak ditemukan.</string>
+
+    <string name="search_server">Telusuri di server</string>
+    <string name="searching_server">Menelusuri di server…</string>
+    <string name="more_on_server">Masih ada hasil lain di server. Gunakan kata yang lebih spesifik.</string>
+    <string name="searched_offline">Offline. Penelusuran hanya dilakukan di ponsel.</string>
+
+    <!-- Reading a message -->
+    <string name="star">Beri bintang</string>
+    <string name="unstar">Hapus bintang</string>
+    <string name="mark_unread">Tandai belum dibaca</string>
+    <string name="forward_attached">Teruskan sebagai lampiran</string>
+    <string name="edit_as_new">Edit sebagai email baru</string>
+    <string name="show_headers">Tampilkan header</string>
+    <string name="headers">Header</string>
+    <string name="print">Cetak</string>
+    <string name="show_plain">Tampilkan tanpa format</string>
+    <string name="show_formatted">Tampilkan dengan format</string>
+    <string name="close">Tutup</string>
+    <string name="print_failed">Ponsel ini tidak bisa mencetak.</string>
+    <string name="delete_this">Hapus email ini</string>
+    <string name="me">Saya</string>
+    <plurals name="more_messages">
+        <item quantity="other">%d email lagi</item>
+    </plurals>
+    <string name="show_original">Tampilkan warna asli</string>
+    <string name="show_original_message">Tampilkan versi asli</string>
+    <string name="show_dark">Tampilkan dengan warna gelap</string>
+    <string name="to">Kepada: %1$s</string>
+    <string name="cc">Cc: %1$s</string>
+    <string name="unsubscribe">Berhenti berlangganan newsletter</string>
+    <string name="unsubscribed">Langganan dihentikan</string>
+    <string name="unsubscribing">Menghentikan langganan…</string>
+    <string name="unsubscribe_direct">Berhenti berlangganan di %1$s? Pengirim akan tahu bahwa Anda membuka email ini.</string>
+    <string name="unsubscribe_by_mail">Tulis email ke %1$s untuk berhenti berlangganan? Anda sendiri yang mengirimnya.</string>
+    <string name="unsubscribe_on_page">Buka halaman berhenti berlangganan dari %1$s di browser?</string>
+    <string name="unsubscribe_now">Berhenti berlangganan</string>
+    <string name="unsubscribe_open_mail">Buka email</string>
+    <string name="unsubscribe_open_page">Buka halaman</string>
+    <string name="not_unsubscribed">Server tidak mengonfirmasi bahwa langganan Anda sudah berhenti.</string>
+    <string name="show_recipients">Tampilkan semua penerima</string>
+    <string name="hide_recipients">Tampilkan lebih sedikit penerima</string>
+    <string name="images_hidden">Gambar dari internet disembunyikan. Jika tidak, pengirim bisa melihat bahwa Anda sudah membuka email ini.</string>
+    <string name="load_images">Muat gambar</string>
+    <string name="load_images_always">Selalu dari pengirim ini</string>
+    <string name="not_on_phone">Email ini belum ada di ponsel.</string>
+    <string name="no_text">Email ini tidak berisi teks.</string>
+    <string name="only_as_text">Email ini hanya bisa ditampilkan sebagai teks.</string>
+    <string name="message_cut">Email ini sangat besar, jadi hanya sebagian yang ditampilkan.</string>
+    <string name="loading_message">Memuat email…</string>
+    <string name="open">Buka</string>
+    <string name="copy">Salin</string>
+    <string name="save">Simpan</string>
+    <string name="share">Bagikan</string>
+    <string name="saved">Disimpan</string>
+    <string name="save_failed">File tidak bisa disimpan.</string>
+    <string name="attachment_options">Opsi untuk %1$s</string>
+    <string name="loading_attachment">Memuat %1$s</string>
+    <string name="no_app_for_file">Tidak ada aplikasi yang bisa membuka file ini.</string>
+    <string name="no_app_for_link">Tidak ada aplikasi yang bisa membuka link ini.</string>
+    <string name="warning_other_host">Alamat yang tertulis di teks berbeda dengan tujuan link.</string>
+    <string name="warning_lookalike">Alamat ini berisi karakter tidak biasa yang bisa mirip dengan karakter lain.</string>
+    <string name="warning_hidden">Alamat ini menyamarkan tujuannya.</string>
+    <string name="warning_not_encrypted">Koneksi tidak dienkripsi.</string>
+    <plurals name="tracking_removed">
+        <item quantity="other">%d bagian pelacak dihapus</item>
+    </plurals>
+
+    <!-- Writing -->
+    <string name="write">Tulis</string>
+    <string name="write_message">Tulis email</string>
+    <string name="new_message">Email baru</string>
+    <string name="reply">Balas</string>
+    <string name="reply_all">Balas ke semua</string>
+    <string name="forward">Teruskan</string>
+    <string name="from_label">Dari</string>
+    <string name="to_label">Kepada</string>
+    <string name="cc_label">Cc</string>
+    <string name="bcc_label">Bcc</string>
+    <string name="subject_label">Subjek</string>
+    <string name="text_label">Teks</string>
+    <string name="write_text">Tulis email Anda</string>
+    <string name="show_cc">Tampilkan Cc dan Bcc</string>
+    <string name="show_address">Tampilkan alamat</string>
+    <string name="remove_item">Hapus %1$s</string>
+    <string name="change_sender">Ubah pengirim</string>
+    <string name="suggest_contacts">Sarankan juga kontak dari ponsel</string>
+    <string name="attach_file">Lampirkan file</string>
+    <string name="file_not_attached">Ada file yang tidak bisa dilampirkan.</string>
+    <string name="attachments_large">Banyak penyedia tidak menerima email sebesar ini.</string>
+    <string name="attachment_failed">Lampiran tidak ada di ponsel.</string>
+    <string name="attachment_loading">Lampiran masih dimuat.</string>
+    <string name="attachment_missing">Ada lampiran yang hilang. Coba lagi atau hapus lampiran itu.</string>
+    <string name="send">Kirim</string>
+    <string name="no_recipient">Masukkan penerima.</string>
+    <string name="send_without_subject">Kirim tanpa subjek?</string>
+    <string name="attachment_forgotten">Lupa lampirannya?</string>
+    <string name="send_anyway">Tetap kirim</string>
+    <string name="discard_draft">Buang draf</string>
+    <string name="discard_question">Buang draf ini? Draf juga akan dihapus di server.</string>
+    <string name="discard">Buang</string>
+    <string name="draft_saved">Draf disimpan</string>
+    <string name="suggest_reply">Sarankan balasan</string>
+    <string name="suggest_text">Sarankan teks</string>
+    <string name="notes">Catatan</string>
+    <string name="notes_optional">Catatan (opsional)</string>
+    <string name="suggestion_goes_reply">Dikirim ke %1$s: catatan Anda, nama Anda, dan email ini beserta subjek, nama pengirim, dan teksnya.</string>
+    <string name="suggestion_goes_text">Dikirim ke %1$s: catatan dan nama Anda.</string>
+    <string name="get_suggestion">Minta saran</string>
+    <string name="agree_and_get">Setuju dan minta saran</string>
+    <string name="suggesting">Menulis saran…</string>
+    <string name="suggestion_inserted">Saran dimasukkan. Harap periksa.</string>
+    <string name="revise_text">Perbaiki teks</string>
+    <string name="revision_goes_marked">Dikirim ke %1$s: teks yang dipilih.</string>
+    <string name="revision_goes_own">Dikirim ke %1$s: teks Anda tanpa tanda tangan dan kutipan.</string>
+    <string name="revise_shorter">Lebih singkat</string>
+    <string name="revise_formal">Lebih formal</string>
+    <string name="revise_friendly">Lebih ramah</string>
+    <string name="translate_to">Bahasa: %1$s</string>
+    <string name="revising">Memperbaiki teks…</string>
+    <string name="text_revised">Teks diperbaiki. Harap periksa.</string>
+    <string name="summarize">Ringkas</string>
+    <string name="reading_goes">Dikirim ke %1$s: email ini beserta subjek, nama pengirim, dan teksnya.</string>
+    <string name="get_summary">Minta ringkasan</string>
+    <string name="get_translation">Minta terjemahan</string>
+    <string name="reading_message">Membaca email…</string>
+    <string name="from_the_ai">Dari AI, mungkin salah.</string>
+    <string name="only_the_beginning">Hanya bagian awal email.</string>
+    <string name="suggestion_cut">Teks tidak lengkap.</string>
+    <string name="account_first">Siapkan akun dulu, lalu bagikan sekali lagi.</string>
+
+    <!-- Outbox -->
+    <string name="sending_message">Mengirim email</string>
+    <string name="undo">Urungkan</string>
+    <string name="undo_too_late">Terlambat, email sudah dalam perjalanan.</string>
+    <string name="outbox">Kotak Keluar</string>
+    <string name="outbox_empty">Tidak ada email yang menunggu dikirim.</string>
+    <string name="view">Lihat</string>
+    <string name="nobody_yet">(Tanpa penerima)</string>
+    <string name="edit">Edit</string>
+    <string name="send_now">Kirim sekarang</string>
+    <string name="send_again">Kirim lagi</string>
+    <string name="file_as_sent">Simpan sebagai terkirim</string>
+    <string name="remove_without_copy">Hapus tanpa salinan</string>
+    <string name="send_waiting">Akan dikirim begitu ada koneksi.</string>
+    <string name="send_unclear">Koneksi terputus saat mengirim. Email mungkin sudah sampai.</string>
+    <string name="send_filing">Terkirim. Salinannya belum ada di folder Terkirim.</string>
+    <string name="send_refused">Penyedia Anda menolak email ini.</string>
+    <string name="send_too_large">Email ini terlalu besar untuk penyedia Anda.</string>
+    <string name="send_file_missing">Ada lampiran yang tidak ditemukan di ponsel.</string>
+    <plurals name="waiting_count">
+        <item quantity="other">%d menunggu</item>
+    </plurals>
+    <plurals name="not_sent">
+        <item quantity="other">%d email tidak terkirim</item>
+    </plurals>
+
+    <!-- Text in replies and forwarded messages -->
+    <string name="quote_intro">Pada %1$s pukul %2$s, %3$s menulis:</string>
+    <string name="forward_title">Email yang diteruskan</string>
+    <string name="forward_from">Dari: %1$s</string>
+    <string name="forward_date">Tanggal: %1$s, %2$s</string>
+    <string name="forward_subject">Subjek: %1$s</string>
+    <string name="forward_to">Kepada: %1$s</string>
+
+    <!-- Settings -->
+    <string name="accounts">Akun</string>
+    <string name="separate_inboxes">Pisahkan kotak masuk</string>
+    <string name="separate_inboxes_detail">Setiap akun punya kotak masuk sendiri, bukan satu kotak masuk bersama.</string>
+    <string name="change_servers">Ubah server</string>
+    <string name="new_password">Sandi baru</string>
+    <string name="new_password_if">Sandi baru, jika sudah berubah</string>
+    <string name="password_missing">Masukkan dulu sandinya di “Ubah sandi”.</string>
+    <string name="remove_account">Hapus akun</string>
+    <string name="remove_account_question">Hapus %1$s dari ponsel ini? Email di server tetap ada.</string>
+    <string name="remove">Hapus</string>
+    <string name="ai_data_text">Jika Anda memakai bantuan AI, teks terkait langsung dikirim ke penyedia yang sudah Anda siapkan: catatan dan nama Anda, teks Anda sendiri, atau email beserta subjek, nama pengirim, dan teksnya. Di sana berlaku aturan penyedia tersebut, termasuk soal berapa lama teks itu disimpan.</string>
+    <string name="your_data">Data Anda</string>
+    <string name="your_data_text">clearmail hanya terhubung ke server email yang Anda masukkan, ke domain Anda saat menyiapkan akun (aplikasi juga bisa mencari server emailnya di DNS), ke alamat gambar saat Anda memuat gambar atau selalu mengizinkannya untuk seorang pengirim, ke server pengirim saat Anda berhenti berlangganan newsletternya, dan ke penyedia AI Anda jika Anda memakai AI. Saat ditutup, aplikasi hanya mengambil email dari server email Anda, tanpa layanan push Google. Yang dikirim hanyalah yang Anda kirim dengan “Kirim”, tidak pernah tanda sudah dibaca. Saat Anda membagikan atau mencetak email, Android meneruskannya ke aplikasi atau printer yang Anda pilih. Kata yang Anda cari hanya dikirim ke server email Anda jika Anda mengetuk “Telusuri di server”, dan tidak disimpan. Kontak Anda hanya ditelusuri jika Anda mengizinkannya dan tidak disimpan. Email disimpan di ponsel dan tidak dicadangkan ke Google. Di ponsel baru, Anda perlu menyiapkan akun lagi.</string>
+    <string name="swipe">Geser</string>
+    <string name="swipe_right">Geser ke kanan</string>
+    <string name="swipe_left">Geser ke kiri</string>
+    <string name="reading">Membaca</string>
+    <string name="images_always">Selalu tampilkan gambar</string>
+    <plurals name="senders_count">
+        <item quantity="other">%d pengirim</item>
+    </plurals>
+    <string name="no_image_senders">Belum ada pengirim. Tambahkan pengirim dari email yang sedang dibuka.</string>
+    <string name="image_senders_hint">Orang asing bisa memalsukan alamat pengirim. Jika gambarnya dimuat, mereka tahu bahwa Anda sudah membuka email itu.</string>
+    <string name="read_or_unread">Sudah atau belum dibaca</string>
+    <string name="nothing">Tidak ada</string>
+    <string name="undo_sending">Urungkan pengiriman</string>
+    <string name="ai_writing">Bantuan AI</string>
+    <string name="ai_intro">AI menyarankan teks, memperbaiki teks Anda, dan membantu Anda membaca. Anda memerlukan kunci sendiri (kunci API) dari penyedia dan membayar di sana untuk setiap permintaan.</string>
+    <string name="ai_provider">Penyedia</string>
+    <string name="ai_own_server">Server sendiri</string>
+    <string name="ai_key">Kunci API</string>
+    <string name="ai_key_optional">Kunci API (opsional)</string>
+    <string name="ai_key_saved">Kunci sudah tersimpan. Isi hanya jika ingin mengubahnya.</string>
+    <string name="ai_address">Alamat (https)</string>
+    <string name="ai_address_wrong">Masukkan alamat dengan https, misalnya https://ai.example.org/v1.</string>
+    <string name="ai_model">Model</string>
+    <string name="ai_model_missing">Masukkan modelnya.</string>
+    <string name="ai_check">Periksa dan simpan</string>
+    <string name="ai_checking">Memeriksa…</string>
+    <string name="ai_draft">Teks dari catatan</string>
+    <string name="ai_reply">Sarankan balasan</string>
+    <string name="ai_correct">Koreksi</string>
+    <string name="ai_rephrase">Ubah susunan kata</string>
+    <string name="ai_translate">Terjemahkan</string>
+    <string name="ai_summarize">Ringkas email</string>
+    <string name="ai_remove">Hapus AI</string>
+    <string name="ai_problem_no_connection">Tidak ada koneksi ke penyedia. Periksa koneksi internet Anda.</string>
+    <string name="ai_problem_timeout">Penyedia tidak menjawab tepat waktu. Coba lagi.</string>
+    <string name="ai_problem_key">Penyedia tidak menerima kunci ini. Periksa di setelan.</string>
+    <string name="ai_problem_credit">Saldo Anda di penyedia sudah habis. Isi ulang di sana.</string>
+    <string name="ai_problem_limit">Terlalu banyak permintaan saat ini. Coba lagi satu menit lagi.</string>
+    <string name="ai_problem_model">Penyedia tidak lagi memiliki model ini. Pilih model lain.</string>
+    <string name="ai_problem_too_large">Teks terlalu panjang. Persingkat atau pilih model lain.</string>
+    <string name="ai_problem_refused">Penyedia menolak permintaan ini. Coba dengan teks atau model lain.</string>
+    <string name="ai_problem_provider">Penyedia membalas dengan error. Coba lagi nanti.</string>
+    <string name="ai_problem_incomplete">Jawaban yang diterima tidak lengkap. Teks Anda tidak berubah.</string>
+    <string name="ai_problem_text_changed">Teks sudah berubah sementara itu. Coba lagi.</string>
+    <string name="off">Nonaktif</string>
+    <string name="senders">Pengirim</string>
+    <string name="senders_detail">Nama dan alamat yang Anda pakai untuk menulis</string>
+    <string name="default_sender">Default</string>
+    <string name="use_as_default">Jadikan default</string>
+    <string name="add_sender">Tambahkan pengirim</string>
+    <string name="sender_exists">Pengirim ini sudah ada.</string>
+    <string name="sender_must_be_allowed">Penyedia Anda harus mengizinkan pengiriman dengan alamat ini.</string>
+    <string name="signature">Tanda tangan</string>
+    <plurals name="seconds">
+        <item quantity="other">%d detik</item>
+    </plurals>
+
+    <!-- Notifications -->
+    <string name="new_mail">Email baru</string>
+    <plurals name="new_mails">
+        <item quantity="other">%d email baru</item>
+    </plurals>
+    <string name="channel_problems">Masalah saat mengambil email</string>
+    <string name="problem_notice">%1$s: email baru tidak masuk</string>
+    <string name="mark_read_short">Sudah dibaca</string>
+    <string name="test_notice">Notifikasi uji coba</string>
+    <string name="test_notice_text">Beginilah clearmail memberi tahu soal email baru.</string>
+    <string name="push">Langsung beri tahu</string>
+    <string name="push_waiting">clearmail menunggu email baru</string>
+    <string name="message_not_there">Email ini sudah tidak ada.</string>
+    <string name="delivery_question">Kapan Anda ingin tahu ada email baru?</string>
+    <string name="every_15_minutes">Sekitar setiap 15 menit</string>
+    <string name="every_15_minutes_detail">Menghemat baterai. Jika ponsel lama tidak digerakkan, bisa lebih lama.</string>
+    <string name="push_detail">Memakai lebih banyak baterai. Android terus menampilkan notifikasi senyap untuk ini.</string>
+    <string name="done">Selesai</string>
+    <string name="battery_question">Agar Android tidak memutus koneksi clearmail saat ponsel tidur, izinkan pemakaian baterai tanpa batasan.</string>
+    <string name="open_setting">Buka setelan</string>
+    <string name="later">Nanti</string>
+    <string name="fetched_at">Terakhir diambil: %1$s</string>
+    <string name="never_fetched">Belum pernah diambil</string>
+    <string name="sound_and_display">Suara dan tampilan</string>
+    <string name="push_refused">%1$s: Server tidak bisa langsung memberi tahu soal email baru. clearmail mengambil email sekitar setiap 15 menit.</string>
+    <string name="understood">Oke</string>
+    <string name="notifications">Notifikasi</string>
+    <string name="please_check">Harap periksa</string>
+    <string name="all_is_well">Semuanya baik-baik saja.</string>
+    <string name="check_not_allowed">Android tidak menampilkan notifikasi dari clearmail.</string>
+    <string name="check_account_blocked">Notifikasi dinonaktifkan di Android untuk: %1$s</string>
+    <string name="check_background">Android tidak mengizinkan clearmail bekerja di latar belakang. Email baru hanya masuk saat Anda membuka aplikasi.</string>
+    <string name="check_push">“Langsung beri tahu” sedang tidak berjalan. Untuk sementara, clearmail mengambil email sekitar setiap 15 menit.</string>
+    <string name="allow">Izinkan</string>
+    <string name="connect_again">Hubungkan lagi</string>
+    <string name="push_connected">Langsung beri tahu: terhubung</string>
+    <string name="push_connecting">Langsung beri tahu: menghubungkan…</string>
+    <string name="push_not_connected">Langsung beri tahu: tidak terhubung</string>
+    <string name="push_not_running">Langsung beri tahu: tidak berjalan</string>
+    <string name="background_at">Terakhir diambil di latar belakang: %1$s</string>
+    <string name="background_never">Belum pernah diambil di latar belakang</string>
+    <string name="send_test_notice">Kirim notifikasi uji coba</string>
+    <string name="interval_explained">Sekitar setiap 15 menit adalah jarak terpendek yang diizinkan Android. Jika ponsel tidak digerakkan, bisa lebih lama.</string>
+</resources>

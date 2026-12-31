@@ -24,7 +24,7 @@ A plain email client for Android with several accounts. It talks only to the ser
 - Take text and files that other apps share
 - New messages every 15 minutes or so, or at once over IMAP IDLE for the accounts you choose, without Google's push service
 - Notifications per account with buttons to archive, delete and mark as read, and a screen that says whether fetching works
-- English and German
+- 17 languages: Arabic, Chinese (simplified and traditional), Dutch, English, French, German, Hindi, Indonesian, Italian, Polish, Portuguese (Brazil), Russian, Slovenian, Spanish, Turkish and Ukrainian
 
 ## Building
 

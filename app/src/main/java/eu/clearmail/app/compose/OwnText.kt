@@ -17,7 +17,7 @@ fun ownText(text: String, signature: String, forwardTitle: String): IntRange? {
             break
         }
         before = at
-        heading = line.trimEnd().endsWith(':')
+        heading = line.trimEnd().lastOrNull().let { it == ':' || it == '：' } // Chinese has a colon of its own
         at += line.length + 1
     }
     val first = (0 until end).firstOrNull { !text[it].isWhitespace() } ?: return null

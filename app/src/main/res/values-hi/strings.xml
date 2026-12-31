@@ -1,0 +1,423 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="back">वापस जाएं</string>
+    <string name="next">आगे बढ़ें</string>
+    <string name="cancel">रद्द करें</string>
+
+    <!-- Setting up an account -->
+    <string name="add_account">खाता जोड़ें</string>
+    <string name="setup_intro">वह ईमेल पता डालें जिसके ईमेल आपको clearmail में पढ़ने हैं।</string>
+    <string name="address">ईमेल पता</string>
+    <string name="address_invalid">यह ईमेल पता नहीं है।</string>
+    <string name="account_exists">यह खाता पहले से मौजूद है।</string>
+    <string name="searching">सर्वर खोजे जा रहे हैं …</string>
+    <string name="needs_oauth">Outlook.com, Hotmail और Live अभी clearmail में काम नहीं करते। Microsoft सिर्फ़ अपने तरीके से साइन इन करने देता है। यह तरीका बाद में जोड़ा जाएगा।</string>
+    <string name="password">पासवर्ड</string>
+    <string name="show">दिखाएं</string>
+    <string name="hide">छिपाएं</string>
+    <string name="sign_in">साइन इन करें</string>
+    <string name="checking">साइन इन हो रहा है …</string>
+    <string name="servers_found">इनकमिंग: %1$s\nआउटगोइंग: %2$s</string>
+    <string name="app_password">इस प्रोवाइडर के लिए ऐप पासवर्ड ज़रूरी है। इसे अपने खाते की सुरक्षा सेटिंग में बनाएं। आपका सामान्य पासवर्ड यहां काम नहीं करता।</string>
+    <string name="enable_imap">अगर साइन इन न हो पाए: पहले अपने प्रोवाइडर की वेबसाइट पर IMAP से ऐक्सेस की अनुमति दें।</string>
+    <string name="enter_servers">सर्वर खुद डालें</string>
+    <string name="servers_intro">यह जानकारी आपके प्रोवाइडर के सहायता पेजों पर मिलेगी।</string>
+    <string name="incoming_server">इनकमिंग मेल (IMAP)</string>
+    <string name="outgoing_server">आउटगोइंग मेल (SMTP)</string>
+    <string name="host">सर्वर</string>
+    <string name="check_entry">यह जानकारी जांचें।</string>
+    <string name="port">पोर्ट</string>
+    <string name="security">एन्क्रिप्शन</string>
+    <string name="user_name">यूज़रनेम</string>
+    <string name="outgoing_failed">ईमेल आ रहे हैं, लेकिन भेजे नहीं जा रहे। आउटगोइंग सर्वर जांचें।</string>
+
+    <string name="your_name">आपका नाम (ज़रूरी नहीं)</string>
+    <string name="your_name_detail">ईमेल पाने वालों को यह आपके पते के साथ दिखता है।</string>
+
+    <!-- Problems -->
+    <string name="problem_sign_in">सर्वर ने पता या पासवर्ड स्वीकार नहीं किया।</string>
+    <string name="problem_sign_in_short">साइन इन नहीं हो सका</string>
+    <string name="problem_no_connection">सर्वर से कनेक्शन नहीं है।</string>
+    <string name="problem_certificate">कनेक्शन सुरक्षित नहीं है: सर्वर का सर्टिफ़िकेट मान्य नहीं है। अगर वाई-फ़ाई में साइन इन पेज है, तो पहले वहां साइन इन करें।</string>
+    <string name="problem_server">सर्वर से गड़बड़ी का जवाब मिला।</string>
+    <string name="problem_message_gone">यह ईमेल अब सर्वर पर नहीं है।</string>
+    <string name="problem_no_space">फ़ोन में काफ़ी जगह नहीं है।</string>
+    <string name="problem_of_account">%1$s: %2$s</string>
+
+    <!-- Lists -->
+    <string name="inbox">इनबॉक्स</string>
+    <string name="shared_inbox">सभी इनबॉक्स</string>
+    <string name="folder_drafts">ड्राफ़्ट</string>
+    <string name="folder_sent">भेजे गए</string>
+    <string name="folder_archive">संग्रह</string>
+    <string name="folder_spam">स्पैम</string>
+    <string name="folder_trash">ट्रैश</string>
+    <string name="menu">फ़ोल्डर और खाते</string>
+    <string name="more">ज़्यादा विकल्प</string>
+    <string name="settings">सेटिंग</string>
+    <string name="fetch">नए ईमेल लाएं</string>
+    <string name="yesterday">बीता कल</string>
+    <string name="unread">नहीं पढ़े गए</string>
+    <string name="starred">स्टार वाले</string>
+    <string name="has_attachments">अटैचमेंट वाले</string>
+    <string name="no_subject">(कोई विषय नहीं)</string>
+    <string name="unknown_sender">(अनजान भेजने वाला)</string>
+    <string name="offline">ऑफ़लाइन</string>
+    <string name="change_password">पासवर्ड बदलें</string>
+    <string name="try_again">फिर से कोशिश करें</string>
+    <string name="no_messages">कोई ईमेल नहीं है।</string>
+    <string name="loading_messages">ईमेल लोड हो रहे हैं …</string>
+    <string name="load_older">पुराने ईमेल लोड करें</string>
+    <plurals name="unread_count">
+        <item quantity="one">%d नहीं पढ़ा गया</item>
+        <item quantity="other">%d नहीं पढ़े गए</item>
+    </plurals>
+
+    <plurals name="messages">
+        <item quantity="one">%d ईमेल</item>
+        <item quantity="other">%d ईमेल</item>
+    </plurals>
+
+    <!-- Archiving and deleting -->
+    <string name="archive">संग्रहित करें</string>
+    <string name="delete">मिटाएं</string>
+    <string name="to_spam">स्पैम के तौर पर मार्क करें</string>
+    <string name="not_spam">स्पैम नहीं है</string>
+    <string name="to_inbox">इनबॉक्स में ले जाएं</string>
+    <string name="move">यहां ले जाएं …</string>
+    <string name="move_to">यहां ले जाएं</string>
+    <string name="mark_read">पढ़ा गया मार्क करें</string>
+    <string name="undo_failed">इसे पहले जैसा नहीं किया जा सका।</string>
+    <!-- ImpliedQuantity: "one" also stands for 0 here, but these are shown only after at least one message was moved. -->
+    <plurals name="archived" tools:ignore="ImpliedQuantity">
+        <item quantity="one">संग्रहित किया गया</item>
+        <item quantity="other">%d ईमेल संग्रहित किए गए</item>
+    </plurals>
+    <plurals name="moved_to_trash" tools:ignore="ImpliedQuantity">
+        <item quantity="one">ट्रैश में ले जाया गया</item>
+        <item quantity="other">%d ईमेल ट्रैश में ले जाए गए</item>
+    </plurals>
+    <plurals name="moved_to_spam" tools:ignore="ImpliedQuantity">
+        <item quantity="one">स्पैम में ले जाया गया</item>
+        <item quantity="other">%d ईमेल स्पैम में ले जाए गए</item>
+    </plurals>
+    <plurals name="moved_to_inbox" tools:ignore="ImpliedQuantity">
+        <item quantity="one">इनबॉक्स में ले जाया गया</item>
+        <item quantity="other">%d ईमेल इनबॉक्स में ले जाए गए</item>
+    </plurals>
+    <plurals name="moved_to_folder">
+        <item quantity="one">%1$d ईमेल “%2$s” में ले जाया गया</item>
+        <item quantity="other">%1$d ईमेल “%2$s” में ले जाए गए</item>
+    </plurals>
+    <plurals name="moves_returned">
+        <item quantity="one">सर्वर ने %d ईमेल को दूसरी जगह नहीं भेजा। वह वापस आ गया है।</item>
+        <item quantity="other">सर्वर ने %d ईमेल को दूसरी जगह नहीं भेजा। वे वापस आ गए हैं।</item>
+    </plurals>
+    <plurals name="delete_forever_question">
+        <item quantity="one">%d ईमेल हमेशा के लिए मिटाएं? इसे पहले जैसा नहीं किया जा सकता।</item>
+        <item quantity="other">%d ईमेल हमेशा के लिए मिटाएं? इन्हें वापस नहीं लाया जा सकता।</item>
+    </plurals>
+
+    <string name="select">चुनें</string>
+    <string name="select_all">सभी चुनें</string>
+    <string name="end_selection">चुनना बंद करें</string>
+    <plurals name="selected">
+        <item quantity="one">%d चुना गया</item>
+        <item quantity="other">%d चुने गए</item>
+    </plurals>
+    <plurals name="no_suitable_folder">
+        <item quantity="one">%d ईमेल के लिए कोई सही फ़ोल्डर नहीं है।</item>
+        <item quantity="other">%d ईमेल के लिए कोई सही फ़ोल्डर नहीं है।</item>
+    </plurals>
+
+    <!-- Searching -->
+    <string name="search">खोजें</string>
+    <string name="search_all">सभी खातों में खोजें</string>
+    <string name="clear_search">खोज मिटाएं</string>
+    <string name="nothing_found">कोई ईमेल नहीं मिला।</string>
+
+    <string name="search_server">सर्वर पर खोजें</string>
+    <string name="searching_server">सर्वर पर खोजा जा रहा है …</string>
+    <string name="more_on_server">सर्वर पर और भी नतीजे हैं। ज़्यादा सटीक शब्द से खोजें।</string>
+    <string name="searched_offline">ऑफ़लाइन। सिर्फ़ फ़ोन में खोजा गया।</string>
+
+    <!-- Reading a message -->
+    <string name="star">स्टार लगाएं</string>
+    <string name="unstar">स्टार हटाएं</string>
+    <string name="mark_unread">नहीं पढ़ा गया मार्क करें</string>
+    <string name="forward_attached">अटैचमेंट के तौर पर फ़ॉरवर्ड करें</string>
+    <string name="edit_as_new">नए ईमेल के तौर पर बदलाव करें</string>
+    <string name="show_headers">हेडर दिखाएं</string>
+    <string name="headers">हेडर</string>
+    <string name="print">प्रिंट करें</string>
+    <string name="show_plain">बिना फ़ॉर्मैटिंग के दिखाएं</string>
+    <string name="show_formatted">फ़ॉर्मैटिंग के साथ दिखाएं</string>
+    <string name="close">बंद करें</string>
+    <string name="print_failed">इस फ़ोन से प्रिंट नहीं किया जा सकता।</string>
+    <string name="delete_this">यह ईमेल मिटाएं</string>
+    <string name="me">मैं</string>
+    <plurals name="more_messages">
+        <item quantity="one">%d और ईमेल</item>
+        <item quantity="other">%d और ईमेल</item>
+    </plurals>
+    <string name="show_original">मूल रंगों में दिखाएं</string>
+    <string name="show_original_message">मूल ईमेल दिखाएं</string>
+    <string name="show_dark">गहरे रंगों में दिखाएं</string>
+    <string name="to">पाने वाले: %1$s</string>
+    <string name="cc">Cc: %1$s</string>
+    <string name="unsubscribe">न्यूज़लेटर की सदस्यता छोड़ें</string>
+    <string name="unsubscribed">सदस्यता छोड़ दी गई</string>
+    <string name="unsubscribing">सदस्यता छोड़ी जा रही है …</string>
+    <string name="unsubscribe_direct">%1$s की सदस्यता छोड़ें? भेजने वाले को पता चल जाएगा कि यह ईमेल खोला गया है।</string>
+    <string name="unsubscribe_by_mail">सदस्यता छोड़ने के लिए %1$s को ईमेल लिखें? इसे भेजना आपके हाथ में है।</string>
+    <string name="unsubscribe_on_page">%1$s का सदस्यता छोड़ने वाला पेज ब्राउज़र में खोलें?</string>
+    <string name="unsubscribe_now">सदस्यता छोड़ें</string>
+    <string name="unsubscribe_open_mail">ईमेल खोलें</string>
+    <string name="unsubscribe_open_page">पेज खोलें</string>
+    <string name="not_unsubscribed">सर्वर ने सदस्यता छोड़ने की पुष्टि नहीं की।</string>
+    <string name="show_recipients">सभी पाने वाले दिखाएं</string>
+    <string name="hide_recipients">कम पाने वाले दिखाएं</string>
+    <string name="images_hidden">इंटरनेट की इमेज छिपी हैं। वरना भेजने वाले को पता चल जाता है कि ईमेल खोला गया है।</string>
+    <string name="load_images">इमेज लोड करें</string>
+    <string name="load_images_always">इस भेजने वाले से हमेशा</string>
+    <string name="not_on_phone">यह ईमेल अभी फ़ोन में नहीं है।</string>
+    <string name="no_text">इस ईमेल में कोई टेक्स्ट नहीं है।</string>
+    <string name="only_as_text">यह ईमेल सिर्फ़ टेक्स्ट के रूप में दिखाया जा सकता है।</string>
+    <string name="message_cut">यह ईमेल बहुत बड़ा है, इसलिए छोटा करके दिखाया गया है।</string>
+    <string name="loading_message">ईमेल लोड हो रहा है …</string>
+    <string name="open">खोलें</string>
+    <string name="copy">कॉपी करें</string>
+    <string name="save">सेव करें</string>
+    <string name="share">शेयर करें</string>
+    <string name="saved">सेव हो गया</string>
+    <string name="save_failed">फ़ाइल सेव नहीं हो सकी।</string>
+    <string name="attachment_options">%1$s के विकल्प</string>
+    <string name="loading_attachment">%1$s लोड हो रहा है</string>
+    <string name="no_app_for_file">यह फ़ाइल खोलने वाला कोई ऐप नहीं है।</string>
+    <string name="no_app_for_link">यह लिंक खोलने वाला कोई ऐप नहीं है।</string>
+    <string name="warning_other_host">टेक्स्ट में लिखा पता लिंक के असली पते से अलग है।</string>
+    <string name="warning_lookalike">पते में ऐसे असामान्य अक्षर हैं जो दूसरे अक्षरों जैसे दिख सकते हैं।</string>
+    <string name="warning_hidden">यह पता अपनी असली मंज़िल छिपाता है।</string>
+    <string name="warning_not_encrypted">कनेक्शन एन्क्रिप्ट नहीं है।</string>
+    <plurals name="tracking_removed">
+        <item quantity="one">%d ट्रैकिंग हिस्सा हटाया गया</item>
+        <item quantity="other">%d ट्रैकिंग हिस्से हटाए गए</item>
+    </plurals>
+
+    <!-- Writing -->
+    <string name="write">लिखें</string>
+    <string name="write_message">ईमेल लिखें</string>
+    <string name="new_message">नया ईमेल</string>
+    <string name="reply">जवाब दें</string>
+    <string name="reply_all">सभी को जवाब दें</string>
+    <string name="forward">फ़ॉरवर्ड करें</string>
+    <string name="from_label">भेजने वाला</string>
+    <string name="to_label">पाने वाले</string>
+    <string name="cc_label">Cc</string>
+    <string name="bcc_label">Bcc</string>
+    <string name="subject_label">विषय</string>
+    <string name="text_label">टेक्स्ट</string>
+    <string name="write_text">अपना ईमेल लिखें</string>
+    <string name="show_cc">Cc और Bcc दिखाएं</string>
+    <string name="show_address">पता दिखाएं</string>
+    <string name="remove_item">%1$s को हटाएं</string>
+    <string name="change_sender">भेजने वाला बदलें</string>
+    <string name="suggest_contacts">फ़ोन के संपर्कों से भी सुझाव दें</string>
+    <string name="attach_file">फ़ाइल अटैच करें</string>
+    <string name="file_not_attached">एक फ़ाइल अटैच नहीं हो सकी।</string>
+    <string name="attachments_large">कई प्रोवाइडर इतने बड़े ईमेल स्वीकार नहीं करते।</string>
+    <string name="attachment_failed">अटैचमेंट फ़ोन में नहीं है।</string>
+    <string name="attachment_loading">एक अटैचमेंट अभी लोड हो रहा है।</string>
+    <string name="attachment_missing">एक अटैचमेंट नहीं मिल रहा। फिर से कोशिश करें या उसे हटाएं।</string>
+    <string name="send">भेजें</string>
+    <string name="no_recipient">पाने वाले का पता डालें।</string>
+    <string name="send_without_subject">बिना विषय के भेजें?</string>
+    <string name="attachment_forgotten">अटैचमेंट छूट गया?</string>
+    <string name="send_anyway">फिर भी भेजें</string>
+    <string name="discard_draft">ड्राफ़्ट खारिज करें</string>
+    <string name="discard_question">यह ड्राफ़्ट खारिज करें? यह सर्वर से भी मिट जाएगा।</string>
+    <string name="discard">खारिज करें</string>
+    <string name="draft_saved">ड्राफ़्ट सेव हो गया</string>
+    <string name="suggest_reply">जवाब सुझाएं</string>
+    <string name="suggest_text">टेक्स्ट सुझाएं</string>
+    <string name="notes">नोट</string>
+    <string name="notes_optional">नोट (ज़रूरी नहीं)</string>
+    <string name="suggestion_goes_reply">%1$s को भेजा जाता है: आपके नोट, आपका नाम और यह ईमेल, यानी विषय, भेजने वाले का नाम और टेक्स्ट।</string>
+    <string name="suggestion_goes_text">%1$s को भेजा जाता है: आपके नोट और आपका नाम।</string>
+    <string name="get_suggestion">सुझाव पाएं</string>
+    <string name="agree_and_get">सहमति दें और सुझाव पाएं</string>
+    <string name="suggesting">सुझाव लिखा जा रहा है …</string>
+    <string name="suggestion_inserted">सुझाव डाल दिया गया। कृपया उसे जांच लें।</string>
+    <string name="revise_text">टेक्स्ट सुधारें</string>
+    <string name="revision_goes_marked">%1$s को भेजा जाता है: चुना गया टेक्स्ट।</string>
+    <string name="revision_goes_own">%1$s को भेजा जाता है: आपका टेक्स्ट, सिग्नेचर और कोट किए गए हिस्से के बिना।</string>
+    <string name="revise_shorter">छोटा</string>
+    <string name="revise_formal">ज़्यादा औपचारिक</string>
+    <string name="revise_friendly">ज़्यादा दोस्ताना</string>
+    <string name="translate_to">भाषा: %1$s</string>
+    <string name="revising">टेक्स्ट सुधारा जा रहा है …</string>
+    <string name="text_revised">टेक्स्ट सुधार दिया गया। कृपया उसे जांच लें।</string>
+    <string name="summarize">सारांश बनाएं</string>
+    <string name="reading_goes">%1$s को भेजा जाता है: यह ईमेल, यानी विषय, भेजने वाले का नाम और टेक्स्ट।</string>
+    <string name="get_summary">सारांश पाएं</string>
+    <string name="get_translation">अनुवाद पाएं</string>
+    <string name="reading_message">ईमेल पढ़ा जा रहा है …</string>
+    <string name="from_the_ai">AI का लिखा हुआ, गलत हो सकता है।</string>
+    <string name="only_the_beginning">ईमेल का सिर्फ़ शुरुआती हिस्सा।</string>
+    <string name="suggestion_cut">टेक्स्ट अधूरा है।</string>
+    <string name="account_first">पहले एक खाता सेट अप करें। फिर दोबारा शेयर करें।</string>
+
+    <!-- Outbox -->
+    <string name="sending_message">ईमेल भेजा जा रहा है</string>
+    <string name="undo">पहले जैसा करें</string>
+    <string name="undo_too_late">देर हो गई, ईमेल निकल चुका है।</string>
+    <string name="outbox">आउटबॉक्स</string>
+    <string name="outbox_empty">भेजने के लिए कोई ईमेल बाकी नहीं है।</string>
+    <string name="view">देखें</string>
+    <string name="nobody_yet">(कोई पाने वाला नहीं)</string>
+    <string name="edit">बदलाव करें</string>
+    <string name="send_now">अभी भेजें</string>
+    <string name="send_again">फिर से भेजें</string>
+    <string name="file_as_sent">भेजे गए में रखें</string>
+    <string name="remove_without_copy">बिना कॉपी रखे हटाएं</string>
+    <string name="send_waiting">कनेक्शन मिलते ही भेजा जाएगा।</string>
+    <string name="send_unclear">भेजते समय कनेक्शन टूट गया। हो सकता है कि ईमेल पहुंच चुका हो।</string>
+    <string name="send_filing">भेज दिया गया। “भेजे गए” फ़ोल्डर में कॉपी रखना अभी बाकी है।</string>
+    <string name="send_refused">आपके प्रोवाइडर ने ईमेल स्वीकार नहीं किया।</string>
+    <string name="send_too_large">यह ईमेल आपके प्रोवाइडर के लिए बहुत बड़ा है।</string>
+    <string name="send_file_missing">एक अटैचमेंट फ़ोन में नहीं मिल रहा।</string>
+    <plurals name="waiting_count">
+        <item quantity="one">%d बाकी</item>
+        <item quantity="other">%d बाकी</item>
+    </plurals>
+    <plurals name="not_sent">
+        <item quantity="one">%d ईमेल नहीं भेजा गया</item>
+        <item quantity="other">%d ईमेल नहीं भेजे गए</item>
+    </plurals>
+
+    <!-- Text in replies and forwarded messages -->
+    <string name="quote_intro">%1$s को %2$s पर %3$s ने लिखा:</string>
+    <string name="forward_title">फ़ॉरवर्ड किया गया ईमेल</string>
+    <string name="forward_from">भेजने वाला: %1$s</string>
+    <string name="forward_date">तारीख: %1$s, %2$s</string>
+    <string name="forward_subject">विषय: %1$s</string>
+    <string name="forward_to">पाने वाले: %1$s</string>
+
+    <!-- Settings -->
+    <string name="accounts">खाते</string>
+    <string name="separate_inboxes">इनबॉक्स अलग-अलग दिखाएं</string>
+    <string name="separate_inboxes_detail">एक साझा इनबॉक्स के बजाय हर खाते का अपना इनबॉक्स होगा।</string>
+    <string name="change_servers">सर्वर बदलें</string>
+    <string name="new_password">नया पासवर्ड</string>
+    <string name="new_password_if">नया पासवर्ड, अगर बदला गया हो</string>
+    <string name="password_missing">पहले “पासवर्ड बदलें” में जाकर पासवर्ड डालें।</string>
+    <string name="remove_account">खाता हटाएं</string>
+    <string name="remove_account_question">%1$s को इस फ़ोन से हटाएं? सर्वर पर मौजूद ईमेल बने रहेंगे।</string>
+    <string name="remove">हटाएं</string>
+    <string name="ai_data_text">AI की मदद लेने पर उससे जुड़ा टेक्स्ट सीधे उस प्रोवाइडर को जाता है जिसे आपने सेट अप किया है: आपके नोट और आपका नाम, आपका अपना टेक्स्ट, या ईमेल का विषय, भेजने वाले का नाम और टेक्स्ट। वहां उसी प्रोवाइडर के नियम लागू होते हैं, इस पर भी कि वह यह डेटा कितने समय तक रखता है।</string>
+    <string name="your_data">आपका डेटा</string>
+    <string name="your_data_text">clearmail सिर्फ़ इनसे कनेक्ट होता है: आपके डाले गए मेल सर्वर से, खाता सेट अप करते समय आपके डोमेन से (ऐप उसके मेल सर्वर DNS में भी खोज सकता है), इमेज के पतों से जब आप इमेज लोड करें या किसी भेजने वाले के लिए हमेशा की अनुमति दें, भेजने वाले के सर्वर से जब आप उसके न्यूज़लेटर की सदस्यता छोड़ें, और आपके AI प्रोवाइडर से अगर आप AI का इस्तेमाल करें। बंद होने पर ऐप सिर्फ़ आपके मेल सर्वर से ईमेल लाता है, Google की पुश सेवा के बिना। वह सिर्फ़ वही भेजता है जो आप “भेजें” से भेजें, और कभी पढ़े जाने की रसीद नहीं भेजता। ईमेल शेयर या प्रिंट करने पर Android उसे आपके चुने हुए ऐप या प्रिंटर को सौंप देता है। आपके खोजे गए शब्द आपके मेल सर्वर को तभी जाते हैं जब आप “सर्वर पर खोजें” पर टैप करें, और उन्हें सेव नहीं किया जाता। आपके संपर्कों में सिर्फ़ आपकी अनुमति से खोजा जाता है और उन्हें सेव नहीं किया जाता। ईमेल फ़ोन में रहते हैं और Google पर उनका बैकअप नहीं लिया जाता। नए फ़ोन पर आपको अपने खाते फिर से सेट अप करने होंगे।</string>
+    <string name="swipe">स्वाइप करना</string>
+    <string name="swipe_right">दाईं ओर स्वाइप करें</string>
+    <string name="swipe_left">बाईं ओर स्वाइप करें</string>
+    <string name="reading">पढ़ना</string>
+    <string name="images_always">इमेज हमेशा दिखाएं</string>
+    <plurals name="senders_count">
+        <item quantity="one">%d भेजने वाला</item>
+        <item quantity="other">%d भेजने वाले</item>
+    </plurals>
+    <string name="no_image_senders">अभी कोई भेजने वाला नहीं है। भेजने वालों को खुले हुए ईमेल से जोड़ा जाता है।</string>
+    <string name="image_senders_hint">कोई अजनबी भेजने वाले का पता नकली बना सकता है। तब इमेज लोड होने से उसे पता चल जाता है कि ईमेल खोला गया है।</string>
+    <string name="read_or_unread">पढ़ा गया या नहीं पढ़ा गया</string>
+    <string name="nothing">कुछ नहीं</string>
+    <string name="undo_sending">भेजा गया ईमेल वापस लेना</string>
+    <string name="ai_writing">AI की मदद</string>
+    <string name="ai_intro">AI टेक्स्ट सुझाता है, आपके टेक्स्ट सुधारता है और पढ़ने में मदद करता है। इसके लिए किसी प्रोवाइडर से मिली आपकी अपनी कुंजी (API कुंजी) चाहिए। हर अनुरोध का पैसा वहीं देना होता है।</string>
+    <string name="ai_provider">प्रोवाइडर</string>
+    <string name="ai_own_server">अपना सर्वर</string>
+    <string name="ai_key">API कुंजी</string>
+    <string name="ai_key_optional">API कुंजी (ज़रूरी नहीं)</string>
+    <string name="ai_key_saved">एक कुंजी सेव है। नई कुंजी सिर्फ़ उसे बदलने के लिए डालें।</string>
+    <string name="ai_address">पता (https)</string>
+    <string name="ai_address_wrong">https वाला पता डालें, जैसे https://ai.example.org/v1.</string>
+    <string name="ai_model">मॉडल</string>
+    <string name="ai_model_missing">मॉडल का नाम डालें।</string>
+    <string name="ai_check">जांचें और सेव करें</string>
+    <string name="ai_checking">जांच हो रही है …</string>
+    <string name="ai_draft">नोट से टेक्स्ट</string>
+    <string name="ai_reply">जवाबों के सुझाव</string>
+    <string name="ai_correct">गलतियां ठीक करें</string>
+    <string name="ai_rephrase">दूसरे शब्दों में लिखें</string>
+    <string name="ai_translate">अनुवाद करें</string>
+    <string name="ai_summarize">ईमेल का सारांश बनाएं</string>
+    <string name="ai_remove">AI हटाएं</string>
+    <string name="ai_problem_no_connection">प्रोवाइडर से कनेक्शन नहीं है। अपना इंटरनेट कनेक्शन जांचें।</string>
+    <string name="ai_problem_timeout">प्रोवाइडर ने समय पर जवाब नहीं दिया। फिर से कोशिश करें।</string>
+    <string name="ai_problem_key">प्रोवाइडर यह कुंजी स्वीकार नहीं करता। उसे सेटिंग में जांचें।</string>
+    <string name="ai_problem_credit">प्रोवाइडर के पास आपका क्रेडिट खत्म हो गया है। वहां जाकर क्रेडिट जोड़ें।</string>
+    <string name="ai_problem_limit">अभी बहुत ज़्यादा अनुरोध हैं। एक मिनट बाद फिर से कोशिश करें।</string>
+    <string name="ai_problem_model">प्रोवाइडर के पास अब यह मॉडल नहीं है। कोई दूसरा चुनें।</string>
+    <string name="ai_problem_too_large">टेक्स्ट बहुत लंबा है। उसे छोटा करें या कोई दूसरा मॉडल चुनें।</string>
+    <string name="ai_problem_refused">प्रोवाइडर ने यह अनुरोध ठुकरा दिया। किसी दूसरे टेक्स्ट या मॉडल के साथ कोशिश करें।</string>
+    <string name="ai_problem_provider">प्रोवाइडर से गड़बड़ी का जवाब मिला। बाद में फिर से कोशिश करें।</string>
+    <string name="ai_problem_incomplete">जवाब अधूरा मिला। आपका टेक्स्ट नहीं बदला गया है।</string>
+    <string name="ai_problem_text_changed">इस बीच टेक्स्ट बदल गया है। फिर से कोशिश करें।</string>
+    <string name="off">बंद</string>
+    <string name="senders">भेजने वाले</string>
+    <string name="senders_detail">वे नाम और पते जिनसे आप ईमेल भेजें</string>
+    <string name="default_sender">डिफ़ॉल्ट</string>
+    <string name="use_as_default">डिफ़ॉल्ट के तौर पर इस्तेमाल करें</string>
+    <string name="add_sender">भेजने वाला जोड़ें</string>
+    <string name="sender_exists">यह भेजने वाला पहले से मौजूद है।</string>
+    <string name="sender_must_be_allowed">इस पते से भेजने के लिए आपके प्रोवाइडर की अनुमति ज़रूरी है।</string>
+    <string name="signature">सिग्नेचर</string>
+    <plurals name="seconds">
+        <item quantity="one">%d सेकंड</item>
+        <item quantity="other">%d सेकंड</item>
+    </plurals>
+
+    <!-- Notifications -->
+    <string name="new_mail">नए ईमेल</string>
+    <plurals name="new_mails">
+        <item quantity="one">%d नया ईमेल</item>
+        <item quantity="other">%d नए ईमेल</item>
+    </plurals>
+    <string name="channel_problems">ईमेल लाने में समस्याएं</string>
+    <string name="problem_notice">%1$s: नए ईमेल नहीं आ रहे</string>
+    <string name="mark_read_short">पढ़ा गया</string>
+    <string name="test_notice">टेस्ट सूचना</string>
+    <string name="test_notice_text">clearmail नए ईमेल की सूचना इस तरह देता है।</string>
+    <string name="push">तुरंत सूचना</string>
+    <string name="push_waiting">clearmail नए ईमेल का इंतज़ार कर रहा है</string>
+    <string name="message_not_there">यह ईमेल अब मौजूद नहीं है।</string>
+    <string name="delivery_question">आपको नए ईमेल की सूचना कब चाहिए?</string>
+    <string name="every_15_minutes">करीब हर 15 मिनट में</string>
+    <string name="every_15_minutes_detail">बैटरी बचती है। अगर फ़ोन देर तक बिना हिले पड़ा रहे, तो ज़्यादा समय लग सकता है।</string>
+    <string name="push_detail">बैटरी ज़्यादा खर्च होती है। इसके लिए Android हर समय एक बिना आवाज़ वाली सूचना दिखाता है।</string>
+    <string name="done">हो गया</string>
+    <string name="battery_question">clearmail को बिना पाबंदी के बैटरी इस्तेमाल करने की अनुमति दें, ताकि फ़ोन के स्लीप मोड में Android उसका कनेक्शन न काटे।</string>
+    <string name="open_setting">सेटिंग खोलें</string>
+    <string name="later">बाद में</string>
+    <string name="fetched_at">पिछली बार ईमेल लाए गए: %1$s</string>
+    <string name="never_fetched">अभी तक ईमेल नहीं लाए गए</string>
+    <string name="sound_and_display">आवाज़ और डिसप्ले</string>
+    <string name="push_refused">%1$s: सर्वर नए ईमेल की सूचना तुरंत नहीं दे सकता। clearmail करीब हर 15 मिनट में ईमेल लाता है।</string>
+    <string name="understood">ठीक है</string>
+    <string name="notifications">सूचनाएं</string>
+    <string name="please_check">कृपया जांचें</string>
+    <string name="all_is_well">सब कुछ ठीक है।</string>
+    <string name="check_not_allowed">Android clearmail की कोई सूचना नहीं दिखाता।</string>
+    <string name="check_account_blocked">Android में इनके लिए सूचनाएं बंद हैं: %1$s</string>
+    <string name="check_background">Android clearmail को बैकग्राउंड में काम नहीं करने देता। नए ईमेल सिर्फ़ ऐप खोलने पर आते हैं।</string>
+    <string name="check_push">“तुरंत सूचना” अभी काम नहीं कर रही। तब तक clearmail करीब हर 15 मिनट में ईमेल लाता है।</string>
+    <string name="allow">अनुमति दें</string>
+    <string name="connect_again">फिर से कनेक्ट करें</string>
+    <string name="push_connected">तुरंत सूचना: कनेक्ट है</string>
+    <string name="push_connecting">तुरंत सूचना: कनेक्ट हो रहा है …</string>
+    <string name="push_not_connected">तुरंत सूचना: कनेक्ट नहीं है</string>
+    <string name="push_not_running">तुरंत सूचना: चालू नहीं है</string>
+    <string name="background_at">पिछली बार बैकग्राउंड में ईमेल लाए गए: %1$s</string>
+    <string name="background_never">बैकग्राउंड में अभी तक ईमेल नहीं लाए गए</string>
+    <string name="send_test_notice">टेस्ट सूचना भेजें</string>
+    <string name="interval_explained">Android इससे कम समय की अनुमति नहीं देता: करीब हर 15 मिनट में। अगर फ़ोन बिना हिले पड़ा रहे, तो ज़्यादा समय लगता है।</string>
+</resources>
